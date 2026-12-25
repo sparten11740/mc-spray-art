@@ -127,6 +127,8 @@ public final class PaintClient {
     /** Opens the wheel, or swaps to the paint before where the key is up again already. Only cans have paints. */
     private void choose(LocalPlayer player, ItemStack tool) {
         if (color.isDown()) {
+            // The name of the paint chosen last would show behind the wheel.
+            tell(player, Component.empty());
             open(new ColorWheel(color, tool, chosen -> pick(player, tool, chosen), step -> widen(tool, step)));
         } else if (SprayTool.isCan(tool)) {
             pick(player, tool, CanPaint.before(tool));
@@ -149,11 +151,15 @@ public final class PaintClient {
     private void pick(LocalPlayer player, ItemStack can, Paint chosen) {
         CanPaint.set(can, chosen);
         toServer.accept(new ToolMessage(ToolMessage.Kind.PAINT, chosen.index()).encode());
-        Component name = name(chosen).withStyle(style -> style.withColor(chosen.rgb()));
+        tell(player, name(chosen).withStyle(style -> style.withColor(chosen.rgb())));
+    }
+
+    /** Shows it above the hotbar, in place of what is there. */
+    private static void tell(LocalPlayer player, Component message) {
         //? if >=26.1 {
-        /*player.sendOverlayMessage(name);
+        /*player.sendOverlayMessage(message);
         *///?} else
-        player.displayClientMessage(name, true);
+        player.displayClientMessage(message, true);
     }
 
     /** What a paint is called. Neon has names of its own, as it has colors. */
