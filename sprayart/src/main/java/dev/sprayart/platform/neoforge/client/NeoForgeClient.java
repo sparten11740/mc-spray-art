@@ -28,6 +28,7 @@ public final class NeoForgeClient {
     public static void init(IEventBus modBus) {
         PaintClient client = new PaintClient(NeoForgeClient::send);
         modBus.addListener((RegisterKeyMappingsEvent event) -> client.keys().forEach(event::register));
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre event) -> client.beforeTick());
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> client.tick());
         //? if >=26.1 {
         /*NeoForge.EVENT_BUS.addListener((SubmitCustomGeometryEvent event) -> draw(client, event));

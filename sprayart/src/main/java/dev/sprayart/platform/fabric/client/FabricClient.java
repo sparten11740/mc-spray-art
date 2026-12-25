@@ -38,6 +38,7 @@ final class FabricClient {
         /*client.keys().forEach(KeyMappingHelper::registerKeyMapping);
         *///?} else
         client.keys().forEach(KeyBindingHelper::registerKeyBinding);
+        ClientTickEvents.START_CLIENT_TICK.register(game -> client.beforeTick());
         ClientTickEvents.END_CLIENT_TICK.register(game -> client.tick());
         receive();
         //? if >=26.1 {

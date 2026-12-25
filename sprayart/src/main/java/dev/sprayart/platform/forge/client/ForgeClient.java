@@ -25,7 +25,9 @@ public final class ForgeClient {
     }
 
     private static void tick(PaintClient client, TickEvent.ClientTickEvent event) {
-        if (event.phase == TickEvent.Phase.END) {
+        if (event.phase == TickEvent.Phase.START) {
+            client.beforeTick();
+        } else {
             client.tick();
         }
     }

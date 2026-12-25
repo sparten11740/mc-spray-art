@@ -1,8 +1,11 @@
 package dev.sprayart.client;
 
+import dev.sprayart.mc.Aim;
 import dev.sprayart.net.PaintMessage;
+import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.Face;
+import dev.sprayart.paint.Texel;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
@@ -52,7 +55,7 @@ final class ClientPaint {
 
     /** Takes in what the server said. Canvases that go are handed to the atlas, to free their tiles. */
     void apply(PaintMessage message, PaintAtlas atlas) {
-        long at = (long) message.x() << 32 | message.z() & 0xFFFFFFFFL;
+        long at = place(message.x(), message.z());
         if (message.forget()) {
             PaintedChunk gone = chunks.remove(at);
             if (gone != null) {
@@ -80,6 +83,18 @@ final class ClientPaint {
             Face.of(ChunkPaint.face(key))));
         canvas.look = look;
         canvas.stale = true;
+    }
+
+    /** What is painted where a player looks. */
+    byte texel(Aim aim) {
+        PaintedChunk chunk = chunks.get(place(aim.block().getX() >> 4, aim.block().getZ() >> 4));
+        ClientCanvas canvas = chunk == null ? null : chunk.canvases.get(aim.key());
+        Canvas look = canvas == null ? null : Canvas.unpack(canvas.look);
+        return look == null ? Texel.BARE : aim.texel(look);
+    }
+
+    private static long place(int chunkX, int chunkZ) {
+        return (long) chunkX << 32 | chunkZ & 0xFFFFFFFFL;
     }
 
     void clear() {

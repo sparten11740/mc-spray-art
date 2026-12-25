@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.sprayart.SprayArt;
+import dev.sprayart.mc.Aim;
 import dev.sprayart.mc.CanColor;
 import dev.sprayart.mc.ClientLink;
 //? if >=1.21.9
@@ -13,6 +14,7 @@ import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.PaintMessage;
 import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.PaintColor;
+import dev.sprayart.paint.Texel;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.KeyMapping;
@@ -36,6 +38,8 @@ public final class PaintClient {
     /*private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(SprayCan.id());
     *///?} else
     private static final String CATEGORY = "key.categories.sprayart";
+    /** As far as the game lets a player in Creative pick blocks. */
+    private static final double PICK_REACH = 5;
     private final PaintAtlas atlas = new PaintAtlas();
     private final ClientPaint paint = new ClientPaint();
     private final PaintRenderer renderer = new PaintRenderer(paint, atlas);
@@ -98,6 +102,23 @@ public final class PaintClient {
             if (held != null) {
                 choose(player, held);
             }
+        }
+    }
+
+    /**
+     * Runs at the start of every client tick, before the game looks at its own keys: to pick a painted block takes the
+     * color of the paint.
+     */
+    public void beforeTick() {
+        Minecraft game = Minecraft.getInstance();
+        LocalPlayer player = game.player;
+        ItemStack can = player == null ? null : SprayTool.held(player).orElse(null);
+        if (can == null || !game.options.keyPickItem.isDown()) {
+            return;
+        }
+        byte texel = Aim.of(player, PICK_REACH).map(paint::texel).orElse(Texel.BARE);
+        if (texel != Texel.BARE && game.options.keyPickItem.consumeClick()) {
+            pick(player, can, PaintColor.of(Texel.color(texel)));
         }
     }
 
