@@ -109,7 +109,7 @@ final class Mist {
         Vec3 up = player.getUpVector(1);
         boolean mainHand = player.getUsedItemHand() == InteractionHand.MAIN_HAND;
         boolean rightHand = mainHand == (player.getMainArm() == HumanoidArm.RIGHT);
-        Vec3 aside = ahead.cross(up).scale(rightHand ? 0.32 : -0.32);
-        return player.getEyePosition().add(ahead.scale(0.7)).add(aside).add(up.scale(-0.2));
+        Vec3 aside = ahead.cross(up).scale(rightHand ? 0.37 : -0.37);
+        return player.getEyePosition().add(ahead.scale(0.7)).add(aside).add(up.scale(-0.22));
     }
 }
