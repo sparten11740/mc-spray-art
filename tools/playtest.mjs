@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import {
-  checkedIn, LOADED_ON, LOADER_NAMES, loaderOf, nodeDir, nodes, ROOT,
+  checkedIn, LOADED_ON, LOADER_NAMES, loaderOf, nodeDir, nodeProperties, nodes, ROOT,
 } from "./nodes.mjs";
 import { aim, spray, strokes } from "./writing.mjs";
 
@@ -19,6 +19,9 @@ const { values } = parseArgs({ options: {
 const node = values.node;
 assert(nodes().includes(node), `Unknown node ${node}`);
 const run = join(nodeDir(node), "run");
+/** The game rule that moves the time of day, which has another name since 1.21.11. */
+const CLOCK = nodeProperties(node).minecraft_version.localeCompare("1.21.11", "en", { numeric: true }) < 0
+  ? "doDaylightCycle" : "advance_time";
 const launcher = join(run, "blockpilot/blockpilot");
 const world = `sprayart-test-${Date.now()}`;
 const mods = values.mods?.split(",").map((file) => resolve(file)) ?? [];
@@ -60,7 +63,7 @@ function picture(name, clean = "") {
 /** Sprays a word on a wall to the south, takes a stroke back, and comes back to the world to find the rest. */
 function checkPainting() {
   const [wall, eye, away] = [4, -58.38, 2.2];
-  play("server time set 6000; server gamerule doDaylightCycle false; "
+  play(`server time set 6000; server gamerule ${CLOCK} false; `
     + `server fill -6 -60 ${wall} 6 -56 ${wall} stone_bricks; `
     + `server tp @p 0.5 -60 ${wall - away} 0 0; server item replace entity @p weapon.mainhand with sprayart:spray_can; `
     + "wait 20t");
