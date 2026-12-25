@@ -1,0 +1,148 @@
+package dev.sprayart.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.sprayart.SprayArt;
+import dev.sprayart.mc.CanColor;
+import dev.sprayart.mc.ClientLink;
+//? if >=1.21.9
+/*import dev.sprayart.mc.SprayCan;*/
+import dev.sprayart.mc.SprayTool;
+import dev.sprayart.net.PaintMessage;
+import dev.sprayart.net.ToolMessage;
+import dev.sprayart.paint.PaintColor;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+//? if <26.1
+import net.minecraft.client.renderer.MultiBufferSource;
+//? if >=1.21.11 {
+/*import net.minecraft.client.renderer.rendertype.RenderType;
+*///?} else
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+/** The client's half: it keeps and draws the paint the server tells of, and sends the keys for the tool in hand. */
+public final class PaintClient {
+    //? if >=1.21.9 {
+    /*private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(SprayCan.id());
+    *///?} else
+    private static final String CATEGORY = "key.categories.sprayart";
+    private final PaintAtlas atlas = new PaintAtlas();
+    private final ClientPaint paint = new ClientPaint();
+    private final PaintRenderer renderer = new PaintRenderer(paint, atlas);
+    private final Consumer<byte[]> toServer;
+    private final KeyMapping undo = key("undo", InputConstants.KEY_Z);
+    private final KeyMapping nextColor = key("next_color", InputConstants.KEY_V);
+    private ClientLevel level;
+    private long ticks;
+
+    /** @param toServer sends the bytes of a tool message */
+    public PaintClient(Consumer<byte[]> toServer) {
+        this.toServer = toServer;
+        ClientLink.receiveWith(this::received);
+    }
+
+    private static KeyMapping key(String name, int key) {
+        return new KeyMapping("key.sprayart." + name, key, CATEGORY);
+    }
+
+    /** The keys, for the loader to register. */
+    public List<KeyMapping> keys() {
+        return List.of(undo, nextColor);
+    }
+
+    private void received(byte[] bytes) {
+        enter(Minecraft.getInstance().level);
+        try {
+            paint.apply(PaintMessage.decode(bytes), atlas);
+        } catch (IllegalArgumentException e) {
+            SprayArt.LOG.warn("The server sent paint that can't be read", e);
+        }
+    }
+
+    /** Paint of another level, or another server, is not this one's. */
+    private void enter(ClientLevel now) {
+        if (level != now) {
+            level = now;
+            paint.clear();
+            atlas.clear();
+        }
+    }
+
+    /** Runs at the end of every client tick. */
+    public void tick() {
+        Minecraft game = Minecraft.getInstance();
+        enter(game.level);
+        if (level != null) {
+            renderer.tick(level, ticks++);
+        }
+        LocalPlayer player = game.player;
+        ItemStack held = player == null ? null : SprayTool.held(player).orElse(null);
+        while (undo.consumeClick()) {
+            if (held != null) {
+                toServer.accept(new ToolMessage(ToolMessage.Kind.UNDO, 0).encode());
+            }
+        }
+        while (nextColor.consumeClick()) {
+            if (held != null) {
+                pick(player, held, PaintColor.of((CanColor.of(held).ordinal() + 1) % PaintColor.values().length));
+            }
+        }
+    }
+
+    /** Sets the can here at once, and the server's then. */
+    private void pick(LocalPlayer player, ItemStack can, PaintColor color) {
+        CanColor.set(can, color);
+        toServer.accept(new ToolMessage(ToolMessage.Kind.COLOR, color.ordinal()).encode());
+        Component name = Component.translatable("color.minecraft." + color.id())
+            .withStyle(style -> style.withColor(color.rgb()));
+        //? if >=26.1 {
+        /*player.sendOverlayMessage(name);
+        *///?} else
+        player.displayClientMessage(name, true);
+    }
+
+    /**
+     * Readies what the camera sees of the paint, before anything of the frame is drawn from it. Whether there is any.
+     */
+    public boolean prepare(Vec3 camera) {
+        return level != null && renderer.prepare(camera);
+    }
+
+    /** How the paint is drawn: after the solid blocks and before what is translucent. */
+    public static RenderType type() {
+        return PaintRenderer.type();
+    }
+
+    /** Writes the squares of what was readied, for a pose that stands at the camera. */
+    public void draw(PoseStack.Pose pose, VertexConsumer out, Vec3 camera) {
+        renderer.draw(level, camera, pose, out);
+    }
+
+    //? if <26.1 {
+    /** Readies and draws the paint at once. */
+    public void drawNow(PoseStack poses, Vec3 camera) {
+        if (prepare(camera)) {
+            MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+            draw(poses.last(), buffers.getBuffer(type()), camera);
+            buffers.endBatch(type());
+        }
+    }
+    //?}
+
+    static Vec3 camera() {
+        //? if >=26.2 {
+        /*return Minecraft.getInstance().gameRenderer.mainCamera().position();
+        *///?} else if >=1.21.11 {
+        /*return Minecraft.getInstance().gameRenderer.getMainCamera().position();
+        *///?} else
+        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+    }
+}

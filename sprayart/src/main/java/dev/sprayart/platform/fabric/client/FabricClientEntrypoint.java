@@ -19,6 +19,7 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
         *///?} else
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
             .register(tab -> tab.accept(SprayCan.item()));
+        FabricClient.init();
         Compat.initClient(id -> FabricLoader.getInstance().getModContainer(id)
             .map(mod -> mod.getMetadata().getVersion().getFriendlyString()));
     }

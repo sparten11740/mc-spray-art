@@ -1,0 +1,38 @@
+package dev.sprayart.platform.forge.client;
+
+import dev.sprayart.client.PaintClient;
+import dev.sprayart.mc.CanColor;
+import dev.sprayart.mc.SprayCan;
+import dev.sprayart.platform.forge.ForgePlatform;
+import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+
+/** What Forge sets up on a client alone. */
+public final class ForgeClient {
+    private ForgeClient() {
+    }
+
+    public static void init(IEventBus modBus) {
+        PaintClient client = new PaintClient(ForgePlatform::sendTool);
+        modBus.addListener((RegisterKeyMappingsEvent event) -> client.keys().forEach(event::register));
+        modBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register(CanColor::tint, SprayCan.item()));
+        MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> tick(client, event));
+        MinecraftForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> draw(client, event));
+    }
+
+    private static void tick(PaintClient client, TickEvent.ClientTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            client.tick();
+        }
+    }
+
+    private static void draw(PaintClient client, RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            client.drawNow(event.getPoseStack(), event.getCamera().getPosition());
+        }
+    }
+}

@@ -1,0 +1,66 @@
+package dev.sprayart.platform.neoforge.client;
+
+import dev.sprayart.client.PaintClient;
+import dev.sprayart.mc.BytesPayload;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.common.NeoForge;
+//? if >=26.1 {
+/*import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+*///?} else
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+//? if >=1.21.11 {
+/*import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+*///?} else {
+import dev.sprayart.mc.CanColor;
+import dev.sprayart.mc.SprayCan;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+//?}
+
+/** What NeoForge sets up on a client alone. */
+public final class NeoForgeClient {
+    private NeoForgeClient() {
+    }
+
+    public static void init(IEventBus modBus) {
+        PaintClient client = new PaintClient(NeoForgeClient::send);
+        modBus.addListener((RegisterKeyMappingsEvent event) -> client.keys().forEach(event::register));
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> client.tick());
+        //? if >=26.1 {
+        /*NeoForge.EVENT_BUS.addListener((SubmitCustomGeometryEvent event) -> draw(client, event));
+        *///?} else if >=1.21.11 {
+        /*NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterEntities event) ->
+            client.drawNow(event.getPoseStack(), event.getLevelRenderState().cameraRenderState.pos));
+        *///?} else {
+        modBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register(CanColor::tint, SprayCan.item()));
+        NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> draw(client, event));
+        //?}
+    }
+
+    private static void send(byte[] message) {
+        //? if >=1.21.11 {
+        /*ClientPacketDistributor.sendToServer(new BytesPayload.Tool(message));
+        *///?} else
+        PacketDistributor.sendToServer(new BytesPayload.Tool(message));
+    }
+
+    //? if >=26.1 {
+    /*private static void draw(PaintClient client, SubmitCustomGeometryEvent event) {
+        Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
+        if (client.prepare(camera)) {
+            event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), PaintClient.type(),
+                (pose, out) -> client.draw(pose, out, camera));
+        }
+    }
+    *///?} else if <1.21.11 {
+    private static void draw(PaintClient client, RenderLevelStageEvent event) {
+        // Right after the solid blocks, the game has yet to turn the view to the camera.
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            client.drawNow(event.getPoseStack(), event.getCamera().getPosition());
+        }
+    }
+    //?}
+}
