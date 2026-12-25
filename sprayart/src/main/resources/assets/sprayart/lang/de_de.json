@@ -2,7 +2,7 @@
   "item.sprayart.spray_can": "Sprühdose",
   "key.categories.sprayart": "Spray Art",
   "key.category.sprayart.spray_can": "Spray Art",
-  "key.sprayart.next_color": "Nächste Farbe",
+  "key.sprayart.color": "Nächste Farbe, halten für das Farbrad",
   "key.sprayart.undo": "Letzten Strich zurücknehmen",
   "subtitles.sprayart.spray": "Sprühdose zischt"
 }

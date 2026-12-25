@@ -9,12 +9,14 @@ import dev.sprayart.mc.ClientLink;
 //? if >=1.21.9
 /*import dev.sprayart.mc.SprayCan;*/
 import dev.sprayart.mc.SprayTool;
+import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.PaintMessage;
 import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.PaintColor;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -40,7 +42,7 @@ public final class PaintClient {
     private final Sprays sprays = new Sprays();
     private final Consumer<byte[]> toServer;
     private final KeyMapping undo = key("undo", InputConstants.KEY_Z);
-    private final KeyMapping nextColor = key("next_color", InputConstants.KEY_V);
+    private final KeyMapping color = key("color", InputConstants.KEY_V);
     private ClientLevel level;
     private long ticks;
 
@@ -56,7 +58,7 @@ public final class PaintClient {
 
     /** The keys, for the loader to register. */
     public List<KeyMapping> keys() {
-        return List.of(undo, nextColor);
+        return List.of(undo, color);
     }
 
     private void received(byte[] bytes) {
@@ -92,19 +94,41 @@ public final class PaintClient {
                 toServer.accept(new ToolMessage(ToolMessage.Kind.UNDO, 0).encode());
             }
         }
-        while (nextColor.consumeClick()) {
+        while (color.consumeClick()) {
             if (held != null) {
-                pick(player, held, PaintColor.of((CanColor.of(held).ordinal() + 1) % PaintColor.values().length));
+                choose(player, held);
             }
         }
     }
 
+    /** Opens the wheel, or goes on to the next color where the key is up again already. */
+    private void choose(LocalPlayer player, ItemStack can) {
+        if (!color.isDown()) {
+            pick(player, can, ColorWheel.after(CanColor.of(can)));
+            return;
+        }
+        open(new ColorWheel(color, CanColor.of(can), ToolWidth.of(can), chosen -> pick(player, can, chosen),
+            step -> widen(can, step)));
+    }
+
+    private void widen(ItemStack tool, int step) {
+        ToolWidth.set(tool, step);
+        toServer.accept(new ToolMessage(ToolMessage.Kind.WIDTH, step).encode());
+    }
+
+    private static void open(Screen screen) {
+        //? if >=26.2 {
+        /*Minecraft.getInstance().gui.setScreen(screen);
+        *///?} else
+        Minecraft.getInstance().setScreen(screen);
+    }
+
     /** Sets the can here at once, and the server's then. */
-    private void pick(LocalPlayer player, ItemStack can, PaintColor color) {
-        CanColor.set(can, color);
-        toServer.accept(new ToolMessage(ToolMessage.Kind.COLOR, color.ordinal()).encode());
-        Component name = Component.translatable("color.minecraft." + color.id())
-            .withStyle(style -> style.withColor(color.rgb()));
+    private void pick(LocalPlayer player, ItemStack can, PaintColor chosen) {
+        CanColor.set(can, chosen);
+        toServer.accept(new ToolMessage(ToolMessage.Kind.COLOR, chosen.ordinal()).encode());
+        Component name = Component.translatable("color.minecraft." + chosen.id())
+            .withStyle(style -> style.withColor(chosen.rgb()));
         //? if >=26.1 {
         /*player.sendOverlayMessage(name);
         *///?} else

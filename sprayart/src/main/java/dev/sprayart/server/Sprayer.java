@@ -1,6 +1,6 @@
 package dev.sprayart.server;
 
-import dev.sprayart.mc.CanColor;
+import dev.sprayart.mc.Aim;
 import dev.sprayart.mc.Platform;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.paint.Brush;
@@ -15,11 +15,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -33,8 +31,6 @@ public final class Sprayer {
     private static final int LONGEST_LINE = 3 * Spot.BLOCK;
     /** How long an answer of the mods that protect land holds, in ticks. */
     private static final int ANSWER_HOLDS = 20;
-    /** How far a hit may be off the outer side of a block to count as on it. */
-    private static final double ON_FACE = 1e-4;
     private final Graffiti graffiti;
     private final Map<BlockHit, Answer> answers = new HashMap<>();
     private Brush.Point last;
@@ -57,29 +53,20 @@ public final class Sprayer {
     }
 
     void spray(ServerPlayer player, SprayTool tool) {
-        ServerLevel level = (ServerLevel) player.level();
-        Vec3 eye = player.getEyePosition();
-        // Where the client says it looks. The game's own view goes by the head, which turns a tick later.
-        Vec3 look = Vec3.directionFromRotation(player.getXRot(), player.getYRot());
-        Vec3 end = eye.add(look.scale(tool.reach()));
-        BlockHitResult hit =
-            level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        if (hit.getType() != HitResult.Type.BLOCK || player.isSpectator() || !isOnFace(hit)) {
+        Aim aim = Aim.of(player, tool.reach()).orElse(null);
+        if (aim == null) {
             last = null;
             return;
         }
-        Vec3 at = hit.getLocation();
-        Face face = Face.of(hit.getDirection().get3DDataValue());
-        Brush.Point point = new Brush.Point(face, face.depth(cell(hit.getBlockPos())), face.across(at.x, at.y, at.z),
-            face.down(at.x, at.y, at.z));
-        Brush brush = tool.brush(eye.distanceTo(at), CanColor.of(player.getUseItem()));
-        Brush.Wall wall = (block, spot) -> paint(player, level, new BlockHit(pos(block), hit.getDirection()), spot);
-        if (last != null && last.isLevelWith(point) && isNear(last, point)) {
-            seed += brush.line(last, point, PUFFS_A_TICK, seed, wall);
+        ServerLevel level = (ServerLevel) player.level();
+        Brush brush = tool.brush(aim.distance(), player.getUseItem());
+        Brush.Wall wall = (block, spot) -> paint(player, level, new BlockHit(pos(block), aim.side()), spot);
+        if (last != null && last.isLevelWith(aim.point()) && isNear(last, aim.point())) {
+            seed += brush.line(last, aim.point(), PUFFS_A_TICK, seed, wall);
         } else {
-            brush.puff(point, ++seed, wall);
+            brush.puff(aim.point(), ++seed, wall);
         }
-        last = point;
+        last = aim.point();
     }
 
     /** The newest stroke, on every canvas where the player may still paint. The rest of it is given up. */
@@ -135,22 +122,9 @@ public final class Sprayer {
             new BlockHitResult(middle, block.side, block.pos, false));
     }
 
-    /** Not the inner side of stairs, say, which no canvas is on. */
-    private static boolean isOnFace(BlockHitResult hit) {
-        Direction side = hit.getDirection();
-        BlockPos pos = hit.getBlockPos();
-        double at = side.getAxis().choose(hit.getLocation().x - pos.getX(), hit.getLocation().y - pos.getY(),
-            hit.getLocation().z - pos.getZ());
-        return Math.abs(at - (side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 0)) < ON_FACE;
-    }
-
     private static boolean isNear(Brush.Point from, Brush.Point to) {
         return Math.abs(from.across() - to.across()) <= LONGEST_LINE
             && Math.abs(from.down() - to.down()) <= LONGEST_LINE;
-    }
-
-    private static Face.Cell cell(BlockPos pos) {
-        return new Face.Cell(pos.getX(), pos.getY(), pos.getZ());
     }
 
     private static BlockPos pos(Face.Cell cell) {

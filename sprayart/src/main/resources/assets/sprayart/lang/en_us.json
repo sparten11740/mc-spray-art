@@ -2,7 +2,7 @@
   "item.sprayart.spray_can": "Spray Can",
   "key.categories.sprayart": "Spray Art",
   "key.category.sprayart.spray_can": "Spray Art",
-  "key.sprayart.next_color": "Next Color",
+  "key.sprayart.color": "Next Color, or Hold for the Wheel",
   "key.sprayart.undo": "Undo Last Stroke",
   "subtitles.sprayart.spray": "Spray can hisses"
 }

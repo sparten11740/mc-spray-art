@@ -16,4 +16,7 @@ stonecutter parameters {
     rename("1.21.11", "resources.ResourceLocation;", "resources.Identifier;")
     rename("1.21.11", "ResourceLocation ", "Identifier ")
     rename("1.21.11", "ResourceLocation.", "Identifier.")
+    rename("26.1", "gui.GuiGraphics;", "gui.GuiGraphicsExtractor;")
+    rename("26.1", "GuiGraphics ", "GuiGraphicsExtractor ")
+    rename("26.1", ".drawCenteredString(", ".centeredText(")
 }

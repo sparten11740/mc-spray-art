@@ -5,6 +5,7 @@ package dev.sprayart.gametest;
 import dev.sprayart.mc.CanColor;
 import dev.sprayart.mc.PaintStorage;
 import dev.sprayart.mc.SprayCan;
+import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.ChunkPaint;
@@ -82,6 +83,9 @@ final class SprayChecks {
         require(Texel.color(texel()) == PaintColor.LIME.ordinal(), "the wall has the can's color where they look");
         heard(ToolMessage.Kind.UNDO, 0);
         require(texel() == Texel.BARE, "undo takes the stroke back");
+        int fine = painted(0);
+        int wide = painted(ToolWidth.STEPS - 1);
+        require(0 < fine && fine < wide / 4, "the width counts, not " + fine + " and " + wide + " texels");
         player.setGameMode(GameType.ADVENTURE);
         spray();
         require(texel() == Texel.BARE, "one who may not build may not paint");
@@ -103,16 +107,32 @@ final class SprayChecks {
         Graffiti.of(level.getServer()).tick();
     }
 
+    /** How many texels of the wall a spray at a width paints. It is taken back. */
+    private int painted(int width) {
+        heard(ToolMessage.Kind.WIDTH, width);
+        spray();
+        int painted = 0;
+        for (int at = 0; at < Canvas.SIZE * Canvas.SIZE; at++) {
+            painted += texel(at % Canvas.SIZE, at / Canvas.SIZE) == Texel.BARE ? 0 : 1;
+        }
+        heard(ToolMessage.Kind.UNDO, 0);
+        return painted;
+    }
+
     private void heard(ToolMessage.Kind kind, int value) {
         Graffiti.of(level.getServer()).heard(player, new ToolMessage(kind, value).encode());
     }
 
     /** The texel in the middle of the face that the player looks at. */
     private byte texel() {
+        return texel(MIDDLE, MIDDLE);
+    }
+
+    private byte texel(int x, int y) {
         ChunkPaint paint = PaintStorage.get().existing(level.getChunkAt(wall));
         int key = ChunkPaint.key(wall.getX() & 15, wall.getY(), wall.getZ() & 15, Direction.NORTH.get3DDataValue());
         Canvas canvas = paint == null ? null : paint.get(key);
-        return canvas == null ? Texel.BARE : canvas.get(MIDDLE, MIDDLE);
+        return canvas == null ? Texel.BARE : canvas.get(x, y);
     }
 
     private static void require(boolean holds, String what) {

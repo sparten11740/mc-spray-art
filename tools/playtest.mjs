@@ -9,7 +9,7 @@ import { parseArgs } from "node:util";
 import {
   checkedIn, LOADED_ON, LOADER_NAMES, loaderOf, nodeDir, nodes, ROOT,
 } from "./nodes.mjs";
-import { spray, strokes } from "./writing.mjs";
+import { aim, spray, strokes } from "./writing.mjs";
 
 const { values } = parseArgs({ options: {
   node: { type: "string", default: checkedIn() },
@@ -68,7 +68,7 @@ function checkPainting() {
     for (const stroke of letter) {
       play(spray(stroke.map(([x, y]) => [x, y - 58.7 - eye]), away));
     }
-    play("key press key.sprayart.next_color; key press key.sprayart.next_color; key press key.sprayart.next_color");
+    play("key press key.sprayart.color; key press key.sprayart.color; key press key.sprayart.color");
   }
   play("turn 0 0; wait 5t");
   picture("Sprayed");
@@ -84,6 +84,24 @@ function checkPainting() {
   picture("The last stroke taken back");
   play(`leave; wait 10t; join world ${world}; wait 40t`);
   picture("After coming back");
+  const [[[x, y]]] = strokes("SPRAY")[0];
+  checkWheel(aim([x, y - 58.7 - eye], away));
+}
+
+/** The can's color, as the server has it on the item. */
+function canColor() {
+  const reply = JSON.stringify(play("server data get entity @p SelectedItem"));
+  return /sprayart:color\W+([a-z_]+)/.exec(reply)?.[1];
+}
+
+/** The wheel sets the color and the width, and picking paint off the wall, at the angles given, sets its color. */
+function checkWheel(red) {
+  const [x, y] = play("key down key.sprayart.color; wait 8t; screen full").size.map((side) => Math.floor(side / 2));
+  play(`key down key.sprayart.color; wait 8t; scroll 2; cursor ${x + 40},${y}; wait 3t; screenshot 1280; `
+    + "key up key.sprayart.color; wait 5t", ["Color wheel"]);
+  assert.equal(canColor(), "brown");
+  play(`turn ${red.join(" ")}; wait 3t; key press key.pickItem; wait 5t`);
+  assert.equal(canColor(), "red");
 }
 
 /** Whether Luminel's integration was entered exactly where Luminel is installed. */

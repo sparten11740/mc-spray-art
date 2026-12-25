@@ -1,7 +1,6 @@
 package dev.sprayart.mc;
 
 import dev.sprayart.paint.Brush;
-import dev.sprayart.paint.PaintColor;
 import dev.sprayart.paint.Spot;
 import dev.sprayart.paint.Texel;
 import dev.sprayart.server.Graffiti;
@@ -47,11 +46,12 @@ public final class SprayTool extends Item {
         return REACH;
     }
 
-    /** What it puts on a wall so many blocks away. */
-    public Brush brush(double distance, PaintColor color) {
+    /** What it puts on a wall so many blocks away, as it is set. */
+    public Brush brush(double distance, ItemStack stack) {
         double far = Math.min(1, distance / REACH);
-        return new Brush(tool, (int) (NEAR + (FAR - NEAR) * far),
-            tool == Spot.Tool.CAN ? color.ordinal() : 0, false, (int) Math.round(Texel.FULL - 3 * far));
+        int radius = ToolWidth.scale((int) (NEAR + (FAR - NEAR) * far), ToolWidth.of(stack));
+        return new Brush(tool, Math.min(Spot.MAX_RADIUS, radius),
+            tool == Spot.Tool.CAN ? CanColor.of(stack).ordinal() : 0, false, (int) Math.round(Texel.FULL - 3 * far));
     }
 
     //? if >=1.21.4 {
