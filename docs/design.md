@@ -41,8 +41,10 @@ All use of `dev.luminel` lives in `compat/luminel/client`. A unit test fails on 
 fails on a required dependency or a bundled Luminel class. The lowest version the code works with is set per node,
 from Luminel's guide: 1.2.5 on 26.1.x, 1.2.6 on 26.4 (a crash fix), 1.6.0 on 26.4.1 with NeoForge. Every node is
 booted and playtested with and without it.
-The first use: neon paint casts its color as light. Without Luminel it is only drawn at full brightness.
-Luminel draws at most 256 lights a frame, so one light serves the canvases of a section and face, 64 at most.
+The one use: neon paint casts its color as light. Without Luminel it is only drawn at full brightness.
+Canvases on the same side of neighboring blocks share a light, the more of them the more neon there is, so that all
+paint within 64 blocks has at most 64 lights (guess) out of the 256 that Luminel draws a frame. They have the lowest
+priority. They are worked out again, once in 5 ticks at most, only when paint changed or the camera moved 4 blocks.
 
 ## Gameplay, first version
 

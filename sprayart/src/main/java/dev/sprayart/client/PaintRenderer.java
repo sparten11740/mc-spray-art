@@ -66,13 +66,17 @@ final class PaintRenderer {
         }
     }
 
-    private static void look(ClientLevel level, ClientCanvas canvas) {
+    private void look(ClientLevel level, ClientCanvas canvas) {
         BlockPos before = canvas.pos.relative(canvas.side);
         BlockState state = level.getBlockState(canvas.pos);
         BlockState cover = level.getBlockState(before);
         canvas.state = state;
-        canvas.shown = state.canOcclude() && state.isFaceSturdy(level, canvas.pos, canvas.side)
+        boolean shown = state.canOcclude() && state.isFaceSturdy(level, canvas.pos, canvas.side)
             && !(cover.canOcclude() && cover.isFaceSturdy(level, before, canvas.side.getOpposite()));
+        if (shown != canvas.shown) {
+            canvas.shown = shown;
+            paint.changed();
+        }
         //? if >=26.2 {
         /*canvas.light = LightCoordsUtil.getLightCoords(level, before);
         *///?} else if >=26.1 {

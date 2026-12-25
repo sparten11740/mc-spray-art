@@ -2,7 +2,7 @@
 
 A graffiti mod for Minecraft.
 
-Glowing paint optionally provided by [Luminel](https://github.com/sparten11740/mc-luminel).
+Neon paint glows in the dark. With [Luminel](https://github.com/sparten11740/mc-luminel), it also lights up its surroundings.
 
 See [supported versions](CONTRIBUTING.md#supported-versions) and the [design](docs/design.md).
 

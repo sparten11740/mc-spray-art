@@ -52,13 +52,7 @@ final class FaceTest {
     @Test
     void theCornersMatchThePoints() {
         for (Face face : Face.values()) {
-            double[] corner = new double[3];
-            for (int axis = 0; axis < 3; axis++) {
-                double left = face.corner(axis, false, false);
-                corner[axis] = left + (face.corner(axis, true, false) - left) * 0.25
-                    + (face.corner(axis, false, true) - left) * 0.125;
-            }
-            assertPoint(face, corner[0], corner[1], corner[2]);
+            assertPoint(face, face.point(0, 0.25, 0.125), face.point(1, 0.25, 0.125), face.point(2, 0.25, 0.125));
         }
     }
 

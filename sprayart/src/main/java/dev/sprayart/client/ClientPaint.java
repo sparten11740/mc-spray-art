@@ -5,6 +5,7 @@ import dev.sprayart.net.PaintMessage;
 import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.Face;
+import dev.sprayart.paint.Glow;
 import dev.sprayart.paint.Texel;
 import java.util.Collection;
 import java.util.HashMap;
@@ -16,6 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /** The paint the server told this client of, in the level it is in. */
 final class ClientPaint {
     private final Map<Long, PaintedChunk> chunks = new HashMap<>();
+    /** Goes up as paint changes, or comes into view or out of it. */
+    private long version;
 
     /** A chunk's canvases, by their keys. */
     static final class PaintedChunk {
@@ -40,6 +43,10 @@ final class ClientPaint {
         int neonTile = -1;
         /** Whether the tiles show an older look. */
         boolean stale = true;
+        final Glow.Place place;
+        /** The light of its neon, or null, and whether that is an older look's. */
+        Glow glow;
+        boolean glowStale = true;
         /** The block it was last seen on. */
         BlockState state;
         /** Whether its block is there and open to view, and the light on it, both looked up now and then. */
@@ -50,6 +57,7 @@ final class ClientPaint {
             this.pos = pos;
             this.face = face;
             side = Direction.from3DDataValue(face.ordinal());
+            place = new Glow.Place(new Face.Cell(pos.getX(), pos.getY(), pos.getZ()), face);
         }
     }
 
@@ -57,8 +65,19 @@ final class ClientPaint {
         return chunks.values();
     }
 
+    /** Never the same again after paint has changed. */
+    long version() {
+        return version;
+    }
+
+    /** To be called as a canvas comes into view, or out of it. */
+    void changed() {
+        version++;
+    }
+
     /** Takes in what the server said. Canvases that go are handed to the atlas, to free their tiles. */
     void apply(PaintMessage message, PaintAtlas atlas) {
+        changed();
         long at = place(message.x(), message.z());
         if (message.forget()) {
             PaintedChunk gone = chunks.remove(at);
@@ -87,6 +106,7 @@ final class ClientPaint {
             Face.of(ChunkPaint.face(key))));
         canvas.look = look;
         canvas.stale = true;
+        canvas.glowStale = true;
     }
 
     /** What is painted where a player looks. */
@@ -102,6 +122,7 @@ final class ClientPaint {
     }
 
     void clear() {
+        changed();
         chunks.clear();
     }
 }

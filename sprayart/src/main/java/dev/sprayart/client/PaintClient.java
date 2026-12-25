@@ -44,6 +44,7 @@ public final class PaintClient {
     private final PaintAtlas atlas = new PaintAtlas();
     private final ClientPaint paint = new ClientPaint();
     private final PaintRenderer renderer = new PaintRenderer(paint, atlas);
+    private final NeonLight neonLight = new NeonLight(paint);
     private final Sprays sprays = new Sprays(paint);
     private final Consumer<byte[]> toServer;
     private final KeyMapping undo = key("undo", InputConstants.KEY_Z);
@@ -89,7 +90,8 @@ public final class PaintClient {
         Minecraft game = Minecraft.getInstance();
         enter(game.level);
         if (level != null) {
-            renderer.tick(level, ticks++);
+            renderer.tick(level, ticks);
+            neonLight.tick(level, ticks++);
             sprays.tick(level);
         }
         LocalPlayer player = game.player;

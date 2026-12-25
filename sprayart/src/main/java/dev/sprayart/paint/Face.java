@@ -76,6 +76,16 @@ public enum Face {
         return this == UP || this == SOUTH || this == EAST ? 1 : 0;
     }
 
+    /**
+     * A point of a block's canvas in the world: x, y or z, by the axis, from 0 to 1 within the block.
+     *
+     * @param across from 0 at the left to 1, as is down from the top
+     */
+    double point(int axis, double across, double down) {
+        int start = corner(axis, false, false);
+        return start + (corner(axis, true, false) - start) * across + (corner(axis, false, true) - start) * down;
+    }
+
     private static double along(int axis, double x, double y, double z) {
         return axis == 0 ? x : axis == 1 ? y : z;
     }
