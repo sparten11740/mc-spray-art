@@ -98,6 +98,7 @@ final class PaintRenderer {
     /** Finds what the camera may see and has it in the atlas. Whether there is any. */
     boolean prepare(Vec3 camera) {
         seen.clear();
+        atlas.beginFrame();
         for (PaintedChunk chunk : paint.chunks()) {
             double dx = (chunk.x << 4) + 8 - camera.x;
             double dz = (chunk.z << 4) + 8 - camera.z;

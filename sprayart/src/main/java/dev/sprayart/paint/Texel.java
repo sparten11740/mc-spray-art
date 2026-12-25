@@ -35,6 +35,10 @@ public final class Texel {
         return ((texel & 0xFF) - 1) / FULL;
     }
 
+    public static boolean isNeon(byte texel) {
+        return texel != BARE && Paint.of(paint(texel)).finish() == Finish.NEON;
+    }
+
     /**
      * What a texel becomes under new paint. More of the same builds up. Other paint takes the texel over by chance, the
      * likelier the thicker it lands, so an edge is speckled and thin paint covers in the end. A texel never gets

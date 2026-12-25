@@ -164,7 +164,9 @@ Built, the simplest that works on every version:
   uploads its own tile alone. Glitter gets its white, lighter and darker specks there, in the same places each time.
 - Every frame, a square for each canvas within 128 blocks that faces the camera, all in one draw. It is drawn like the
   text on signs, which has an offset against flicker, light and fog on every version.
-- Neon has a tile of its own, drawn in the same call at full light and without shade.
+- Neon has a tile of its own, drawn in the same call at full light and without shade. In an atlas with one tile left,
+  it shares that of the other paint and is no brighter.
+- At most 64 canvases are written to the atlas a frame, so a large mural appears over some frames.
 - Up to four white specks of a canvas of glitter flash as small stars, by time and as the camera moves, within 16
   blocks. They are squares in the same call, and only those that are lit are drawn.
 - Light and whether a face is covered are looked up again every 5 ticks, a fifth of the chunks at a time.
@@ -175,7 +177,7 @@ Planned, as far as measurements ask for it:
   stays as it is.
 - More than 4,096 canvases: the nearest have a tile, by distance and never by view, so turning around evicts nothing.
 - Mip levels, against shimmer far away.
-- At most 64 uploads a frame, nearest first.
+- The nearest canvases first, where more than 64 wait for the atlas.
 - Shader packs: to be tried with Iris and Oculus.
 
 ## Budgets

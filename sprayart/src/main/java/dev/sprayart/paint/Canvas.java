@@ -1,6 +1,8 @@
 package dev.sprayart.paint;
 
 import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.stream.IntStream;
 
 /**
  * The paint on one block face, a square of texels in rows. The server also knows who painted each. A cell is both: the
@@ -81,6 +83,11 @@ public final class Canvas {
             }
         }
         return changed;
+    }
+
+    /** Whether any texel is such a one. */
+    public boolean has(Predicate<Byte> kind) {
+        return IntStream.of(cells).anyMatch(cell -> kind.test(texel(cell)));
     }
 
     public boolean isBare() {
