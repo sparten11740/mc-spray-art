@@ -1,38 +1,41 @@
 package dev.sprayart.client;
 
 import dev.sprayart.client.ClientPaint.ClientCanvas;
-import dev.sprayart.paint.Canvas;
+import dev.sprayart.client.ClientPaint.PaintedChunk;
 import dev.sprayart.paint.Glow;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * The light of neon paint on what is around it, where another mod is there to cast it. Nothing is done for it without
- * one, and little while neither the paint nor the camera moves on.
+ * one, and next to nothing while neither the neon nor the camera moves on.
  */
 public final class NeonLight {
     /** Casts light in a level until it is given other light, or the level is left. */
     public interface Lamps {
+        /** Whether it does so at the moment. */
+        boolean areOn();
+
         void cast(ClientLevel level, Map<Glow.Cell, Glow> glows);
     }
 
-    /** It is looked after once in so many ticks. */
+    /** The light is worked out again once in so many ticks at most. */
     private static final int EVERY = 5;
-    /** Farther than this, in blocks, neon is only bright itself. */
-    private static final double FAR = 64;
+    /** Farther than this, in blocks, neon is only bright itself. Light would go through walls there. */
+    private static final double FAR = 48;
     /** How far the camera goes, in blocks, before other neon may be near. */
     private static final double MOVED = 4;
     /** However much neon there is, it has no more lights than this. */
-    private static final int MOST = 64;
-    /** So many canvases are searched for neon at a time, as a mural that comes into view has thousands. */
+    private static final int MOST = 48;
+    /** So many canvases are searched for neon in a tick, as a mural that comes into view has thousands. */
     private static final int LOOKS = 60;
+    private static final long NEVER = -1;
     private static volatile Lamps lamps;
     private final ClientPaint paint;
-    /** What the light was worked out for. Another level has another version too. */
-    private long version = -1;
+    /** What the light was worked out for. */
+    private long version = NEVER;
     private Vec3 camera;
 
     NeonLight(ClientPaint paint) {
@@ -44,28 +47,37 @@ public final class NeonLight {
         lamps = cast;
     }
 
-    void tick(ClientLevel level, long tick) {
-        if (lamps == null || tick % EVERY != 0) {
-            return;
-        }
-        Vec3 at = PaintClient.camera();
-        if (paint.version() == version && at.distanceToSqr(camera) < MOVED * MOVED) {
-            return;
-        }
-        List<ClientCanvas> near = paint.chunks().stream().flatMap(chunk -> chunk.canvases.values().stream())
-            .filter(canvas -> canvas.shown && canvas.pos.distToCenterSqr(at) < FAR * FAR).toList();
-        near.stream().filter(canvas -> canvas.glowStale).limit(LOOKS).forEach(NeonLight::look);
-        Map<Glow.Place, Glow> glows = new HashMap<>();
-        near.stream().filter(canvas -> canvas.glow != null).forEach(canvas -> glows.put(canvas.place, canvas.glow));
-        lamps.cast(level, Glow.joined(glows, MOST));
-        camera = at;
-        // What was not searched yet is next time, as if the paint had changed.
-        version = near.stream().anyMatch(canvas -> canvas.glowStale) ? -1 : paint.version();
+    /** Whether there is anything to cast it. */
+    static boolean mayShine() {
+        return lamps != null;
     }
 
-    private static void look(ClientCanvas canvas) {
-        Canvas look = Canvas.unpack(canvas.look);
-        canvas.glow = look == null ? null : Glow.of(look, canvas.place);
-        canvas.glowStale = false;
+    void tick(ClientLevel level, long tick) {
+        if (!mayShine() || !lamps.areOn()) {
+            version = NEVER;
+            return;
+        }
+        paint.searchForNeon(LOOKS);
+        Vec3 at = PaintClient.camera();
+        if (tick % EVERY != 0 || paint.neonVersion() == version && at.distanceToSqr(camera) < MOVED * MOVED) {
+            return;
+        }
+        version = paint.neonVersion();
+        camera = at;
+        lamps.cast(level, Glow.nearest(gather(at), MOST, FAR, at.x, at.y, at.z));
+    }
+
+    private Map<Glow.Cell, Glow> gather(Vec3 at) {
+        Map<Glow.Cell, Glow> glows = new HashMap<>();
+        for (PaintedChunk chunk : paint.chunks()) {
+            chunk.canvases.values().forEach(canvas -> gather(glows, canvas, at));
+        }
+        return glows;
+    }
+
+    private static void gather(Map<Glow.Cell, Glow> glows, ClientCanvas canvas, Vec3 at) {
+        if (canvas.glow != null && canvas.shown && canvas.pos.distToCenterSqr(at) < FAR * FAR) {
+            glows.computeIfAbsent(canvas.cell, cell -> new Glow()).add(canvas.glow);
+        }
     }
 }

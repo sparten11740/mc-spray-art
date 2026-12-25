@@ -15,16 +15,24 @@ import net.minecraft.core.Direction;
 
 /** Everything Spray Art does with Luminel belongs in this package: neon paint casts its color on what is around it. */
 public final class LuminelIntegration implements Runnable, NeonLight.Lamps {
-    /** How bright a block's face full of neon is. */
-    private static final double INTENSITY = 0.5;
-    /** How far it shines, in blocks, and how far before the wall the light is. */
+    /**
+     * How bright the light of one block's face full of neon is. That of four is twice as bright, so that a small tag
+     * glows too and a mural doesn't dazzle.
+     */
+    private static final double INTENSITY = 0.7;
+    /** How far it shines, in blocks, and how far before the wall it is, which it lights too. */
     private static final float REACH = 6;
-    private static final double BEFORE = 0.3;
+    private static final double BEFORE = 0.05;
     private final LightOwner owner = LuminelApi.owner(SprayArt.MOD_ID);
 
     @Override
     public void run() {
         NeonLight.castThrough(this);
+    }
+
+    @Override
+    public boolean areOn() {
+        return LuminelApi.drawing();
     }
 
     @Override
@@ -35,14 +43,14 @@ public final class LuminelIntegration implements Runnable, NeonLight.Lamps {
         owner.<Glow.Cell>keyedGroupFor(this, level).priority(LightPriority.LOW).set(lights);
     }
 
-    /** One light that stands for many counts as so many, as Luminel's guide has it. */
+    /** One light can't be brighter than 1, but it can count as several, as Luminel's guide has it. */
     private static Light light(Glow.Cell cell, Glow glow) {
         Direction side = Direction.from3DDataValue(cell.face().ordinal());
-        double strength = glow.strength();
-        double shown = INTENSITY * Math.min(1, strength) * glow.brightness();
-        return PointLight.at(glow.x() / strength + BEFORE * side.getStepX(),
-                glow.y() / strength + BEFORE * side.getStepY(), glow.z() / strength + BEFORE * side.getStepZ())
-            .color(glow.rgb()).intensity((float) shown).countsAs((float) Math.max(1, strength))
-            .reach(REACH + cell.size() - 1);
+        double shine = INTENSITY * Math.sqrt(glow.strength());
+        double intensity = Math.min(1, shine) * glow.brightness();
+        return PointLight.at(glow.x() + BEFORE * side.getStepX(), glow.y() + BEFORE * side.getStepY(),
+                glow.z() + BEFORE * side.getStepZ())
+            .facing(side.getStepX(), side.getStepY(), side.getStepZ()).color(glow.rgb()).intensity((float) intensity)
+            .countsAs((float) Math.max(1, shine)).reach(REACH);
     }
 }

@@ -42,9 +42,11 @@ fails on a required dependency or a bundled Luminel class. The lowest version th
 from Luminel's guide: 1.2.5 on 26.1.x, 1.2.6 on 26.4 (a crash fix), 1.6.0 on 26.4.1 with NeoForge. Every node is
 booted and playtested with and without it.
 The one use: neon paint casts its color as light. Without Luminel it is only drawn at full brightness.
-Canvases on the same side of neighboring blocks share a light, the more of them the more neon there is, so that all
-paint within 64 blocks has at most 64 lights (guess) out of the 256 that Luminel draws a frame. They have the lowest
-priority. They are worked out again, once in 5 ticks at most, only when paint changed or the camera moved 4 blocks.
+The canvases in a square of 2 x 2 blocks on a wall share a light. Four times the neon makes it twice as bright, so
+a small tag glows and a mural doesn't dazzle. The square and the reach never change with the amount of neon, or all
+lights would jump. The nearest 48 within 48 blocks shine, out of the 256 that Luminel draws a frame, with the lowest
+priority, and dimmer toward the farthest of them. They are worked out again, once in 5 ticks at most, only when neon changed or the camera moved 4 blocks. New
+canvases are searched for neon 60 a tick.
 
 ## Gameplay, first version
 

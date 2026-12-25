@@ -86,7 +86,7 @@ final class PaintRenderer {
             && !(cover.canOcclude() && cover.isFaceSturdy(level, before, canvas.side.getOpposite()));
         if (shown != canvas.shown) {
             canvas.shown = shown;
-            paint.changed();
+            paint.changed(canvas);
         }
         //? if >=26.2 {
         /*canvas.light = LightCoordsUtil.getLightCoords(level, before);

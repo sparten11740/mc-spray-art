@@ -9,7 +9,10 @@ import dev.sprayart.paint.Glow;
 import dev.sprayart.paint.Texel;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,8 +20,10 @@ import net.minecraft.world.level.block.state.BlockState;
 /** The paint the server told this client of, in the level it is in. */
 final class ClientPaint {
     private final Map<Long, PaintedChunk> chunks = new HashMap<>();
-    /** Goes up as paint changes, or comes into view or out of it. */
-    private long version;
+    /** Those whose look has changed since they were searched for neon, the oldest first. */
+    private final Set<ClientCanvas> unsearched = new LinkedHashSet<>();
+    /** Goes up as neon changes, or comes into view or out of it. */
+    private long neonVersion;
 
     /** A chunk's canvases, by their keys. */
     static final class PaintedChunk {
@@ -45,10 +50,9 @@ final class ClientPaint {
         int[] glints = {};
         /** Whether the tiles and glints show an older look. */
         boolean stale = true;
-        final Glow.Place place;
-        /** The light of its neon, or null, and whether that is an older look's. */
+        /** The light of its neon, or null, and with which others it shines. */
         Glow glow;
-        boolean glowStale = true;
+        Glow.Cell cell;
         /** The block it was last seen on. */
         BlockState state;
         /** Whether its block is there and open to view, and the light on it, both looked up now and then. */
@@ -59,7 +63,6 @@ final class ClientPaint {
             this.pos = pos;
             this.face = face;
             side = Direction.from3DDataValue(face.ordinal());
-            place = new Glow.Place(new Face.Cell(pos.getX(), pos.getY(), pos.getZ()), face);
         }
     }
 
@@ -67,24 +70,40 @@ final class ClientPaint {
         return chunks.values();
     }
 
-    /** Never the same again after paint has changed. */
-    long version() {
-        return version;
+    /** Never the same again after neon has changed. */
+    long neonVersion() {
+        return neonVersion;
     }
 
     /** To be called as a canvas comes into view, or out of it. */
-    void changed() {
-        version++;
+    void changed(ClientCanvas canvas) {
+        if (canvas.glow != null) {
+            neonVersion++;
+        }
+    }
+
+    /** Finds the neon on so many canvases that have changed. */
+    void searchForNeon(int most) {
+        Iterator<ClientCanvas> next = unsearched.iterator();
+        for (int searched = 0; searched < most && next.hasNext(); searched++) {
+            ClientCanvas canvas = next.next();
+            next.remove();
+            changed(canvas);
+            Canvas look = Canvas.unpack(canvas.look);
+            Face.Cell block = new Face.Cell(canvas.pos.getX(), canvas.pos.getY(), canvas.pos.getZ());
+            canvas.glow = look == null ? null : Glow.of(look, block, canvas.face);
+            canvas.cell = canvas.glow == null ? null : Glow.Cell.of(block, canvas.face);
+            changed(canvas);
+        }
     }
 
     /** Takes in what the server said. Canvases that go are handed to the atlas, to free their tiles. */
     void apply(PaintMessage message, PaintAtlas atlas) {
-        changed();
         long at = place(message.x(), message.z());
         if (message.forget()) {
             PaintedChunk gone = chunks.remove(at);
             if (gone != null) {
-                gone.canvases.values().forEach(atlas::free);
+                gone.canvases.values().forEach(canvas -> drop(canvas, atlas));
             }
             return;
         }
@@ -95,11 +114,17 @@ final class ClientPaint {
         }
     }
 
-    private static void put(PaintedChunk chunk, int key, byte[] look, PaintAtlas atlas) {
+    private void drop(ClientCanvas gone, PaintAtlas atlas) {
+        atlas.free(gone);
+        unsearched.remove(gone);
+        changed(gone);
+    }
+
+    private void put(PaintedChunk chunk, int key, byte[] look, PaintAtlas atlas) {
         if (look.length == 0) {
             ClientCanvas gone = chunk.canvases.remove(key);
             if (gone != null) {
-                atlas.free(gone);
+                drop(gone, atlas);
             }
             return;
         }
@@ -108,7 +133,9 @@ final class ClientPaint {
             Face.of(ChunkPaint.face(key))));
         canvas.look = look;
         canvas.stale = true;
-        canvas.glowStale = true;
+        if (NeonLight.mayShine()) {
+            unsearched.add(canvas);
+        }
     }
 
     /** What is painted where a player looks. */
@@ -124,7 +151,8 @@ final class ClientPaint {
     }
 
     void clear() {
-        changed();
         chunks.clear();
+        unsearched.clear();
+        neonVersion++;
     }
 }
