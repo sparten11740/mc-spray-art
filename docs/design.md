@@ -48,13 +48,18 @@ Luminel draws at most 256 lights a frame, so one light serves the canvases of a 
 
 Built:
 
-- One spray can with the 16 dye colors. Its label shows the color, and V goes on to the next. Hold use to spray a wall
-  within 4.5 blocks: farther away the spot is wider and thinner. A mist in the can's color flies to the wall, and the
-  can hisses. Everyone nearby sees and hears it.
+- One spray can with the 16 dye colors. Its label shows the color. Holding V opens a wheel of the colors, where
+  scrolling sets one of five widths, and a tap goes on to the next color. Picking a painted block takes its color. Hold
+  use to spray a wall within 4.5 blocks: farther away the spot is wider and thinner. A mist in the can's color flies to
+  the wall, and the can hisses. Everyone nearby sees and hears it.
 - Paint sits on full, sturdy faces of blocks that occlude. Glass comes later, as paint is drawn before it.
 - More of the same paint builds up. Other paint takes a texel over by chance, the likelier the thicker it lands, and
   never makes it thinner. Edges are speckled and thin paint covers in the end. Nothing blends, as a byte can't hold two
   colors.
+- An eraser with a sharp edge, for fine corrections.
+- A pressure washer for large pieces: a jet of water, wider than a can's spot and from 8 blocks away (guess), that thins
+  paint until the wall is bare. Paint falls in drops where it is taken off. The jet is a stroke like the can's, with the
+  same checks, undo and sync.
 - Undo (Z) takes back a player's last strokes, one at a time, up to 20 strokes and 128 canvases. Each texel has its
   strokes in a stack, and undo takes one out: it is as if that stroke had never been, whoever undoes first. A texel
   that someone else changed since keeps their paint. Paint that a stroke hid under water stays hidden while that water
@@ -62,12 +67,8 @@ Built:
 
 Planned, in this order:
 
-- A color wheel while a key is held, and pick block to take a color off a wall.
-- An eraser with a sharp edge, and a width to set by scrolling while sneaking. The server holds it to a range.
-- A pressure washer for large pieces: a jet of water, wider than a can's spot and from farther away, 8 blocks (guess),
-  that thins paint until the wall is bare. It has a tank, refilled at water or a water cauldron, and colored water drips
-  where it takes paint off. Its jet is a stroke like the can's, with the same checks, undo and sync.
-- Then the jet pushes mobs, dropped items, boats and minecarts away, harder up close, and less with knockback
+- The washer gets a tank, refilled at water or a water cauldron.
+- Then its jet pushes mobs, dropped items, boats and minecarts away, harder up close, and less with knockback
   resistance. It does no damage of its own. Like a splash of water it puts out fires, campfires and burning mobs, and
   hurts blazes and endermen. It stops at the first block or entity it hits. The server alone decides what it pushes, at
   most once a tick for each washer. Players are pushed only where PvP is on, teams and claims allow it, and a server
@@ -121,7 +122,7 @@ own. The client has no cap on its paint yet.
 Built:
 
 - A client sends no strokes. The server knows who holds use with a can, and where they look, so it aims itself, once a
-  tick. All a client sends is undo and the color, 2 bytes each.
+  tick. All a client sends is undo, the color and the width, 2 bytes each.
 - A stroke is a line between its points, not dots, so fast movement leaves no gaps. Curves drawn very fast get corners.
 - The server checks the held can, the loaded chunk, reach, line of sight and a paintable face. Permission is checked for
   every block a spot touches, not only the one aimed at, with the game's own checks and the loader's event for using an

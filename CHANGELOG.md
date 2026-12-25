@@ -3,4 +3,6 @@
 ## 0.1.0-alpha.1 (unreleased)
 
 - A spray can with the 16 dye colors that paints walls, with a mist and a hiss that others see and hear too.
+- A wheel to choose the color and the width, and picking a color off a wall.
+- A pressure washer and an eraser to take paint off.
 - Undo for your last strokes.
