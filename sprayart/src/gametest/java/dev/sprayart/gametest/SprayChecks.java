@@ -1,0 +1,123 @@
+package dev.sprayart.gametest;
+
+//? if <1.21
+/*import com.mojang.authlib.GameProfile;*/
+import dev.sprayart.mc.CanColor;
+import dev.sprayart.mc.PaintStorage;
+import dev.sprayart.mc.SprayCan;
+import dev.sprayart.net.ToolMessage;
+import dev.sprayart.paint.Canvas;
+import dev.sprayart.paint.ChunkPaint;
+import dev.sprayart.paint.PaintColor;
+import dev.sprayart.paint.Texel;
+import dev.sprayart.server.Graffiti;
+//? if <1.21 {
+/*import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.UUID;
+*///?}
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+//? if <1.21 {
+/*import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+*///?}
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+
+/** A player on a real server sprays a wall, takes it back, and paints nothing where they may not. */
+final class SprayChecks {
+    private static final int MIDDLE = Canvas.SIZE / 2;
+    private final ServerLevel level;
+    private final ServerPlayer player;
+    /** The block to spray on, to the south of the player at the height of the eyes. */
+    private final BlockPos wall;
+
+    private SprayChecks(GameTestHelper helper) {
+        level = helper.getLevel();
+        player = join(helper);
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 1, 0));
+        wall = feet.offset(0, 1, 2);
+        double y = wall.getY() + 0.5 - player.getEyeHeight();
+        //? if >=1.21.5 {
+        /*player.snapTo(feet.getX() + 0.5, y, feet.getZ() + 0.5, 0, 0);
+        *///?} else
+        player.moveTo(feet.getX() + 0.5, y, feet.getZ() + 0.5, 0, 0);
+    }
+
+    private static ServerPlayer join(GameTestHelper helper) {
+        //? if <1.21 {
+        /*// The game's own has no channel, which Forge can't do without.
+        ServerLevel level = helper.getLevel();
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "tester"));
+        level.getServer().getPlayerList().placeNewPlayer(connection, player);
+        return player;
+        *///?} else
+        return helper.makeMockServerPlayerInLevel();
+    }
+
+    static void all(GameTestHelper helper) {
+        SprayChecks checks = new SprayChecks(helper);
+        try {
+            checks.run();
+        } finally {
+            checks.level.getServer().getPlayerList().remove(checks.player);
+        }
+    }
+
+    private void run() {
+        level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+        ItemStack can = new ItemStack(SprayCan.item());
+        player.setItemInHand(InteractionHand.MAIN_HAND, can);
+        player.setGameMode(GameType.SURVIVAL);
+        heard(ToolMessage.Kind.COLOR, PaintColor.LIME.ordinal());
+        require(CanColor.of(can) == PaintColor.LIME, "the can takes the color its player picks");
+        spray();
+        require(Texel.color(texel()) == PaintColor.LIME.ordinal(), "the wall has the can's color where they look");
+        heard(ToolMessage.Kind.UNDO, 0);
+        require(texel() == Texel.BARE, "undo takes the stroke back");
+        player.setGameMode(GameType.ADVENTURE);
+        spray();
+        require(texel() == Texel.BARE, "one who may not build may not paint");
+        player.setGameMode(GameType.SURVIVAL);
+        level.setBlockAndUpdate(wall, Blocks.GLASS.defaultBlockState());
+        spray();
+        require(texel() == Texel.BARE, "glass takes no paint");
+    }
+
+    /** Uses the can for three ticks, as the game does for one who holds the key. */
+    private void spray() {
+        ItemStack can = player.getMainHandItem();
+        can.use(level, player, InteractionHand.MAIN_HAND);
+        require(player.isUsingItem(), "the can is in use while its player holds the key");
+        for (int tick = 0; tick < 3; tick++) {
+            can.onUseTick(level, player, player.getUseItemRemainingTicks());
+        }
+        player.releaseUsingItem();
+        Graffiti.of(level.getServer()).tick();
+    }
+
+    private void heard(ToolMessage.Kind kind, int value) {
+        Graffiti.of(level.getServer()).heard(player, new ToolMessage(kind, value).encode());
+    }
+
+    /** The texel in the middle of the face that the player looks at. */
+    private byte texel() {
+        ChunkPaint paint = PaintStorage.get().existing(level.getChunkAt(wall));
+        int key = ChunkPaint.key(wall.getX() & 15, wall.getY(), wall.getZ() & 15, Direction.NORTH.get3DDataValue());
+        Canvas canvas = paint == null ? null : paint.get(key);
+        return canvas == null ? Texel.BARE : canvas.get(MIDDLE, MIDDLE);
+    }
+
+    private static void require(boolean holds, String what) {
+        if (!holds) {
+            throw new IllegalStateException("Expected that " + what);
+        }
+    }
+}

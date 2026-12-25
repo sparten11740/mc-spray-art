@@ -3,6 +3,7 @@ package dev.sprayart.platform.neoforge;
 import dev.sprayart.SprayArt;
 import dev.sprayart.compat.Compat;
 import dev.sprayart.mc.PaintStorage;
+import dev.sprayart.mc.Platform;
 import dev.sprayart.platform.forgelike.ForgeRegistration;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -15,6 +16,7 @@ public final class NeoForgeEntrypoint {
     public NeoForgeEntrypoint(IEventBus modBus, Dist dist) {
         ForgeRegistration.init("NeoForge", modBus);
         PaintStorage.use(new NeoForgePaintStorage(modBus));
+        Platform.use(new NeoForgePlatform(modBus));
         if (dist.isClient()) {
             ForgeRegistration.list(modBus);
             Compat.initClient(id -> ModList.get().getModContainerById(id)

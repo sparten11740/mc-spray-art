@@ -32,6 +32,7 @@ public final class SprayArtTests {
             throw new IllegalStateException("The spray can is not registered");
         }
         StorageChecks.all(helper);
+        SprayChecks.all(helper);
         markPlayed();
         helper.succeed();
     }

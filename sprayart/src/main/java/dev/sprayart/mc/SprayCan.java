@@ -1,6 +1,7 @@
 package dev.sprayart.mc;
 
 import dev.sprayart.SprayArt;
+import dev.sprayart.paint.Spot;
 import java.util.Objects;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -9,7 +10,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.resources.ResourceKey;
 *///?}
 
-/** The spray can's item. It has no colors and paints nothing yet. */
+/** The spray can's item. */
 public final class SprayCan {
     public static final String PATH = "spray_can";
     private static Item item;
@@ -29,7 +30,7 @@ public final class SprayCan {
         Item.Properties properties = new Item.Properties().stacksTo(1);
         //? if >=1.21.4
         /*properties.setId(ResourceKey.create(Registries.ITEM, id()));*/
-        item = new Item(properties);
+        item = new SprayTool(properties, Spot.Tool.CAN);
         return item;
     }
 
