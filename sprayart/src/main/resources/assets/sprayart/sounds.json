@@ -1,6 +1,17 @@
 {
+  "press": {
+    "sounds": ["sprayart:press"]
+  },
+  "rattle": {
+    "subtitle": "subtitles.sprayart.rattle",
+    "sounds": ["sprayart:rattle"]
+  },
   "spray": {
     "subtitle": "subtitles.sprayart.spray",
     "sounds": ["sprayart:spray"]
+  },
+  "water": {
+    "subtitle": "subtitles.sprayart.water",
+    "sounds": ["sprayart:water"]
   }
 }

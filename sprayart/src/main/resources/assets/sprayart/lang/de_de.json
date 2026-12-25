@@ -18,5 +18,7 @@
   "key.sprayart.color": "Nächste Farbe, halten für Farbe und Breite",
   "key.sprayart.undo": "Letzten Strich zurücknehmen",
   "message.sprayart.banned": "Du darfst hier nicht sprühen",
-  "subtitles.sprayart.spray": "Sprühdose zischt"
+  "subtitles.sprayart.rattle": "Sprühdose klappert",
+  "subtitles.sprayart.spray": "Sprühdose zischt",
+  "subtitles.sprayart.water": "Hochdruckreiniger sprüht"
 }

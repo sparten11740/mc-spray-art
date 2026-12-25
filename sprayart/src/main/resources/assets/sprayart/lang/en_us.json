@@ -18,5 +18,7 @@
   "key.sprayart.color": "Next Color, or Hold for Color and Width",
   "key.sprayart.undo": "Undo Last Stroke",
   "message.sprayart.banned": "You are banned from painting here",
-  "subtitles.sprayart.spray": "Spray can hisses"
+  "subtitles.sprayart.rattle": "Spray can rattles",
+  "subtitles.sprayart.spray": "Spray can hisses",
+  "subtitles.sprayart.water": "Pressure washer sprays"
 }
