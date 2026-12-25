@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** The paint the server told this client of, in the level it is in. */
 final class ClientPaint {
@@ -38,6 +39,8 @@ final class ClientPaint {
         int tile = -1;
         /** Whether the tile shows an older look. */
         boolean stale = true;
+        /** The block it was last seen on. */
+        BlockState state;
         /** Whether its block is there and open to view, and the light on it, both looked up now and then. */
         boolean shown;
         int light;

@@ -47,6 +47,12 @@ final class PaintRenderer {
 
     /** Looks up the light and the blocks behind the paint again, for the chunks whose turn it is. */
     void tick(ClientLevel level, long tick) {
+        // Paint in view must not hang in the air until its turn comes.
+        for (ClientCanvas canvas : seen) {
+            if (level.getBlockState(canvas.pos) != canvas.state) {
+                look(level, canvas);
+            }
+        }
         for (PaintedChunk chunk : paint.chunks()) {
             if ((tick + chunk.x + chunk.z) % LOOK_EVERY == 0) {
                 chunk.canvases.values().forEach(canvas -> look(level, canvas));
@@ -58,6 +64,7 @@ final class PaintRenderer {
         BlockPos before = canvas.pos.relative(canvas.side);
         BlockState state = level.getBlockState(canvas.pos);
         BlockState cover = level.getBlockState(before);
+        canvas.state = state;
         canvas.shown = state.canOcclude() && state.isFaceSturdy(level, canvas.pos, canvas.side)
             && !(cover.canOcclude() && cover.isFaceSturdy(level, before, canvas.side.getOpposite()));
         //? if >=26.2 {
