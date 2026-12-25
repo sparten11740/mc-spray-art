@@ -4,7 +4,7 @@
   },
   "rattle": {
     "subtitle": "subtitles.sprayart.rattle",
-    "sounds": ["sprayart:rattle"]
+    "sounds": ["sprayart:rattle1", "sprayart:rattle2", "sprayart:rattle3", "sprayart:rattle4"]
   },
   "spray": {
     "subtitle": "subtitles.sprayart.spray",
