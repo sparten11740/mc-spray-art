@@ -1,7 +1,7 @@
 package dev.sprayart.gametest;
 
 import dev.sprayart.SprayArt;
-import dev.sprayart.mc.SprayCan;
+import dev.sprayart.mc.PaintItem;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -28,8 +28,10 @@ public final class SprayArtTests {
     }
 
     private static void check(GameTestHelper helper) {
-        if (!SprayCan.id().equals(BuiltInRegistries.ITEM.getKey(SprayCan.item()))) {
-            throw new IllegalStateException("The spray can is not registered");
+        for (PaintItem item : PaintItem.ALL) {
+            if (!item.id().equals(BuiltInRegistries.ITEM.getKey(item.item()))) {
+                throw new IllegalStateException(item + " is not registered");
+            }
         }
         StorageChecks.all(helper);
         SprayChecks.all(helper);

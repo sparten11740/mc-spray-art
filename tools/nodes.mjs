@@ -13,7 +13,7 @@ export const LOADED_ON = "Spray Art loaded on";
 export const LOADER_NAMES = { neoforge: "NeoForge", fabric: "Fabric", forge: "Forge" };
 
 /** Every item, as the code registers it. */
-export const ITEMS = ["spray_can"];
+export const ITEMS = ["spray_can", "eraser", "pressure_washer"];
 
 /** Every node, by name, in order: each folder in sprayart/versions with its gradle.properties, not a leftover. */
 export function nodes() {

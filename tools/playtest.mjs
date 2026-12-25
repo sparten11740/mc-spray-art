@@ -86,6 +86,7 @@ function checkPainting() {
   picture("After coming back");
   const [[[x, y]]] = strokes("SPRAY")[0];
   checkWheel(aim([x, y - 58.7 - eye], away));
+  checkWasher([[-2.6, 0.4], [0.4, 0.4]].map(([right, up]) => aim([right, up - 58.3 - eye], away)));
 }
 
 /** The can's color, as the server has it on the item. */
@@ -102,6 +103,18 @@ function checkWheel(red) {
   assert.equal(canColor(), "brown");
   play(`turn ${red.join(" ")}; wait 3t; key press key.pickItem; wait 5t`);
   assert.equal(canColor(), "red");
+}
+
+/** The washer's jet over the first letters, seen by the player and from the side, and the wall after it. */
+function checkWasher(points) {
+  play("server item replace entity @p hotbar.1 with sprayart:eraser; "
+    + "server item replace entity @p hotbar.2 with sprayart:pressure_washer; key press key.hotbar.3; wait 5t");
+  const [from, to] = points.map((angles) => angles.map((angle) => angle.toFixed(2)).join(" "));
+  play(`turn ${from}; wait 3t; key down key.use; wait 2t; turn ${to} 30t; screenshot 1280; `
+    + `camera at 3,-57.8,1.4 look 0,-58.4,3.1; wait 2t; screenshot 1280 hud=clean; camera reset; key up key.use`,
+  ["Washer", "Washer from outside"]);
+  play("turn 0 0; wait 5t");
+  picture("Washed");
 }
 
 /** Whether Luminel's integration was entered exactly where Luminel is installed. */

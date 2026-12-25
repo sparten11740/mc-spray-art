@@ -2,7 +2,7 @@ package dev.sprayart.platform.forge.client;
 
 import dev.sprayart.client.PaintClient;
 import dev.sprayart.mc.CanColor;
-import dev.sprayart.mc.SprayCan;
+import dev.sprayart.mc.PaintItem;
 import dev.sprayart.platform.forge.ForgePlatform;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
@@ -19,7 +19,8 @@ public final class ForgeClient {
     public static void init(IEventBus modBus) {
         PaintClient client = new PaintClient(ForgePlatform::sendTool);
         modBus.addListener((RegisterKeyMappingsEvent event) -> client.keys().forEach(event::register));
-        modBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register(CanColor::tint, SprayCan.item()));
+        modBus.addListener((RegisterColorHandlersEvent.Item event) ->
+            event.register(CanColor::tint, PaintItem.SPRAY_CAN.item()));
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> tick(client, event));
         MinecraftForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> draw(client, event));
     }

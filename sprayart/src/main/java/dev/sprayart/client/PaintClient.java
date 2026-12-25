@@ -8,7 +8,7 @@ import dev.sprayart.mc.Aim;
 import dev.sprayart.mc.CanColor;
 import dev.sprayart.mc.ClientLink;
 //? if >=1.21.9
-/*import dev.sprayart.mc.SprayCan;*/
+/*import dev.sprayart.mc.PaintItem;*/
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.PaintMessage;
@@ -35,7 +35,7 @@ import net.minecraft.world.phys.Vec3;
 /** The client's half: it keeps and draws the paint the server tells of, and sends the keys for the tool in hand. */
 public final class PaintClient {
     //? if >=1.21.9 {
-    /*private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(SprayCan.id());
+    /*private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(PaintItem.SPRAY_CAN.id());
     *///?} else
     private static final String CATEGORY = "key.categories.sprayart";
     /** As far as the game lets a player in Creative pick blocks. */
@@ -43,7 +43,7 @@ public final class PaintClient {
     private final PaintAtlas atlas = new PaintAtlas();
     private final ClientPaint paint = new ClientPaint();
     private final PaintRenderer renderer = new PaintRenderer(paint, atlas);
-    private final Sprays sprays = new Sprays();
+    private final Sprays sprays = new Sprays(paint);
     private final Consumer<byte[]> toServer;
     private final KeyMapping undo = key("undo", InputConstants.KEY_Z);
     private final KeyMapping color = key("color", InputConstants.KEY_V);
@@ -112,7 +112,7 @@ public final class PaintClient {
     public void beforeTick() {
         Minecraft game = Minecraft.getInstance();
         LocalPlayer player = game.player;
-        ItemStack can = player == null ? null : SprayTool.held(player).orElse(null);
+        ItemStack can = player == null ? null : SprayTool.held(player).filter(SprayTool::isCan).orElse(null);
         if (can == null || !game.options.keyPickItem.isDown()) {
             return;
         }
@@ -122,14 +122,15 @@ public final class PaintClient {
         }
     }
 
-    /** Opens the wheel, or goes on to the next color where the key is up again already. */
-    private void choose(LocalPlayer player, ItemStack can) {
-        if (!color.isDown()) {
-            pick(player, can, ColorWheel.after(CanColor.of(can)));
-            return;
+    /** Opens the wheel, or goes on to the next color where the key is up again already. Only cans have colors. */
+    private void choose(LocalPlayer player, ItemStack tool) {
+        PaintColor now = SprayTool.isCan(tool) ? CanColor.of(tool) : null;
+        if (color.isDown()) {
+            open(new ColorWheel(color, now, ToolWidth.of(tool), chosen -> pick(player, tool, chosen),
+                step -> widen(tool, step)));
+        } else if (now != null) {
+            pick(player, tool, ColorWheel.after(now));
         }
-        open(new ColorWheel(color, CanColor.of(can), ToolWidth.of(can), chosen -> pick(player, can, chosen),
-            step -> widen(can, step)));
     }
 
     private void widen(ItemStack tool, int step) {

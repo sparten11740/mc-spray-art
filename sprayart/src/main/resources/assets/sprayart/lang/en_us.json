@@ -1,8 +1,10 @@
 {
+  "item.sprayart.eraser": "Eraser",
+  "item.sprayart.pressure_washer": "Pressure Washer",
   "item.sprayart.spray_can": "Spray Can",
   "key.categories.sprayart": "Spray Art",
   "key.category.sprayart.spray_can": "Spray Art",
-  "key.sprayart.color": "Next Color, or Hold for the Wheel",
+  "key.sprayart.color": "Next Color, or Hold for Color and Width",
   "key.sprayart.undo": "Undo Last Stroke",
   "subtitles.sprayart.spray": "Spray can hisses"
 }

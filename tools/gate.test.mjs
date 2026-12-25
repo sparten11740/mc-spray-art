@@ -24,7 +24,7 @@ test("the jars boot for a build script, a node's versions, a metadata template o
     "sprayart/versions/1.20.1-forge/gradle.properties",
     "sprayart/src/main/templates/META-INF/neoforge.mods.toml",
     "sprayart/src/main/java/dev/sprayart/platform/fabric/FabricEntrypoint.java",
-    "sprayart/src/main/java/dev/sprayart/mc/SprayCan.java",
+    "sprayart/src/main/java/dev/sprayart/mc/PaintItem.java",
     "sprayart/src/generated/26.1/data/sprayart/recipe/spray_can.json"]) {
     assert.ok(needsBoot([file], []), file);
   }

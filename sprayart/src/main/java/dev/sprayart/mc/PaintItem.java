@@ -1,0 +1,53 @@
+package dev.sprayart.mc;
+
+import dev.sprayart.SprayArt;
+import dev.sprayart.paint.Spot;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+//? if >=1.21.4 {
+/*import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+*///?}
+
+/** The mod's items, in the order in which the creative inventory lists them. */
+public enum PaintItem {
+    SPRAY_CAN(new SprayTool.Nozzle(Spot.Tool.CAN, 4.5, 18, 64, 7, 4)),
+    ERASER(new SprayTool.Nozzle(Spot.Tool.ERASER, 4.5, 22, 22, 7, 7)),
+    PRESSURE_WASHER(new SprayTool.Nozzle(Spot.Tool.WATER, 8, 56, 112, 3, 1));
+
+    public static final List<PaintItem> ALL = List.of(values());
+    private final SprayTool.Nozzle nozzle;
+    private Item item;
+
+    PaintItem(SprayTool.Nozzle nozzle) {
+        this.nozzle = nozzle;
+    }
+
+    /** Its name within the mod. */
+    public String path() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+
+    public ResourceLocation id() {
+        //? if <1.21 {
+        /*return new ResourceLocation(SprayArt.MOD_ID, path());
+        *///?} else
+        return ResourceLocation.fromNamespaceAndPath(SprayArt.MOD_ID, path());
+    }
+
+    /** Creates the item, once, when the loader registers it. */
+    public Item create() {
+        Item.Properties properties = new Item.Properties().stacksTo(1);
+        //? if >=1.21.4
+        /*properties.setId(ResourceKey.create(Registries.ITEM, id()));*/
+        item = new SprayTool(properties, nozzle);
+        return item;
+    }
+
+    public Item item() {
+        return Objects.requireNonNull(item, this::path);
+    }
+}

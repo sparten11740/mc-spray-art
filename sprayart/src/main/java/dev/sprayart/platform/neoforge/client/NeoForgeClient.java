@@ -15,7 +15,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 /*import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 *///?} else {
 import dev.sprayart.mc.CanColor;
-import dev.sprayart.mc.SprayCan;
+import dev.sprayart.mc.PaintItem;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 //?}
@@ -36,7 +36,8 @@ public final class NeoForgeClient {
         /*NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterEntities event) ->
             client.drawNow(event.getPoseStack(), event.getLevelRenderState().cameraRenderState.pos));
         *///?} else {
-        modBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register(CanColor::tint, SprayCan.item()));
+        modBus.addListener((RegisterColorHandlersEvent.Item event) ->
+            event.register(CanColor::tint, PaintItem.SPRAY_CAN.item()));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> draw(client, event));
         //?}
     }

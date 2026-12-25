@@ -1,8 +1,10 @@
 {
+  "item.sprayart.eraser": "Radierer",
+  "item.sprayart.pressure_washer": "Hochdruckreiniger",
   "item.sprayart.spray_can": "Sprühdose",
   "key.categories.sprayart": "Spray Art",
   "key.category.sprayart.spray_can": "Spray Art",
-  "key.sprayart.color": "Nächste Farbe, halten für das Farbrad",
+  "key.sprayart.color": "Nächste Farbe, halten für Farbe und Breite",
   "key.sprayart.undo": "Letzten Strich zurücknehmen",
   "subtitles.sprayart.spray": "Sprühdose zischt"
 }

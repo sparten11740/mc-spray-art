@@ -4,7 +4,7 @@ package dev.sprayart.gametest;
 /*import com.mojang.authlib.GameProfile;*/
 import dev.sprayart.mc.CanColor;
 import dev.sprayart.mc.PaintStorage;
-import dev.sprayart.mc.SprayCan;
+import dev.sprayart.mc.PaintItem;
 import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.Canvas;
@@ -74,7 +74,7 @@ final class SprayChecks {
 
     private void run() {
         level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
-        ItemStack can = new ItemStack(SprayCan.item());
+        ItemStack can = new ItemStack(PaintItem.SPRAY_CAN.item());
         player.setItemInHand(InteractionHand.MAIN_HAND, can);
         player.setGameMode(GameType.SURVIVAL);
         heard(ToolMessage.Kind.COLOR, PaintColor.LIME.ordinal());
@@ -86,6 +86,16 @@ final class SprayChecks {
         int fine = painted(0);
         int wide = painted(ToolWidth.STEPS - 1);
         require(0 < fine && fine < wide / 4, "the width counts, not " + fine + " and " + wide + " texels");
+        for (PaintItem cleaner : new PaintItem[] {PaintItem.ERASER, PaintItem.PRESSURE_WASHER}) {
+            spray();
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(cleaner.item()));
+            spray();
+            require(texel() == Texel.BARE, cleaner + " takes paint off the wall");
+            heard(ToolMessage.Kind.UNDO, 0);
+            require(Texel.color(texel()) == PaintColor.LIME.ordinal(), "undo brings back what " + cleaner + " took");
+            player.setItemInHand(InteractionHand.MAIN_HAND, can);
+            heard(ToolMessage.Kind.UNDO, 0);
+        }
         player.setGameMode(GameType.ADVENTURE);
         spray();
         require(texel() == Texel.BARE, "one who may not build may not paint");

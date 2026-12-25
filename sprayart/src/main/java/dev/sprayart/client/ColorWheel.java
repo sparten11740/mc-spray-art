@@ -48,6 +48,7 @@ final class ColorWheel extends Screen {
     private int step;
     private int ticks;
 
+    /** @param current the color set now, or null for a tool that has none and lets one choose the width alone */
     ColorWheel(KeyMapping key, PaintColor current, int step, Consumer<PaintColor> takeColor, IntConsumer takeWidth) {
         super(Component.translatable(key.getName()));
         this.key = key;
@@ -74,6 +75,9 @@ final class ColorWheel extends Screen {
 
     private boolean letGo() {
         onClose();
+        if (current == null) {
+            return true;
+        }
         if (pointed != null) {
             takeColor.accept(pointed);
         } else if (ticks < TAP) {
@@ -94,6 +98,10 @@ final class ColorWheel extends Screen {
     private void draw(GuiGraphics graphics, int mouseX, int mouseY) {
         int middleX = width / 2;
         int middleY = height / 2;
+        if (current == null) {
+            dot(graphics, middleX, middleY, ToolWidth.scale(DOT, step), CHOSEN_EDGE);
+            return;
+        }
         boolean points = Math.hypot(mouseX - middleX, mouseY - middleY) >= STILL;
         pointed = points ? COLORS.get(DIAL.at(mouseX - middleX, mouseY - middleY)) : null;
         PaintColor shown = pointed == null ? current : pointed;

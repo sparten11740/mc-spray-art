@@ -24,10 +24,13 @@ rmSync(GENERATED, { recursive: true, force: true });
 for (const format of FORMATS) {
   for (const item of ITEMS) {
     const model = `${mod}:item/${item}`;
+    const label = item === "spray_can" ? { layer1: `${model}_label` } : {};
+    const parent = item === "pressure_washer" ? "handheld" : "generated";
     write(format, `assets/${mod}/models/item/${item}.json`,
-      { parent: "minecraft:item/generated", textures: { layer0: model, layer1: `${model}_label` } });
+      { parent: `minecraft:item/${parent}`, textures: { layer0: model, ...label } });
     if (format === "1.21.4" || format === "26.1") {
-      write(format, `assets/${mod}/items/${item}.json`, { model: { type: "minecraft:model", model, tints: TINTS } });
+      const tints = item === "spray_can" ? { tints: TINTS } : {};
+      write(format, `assets/${mod}/items/${item}.json`, { model: { type: "minecraft:model", model, ...tints } });
     }
   }
   // Forge 1.20.1 loads a mod's files as a pack only with this beside them.

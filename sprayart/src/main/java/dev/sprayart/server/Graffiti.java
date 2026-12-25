@@ -68,7 +68,8 @@ public final class Graffiti {
         }
         switch (message.kind()) {
             case UNDO -> sprayer(player).undo(player);
-            case COLOR -> SprayTool.held(player).ifPresent(can -> CanColor.set(can, PaintColor.of(message.value())));
+            case COLOR -> SprayTool.held(player).filter(SprayTool::isCan)
+                .ifPresent(can -> CanColor.set(can, PaintColor.of(message.value())));
             case WIDTH -> SprayTool.held(player).ifPresent(tool -> ToolWidth.set(tool, message.value()));
         }
     }

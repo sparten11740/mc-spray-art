@@ -2,7 +2,6 @@ package dev.sprayart.mc;
 
 import dev.sprayart.paint.Brush;
 import dev.sprayart.paint.Spot;
-import dev.sprayart.paint.Texel;
 import dev.sprayart.server.Graffiti;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -24,15 +23,30 @@ import net.minecraft.world.level.Level;
  */
 public final class SprayTool extends Item {
     private static final int AS_LONG_AS_HELD = 72_000;
-    private static final double REACH = 4.5;
-    /** The spot in 1/256 of a block at the wall and at full reach: farther away it is wider and thinner. */
-    private static final int NEAR = 18;
-    private static final int FAR = 64;
-    private final Spot.Tool tool;
+    private final Nozzle nozzle;
 
-    public SprayTool(Properties properties, Spot.Tool tool) {
+    /**
+     * What comes out of a tool, right at the wall and at the end of its reach: farther away it is wider and thinner.
+     *
+     * @param reach in blocks
+     * @param near the spot's radius in 1/256 of a block, as is far
+     * @param dense how much lands in the middle of the spot, as is thin
+     */
+    public record Nozzle(Spot.Tool tool, double reach, int near, int far, int dense, int thin) {
+    }
+
+    public SprayTool(Properties properties, Nozzle nozzle) {
         super(properties);
-        this.tool = tool;
+        this.nozzle = nozzle;
+    }
+
+    public Spot.Tool tool() {
+        return nozzle.tool;
+    }
+
+    /** Whether it is a tool that paints, and so has a color. */
+    public static boolean isCan(ItemStack stack) {
+        return stack.getItem() instanceof SprayTool tool && tool.tool() == Spot.Tool.CAN;
     }
 
     /** The one in a player's hands, the main one first. */
@@ -43,15 +57,20 @@ public final class SprayTool extends Item {
 
     /** How far it reaches, in blocks. */
     public double reach() {
-        return REACH;
+        return nozzle.reach;
     }
 
     /** What it puts on a wall so many blocks away, as it is set. */
     public Brush brush(double distance, ItemStack stack) {
-        double far = Math.min(1, distance / REACH);
-        int radius = ToolWidth.scale((int) (NEAR + (FAR - NEAR) * far), ToolWidth.of(stack));
-        return new Brush(tool, Math.min(Spot.MAX_RADIUS, radius),
-            tool == Spot.Tool.CAN ? CanColor.of(stack).ordinal() : 0, false, (int) Math.round(Texel.FULL - 3 * far));
+        double far = Math.min(1, distance / nozzle.reach);
+        int radius = ToolWidth.scale((int) between(nozzle.near, nozzle.far, far), ToolWidth.of(stack));
+        return new Brush(nozzle.tool, Math.min(Spot.MAX_RADIUS, radius),
+            isCan(stack) ? CanColor.of(stack).ordinal() : 0, false,
+            (int) Math.round(between(nozzle.dense, nozzle.thin, far)));
+    }
+
+    private static double between(int near, int far, double share) {
+        return near + (far - near) * share;
     }
 
     //? if >=1.21.4 {

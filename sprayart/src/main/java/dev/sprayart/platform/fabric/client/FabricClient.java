@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 /*import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 *///?} else {
 import dev.sprayart.mc.CanColor;
-import dev.sprayart.mc.SprayCan;
+import dev.sprayart.mc.PaintItem;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 //?}
@@ -48,7 +48,7 @@ final class FabricClient {
         /*WorldRenderEvents.AFTER_ENTITIES.register(context ->
             client.drawNow(context.matrices(), context.worldState().cameraRenderState.pos));
         *///?} else {
-        ColorProviderRegistry.ITEM.register(CanColor::tint, SprayCan.item());
+        ColorProviderRegistry.ITEM.register(CanColor::tint, PaintItem.SPRAY_CAN.item());
         WorldRenderEvents.AFTER_ENTITIES.register(context ->
             client.drawNow(context.matrixStack(), context.camera().getPosition()));
         //?}
