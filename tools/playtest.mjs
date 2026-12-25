@@ -9,6 +9,7 @@ import { parseArgs } from "node:util";
 import {
   checkedIn, LOADED_ON, LOADER_NAMES, loaderOf, nodeDir, nodes, ROOT,
 } from "./nodes.mjs";
+import { spray, strokes } from "./writing.mjs";
 
 const { values } = parseArgs({ options: {
   node: { type: "string", default: checkedIn() },
@@ -30,11 +31,14 @@ function ready() {
   return existsSync(launcher) && spawnSync(launcher, ["--json", "status"], { timeout: 5000 }).status === 0;
 }
 
-function play(script) {
+/** Runs Blockpilot's steps, says where the pictures they take are, and gives the last step's reply. */
+function play(script, pictures = []) {
   const result = spawnSync(launcher, ["--json", "--timeout", "120", script], { encoding: "utf8", timeout: 130000 });
   assert.equal(result.status, 0, `${script}\n${result.stderr}\n${result.stdout}`);
   const replies = JSON.parse(result.stdout).results;
   assert(replies.every((reply) => reply.ok !== false), result.stdout);
+  const files = replies.map((reply) => reply.file).filter(Boolean);
+  pictures.forEach((name, index) => console.log(`${name}: ${files[index]}`));
   return replies.at(-1);
 }
 
@@ -49,6 +53,39 @@ function checkListed() {
   play("close; wait 5t");
 }
 
+function picture(name, clean = "") {
+  play(`settle; wait 10t; screenshot 1280${clean}`, [name]);
+}
+
+/** Sprays a word on a wall to the south, takes a stroke back, and comes back to the world to find the rest. */
+function checkPainting() {
+  const [wall, eye, away] = [4, -58.38, 2.2];
+  play("server time set 6000; server gamerule doDaylightCycle false; "
+    + `server fill -6 -60 ${wall} 6 -56 ${wall} stone_bricks; `
+    + `server tp @p 0.5 -60 ${wall - away} 0 0; server item replace entity @p weapon.mainhand with sprayart:spray_can; `
+    + "wait 20t");
+  for (const letter of strokes("SPRAY")) {
+    for (const stroke of letter) {
+      play(spray(stroke.map(([x, y]) => [x, y - 58.7 - eye]), away));
+    }
+    play("key press key.sprayart.next_color; key press key.sprayart.next_color; key press key.sprayart.next_color");
+  }
+  play("turn 0 0; wait 5t");
+  picture("Sprayed");
+  // In one go, as Blockpilot lets go of every key where a script ends.
+  play("turn 20 12; wait 5t; key down key.use; wait 2t; turn -4 12 12t; wait 4t; screenshot 1280; "
+    + `camera at 3,-57.8,${wall - 2.6} look 0,-58.4,${wall - 0.9}; wait 4t; screenshot 1280 hud=clean; camera reset; `
+    + "key up key.use; wait 10t; key press key.sprayart.undo; wait 5t; turn 0 0; wait 5t",
+  ["Mist", "Mist from outside"]);
+  play(`camera at 4.5,-57,${wall - 5} look 0,-58.2,${wall}`);
+  picture("From the side", " hud=clean");
+  play("camera reset");
+  play("key press key.sprayart.undo; wait 10t");
+  picture("The last stroke taken back");
+  play(`leave; wait 10t; join world ${world}; wait 40t`);
+  picture("After coming back");
+}
+
 /** Whether Luminel's integration was entered exactly where Luminel is installed. */
 function checkLuminel(log) {
   const [present, absent] = ["Spray Art works with Luminel", "Spray Art runs without Luminel"];
@@ -60,8 +97,10 @@ assert(!ready(), "Close the existing client for this node first");
 mkdirSync(run, { recursive: true });
 const file = join(run, "options.txt");
 const options = existsSync(file) ? readFileSync(file, "utf8") : "";
-const kept = options.split("\n").filter((line) => line && !line.startsWith("soundCategory_master:"));
-writeFileSync(file, [...kept, "soundCategory_master:0.0", ""].join("\n"));
+const ours = ["soundCategory_master:0.0", "tutorialStep:none", "onboardAccessibility:false"];
+const names = ours.map((line) => line.slice(0, line.indexOf(":") + 1));
+const kept = options.split("\n").filter((line) => line && !names.some((name) => line.startsWith(name)));
+writeFileSync(file, [...kept, ...ours, ""].join("\n"));
 const args = [`:sprayart:${node}:runClient`, "--console=plain", blockpilot
   ? `-Psprayart.blockpilotJar=${resolve(blockpilot)}` : "-Psprayart.blockpilot=1.10.0"];
 if (mods.length) args.push(`-Psprayart.runMods=${mods.join(",")}`);
@@ -78,8 +117,7 @@ try {
   checkLuminel(log);
   play(`create world ${world} flat peaceful; wait 40t`);
   checkListed();
-  play("server item replace entity @p weapon.mainhand with sprayart:spray_can; wait 20t");
-  console.log(`Look at the held can: ${JSON.stringify(play("settle; screenshot 1280"))}`);
+  checkPainting();
   play(`leave; delete world ${world}`);
   console.log(`Passed ${node} with${mods.length ? "" : "out"} Luminel`);
 } finally {
