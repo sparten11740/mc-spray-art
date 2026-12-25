@@ -1,6 +1,6 @@
 package dev.sprayart.net;
 
-import dev.sprayart.paint.Texel;
+import dev.sprayart.paint.PaintColor;
 
 /**
  * What a client asks of the server about the tool in hand.
@@ -15,7 +15,7 @@ public record ToolMessage(Kind kind, int value) {
         /** To take back the last stroke. */
         UNDO(1),
         /** To paint in another color. */
-        COLOR(Texel.COLORS),
+        COLOR(PaintColor.COUNT),
         /** To paint wider or finer. */
         WIDTH(Byte.MAX_VALUE);
 

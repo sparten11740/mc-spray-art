@@ -65,7 +65,7 @@ final class FaceTest {
     @Test
     void aPuffOnACornerReachesFourBlocks() {
         Map<Cell, Spot> reached = new HashMap<>();
-        Brush brush = new Brush(Spot.Tool.CAN, 100, 3, false, 7);
+        Brush brush = new Brush(Spot.Tool.CAN, 100, 3, 5);
         brush.puff(new Brush.Point(Face.SOUTH, 9, 256 * 4 + 2, 256 * -70 + 2), 1, reached::put);
         assertEquals(java.util.Set.of(new Cell(3, 69, 9), new Cell(4, 69, 9), new Cell(3, 70, 9), new Cell(4, 70, 9)),
             reached.keySet());
@@ -75,7 +75,7 @@ final class FaceTest {
 
     @Test
     void aLineHasNoGapsUntilItIsTooLong() {
-        Brush brush = new Brush(Spot.Tool.CAN, 30, 3, false, 7);
+        Brush brush = new Brush(Spot.Tool.CAN, 30, 3, 5);
         Brush.Point from = new Brush.Point(Face.UP, 0, 10, 128);
         assertEquals(1, brush.line(from, from, 16, 1, (block, spot) -> { }));
         Canvas canvas = new Canvas();

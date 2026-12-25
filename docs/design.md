@@ -41,7 +41,7 @@ All use of `dev.luminel` lives in `compat/luminel/client`. A unit test fails on 
 fails on a required dependency or a bundled Luminel class. The lowest version the code works with is set per node,
 from Luminel's guide: 1.2.5 on 26.1.x, 1.2.6 on 26.4 (a crash fix), 1.6.0 on 26.4.1 with NeoForge. Every node is
 booted and playtested with and without it.
-The first use: fluorescent paint casts its color as light. Without Luminel it is only drawn at full brightness.
+The first use: neon paint casts its color as light. Without Luminel it is only drawn at full brightness.
 Luminel draws at most 256 lights a frame, so one light serves the canvases of a section and face, 64 at most.
 
 ## Gameplay, first version
@@ -101,8 +101,9 @@ versions and the paint would go with them.
 
 Built:
 
-- A canvas is one block face: 32 x 32 texels, one byte each. The byte holds 16 colors, normal or fluorescent, at 7
-  levels of coverage, and 0 for bare: 225 values.
+- A canvas is one block face: 32 x 32 texels, one byte each. The byte holds a paint at 5 levels of coverage, or 0 for
+  bare: 241 values. There are three kinds of paint: matte and glitter in the 16 dye colors, and neon in 14 colors of
+  its own, from the palette of Neon Art. Gray and light gray have no neon.
 - Beside each texel the server keeps who painted it, as a number for the player's id. Clients are never sent it.
 - The server owns the paint, in chunk attachments on Fabric and NeoForge and a capability on Forge 1.20.1. These only
   store. Their built-in sync is not used, as it resends the whole value.
@@ -163,7 +164,7 @@ Planned, as far as measurements ask for it:
 - More than 4,096 canvases: the nearest have a tile, by distance and never by view, so turning around evicts nothing.
 - Mip levels, against shimmer far away.
 - At most 64 uploads a frame, nearest first.
-- Fluorescent texels at full light, without and with Luminel.
+- Neon texels at full light, without and with Luminel.
 - Shader packs: to be tried with Iris and Oculus.
 
 ## Budgets
@@ -176,7 +177,7 @@ measurements.
 | Render thread, 2,000 canvases in view, steady | 0.2 ms median, 0.5 ms p99 |
 | GPU time, same scene | 0.3 ms |
 | Allocation in the steady state | under 4 KiB a frame, however much paint (the game's own calls allocate) |
-| Draws | 1 a page, 2 with fluorescent paint |
+| Draws | 1 a page, 2 with neon paint |
 | Uploads | 64 tiles and 0.5 ms a frame |
 | A frame crossing chunks or relighting | under 2 ms added |
 | GPU and client memory | 48 MiB and 64 MiB |

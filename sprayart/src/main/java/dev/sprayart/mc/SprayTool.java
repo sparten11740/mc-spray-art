@@ -65,7 +65,7 @@ public final class SprayTool extends Item {
         double far = Math.min(1, distance / nozzle.reach);
         int radius = ToolWidth.scale((int) between(nozzle.near, nozzle.far, far), ToolWidth.of(stack));
         return new Brush(nozzle.tool, Math.min(Spot.MAX_RADIUS, radius),
-            isCan(stack) ? CanColor.of(stack).ordinal() : 0, false,
+            isCan(stack) ? CanColor.of(stack).ordinal() : 0,
             (int) Math.round(between(nozzle.dense, nozzle.thin, far)));
     }
 

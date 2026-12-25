@@ -17,12 +17,12 @@ final class HistoriesTest {
     private static final UUID CARA = new UUID(5, 6);
     private static final UUID DAN = new UUID(7, 8);
     private static final int KEY = ChunkPaint.key(5, -60, 7, 3);
-    private static final Spot RED = new Spot(100, 128, 90, 14, false, 7, 5);
-    private static final Spot BLUE = new Spot(160, 128, 90, 11, false, 7, 6);
+    private static final Spot RED = new Spot(100, 128, 90, 14, 5, 5);
+    private static final Spot BLUE = new Spot(160, 128, 90, 11, 5, 6);
     private static final Spot ERASE = Spot.cleaning(Spot.Tool.ERASER, 128, 128, 128, 1, 0);
-    private static final Spot LEFT = new Spot(30, 40, 25, 14, false, 7, 1);
-    private static final Spot RIGHT = new Spot(220, 40, 25, 11, false, 7, 2);
-    private static final Spot BELOW = new Spot(30, 220, 25, 14, false, 7, 3);
+    private static final Spot LEFT = new Spot(30, 40, 25, 14, 5, 1);
+    private static final Spot RIGHT = new Spot(220, 40, 25, 11, 5, 2);
+    private static final Spot BELOW = new Spot(30, 220, 25, 14, 5, 3);
     private final Histories<Integer> histories = new Histories<>();
     private final ChunkPaint paint = new ChunkPaint();
 
@@ -48,7 +48,7 @@ final class HistoriesTest {
         assertEquals(Set.of(BEN), painters());
         for (int at = 0; at < 1024; at++) {
             byte was = both.get(at % 32, at / 32);
-            boolean blue = was != Texel.BARE && Texel.color(was) == 11;
+            boolean blue = was != Texel.BARE && Texel.paint(was) == 11;
             assertEquals(blue ? was : Texel.BARE, paint.get(KEY).get(at % 32, at / 32));
         }
     }
@@ -87,7 +87,7 @@ final class HistoriesTest {
         assertEquals(Set.of(ANNA, BEN), painters());
         undo(ANNA);
         assertEquals(Set.of(BEN), painters());
-        assertEquals(11, Texel.color(paint.get(KEY).get(27, 5)));
+        assertEquals(11, Texel.paint(paint.get(KEY).get(27, 5)));
     }
 
     @Test
@@ -150,7 +150,7 @@ final class HistoriesTest {
     void anUndoneStrokeNeverComesBack() {
         histories.begin(ANNA);
         spray(ANNA, RED);
-        stroke(BEN, new Spot(100, 128, 90, 11, false, 7, 5));
+        stroke(BEN, new Spot(100, 128, 90, 11, 5, 5));
         spray(ANNA, RED);
         undo(ANNA);
         undo(BEN);
@@ -262,14 +262,14 @@ final class HistoriesTest {
         Spot water = Spot.cleaning(Spot.Tool.WATER, 128, 128, 100, 2, 1);
         stroke(ANNA, RED);
         stroke(BEN, ERASE);
-        stroke(BEN, new Spot(100, 128, 90, 11, false, 7, 5));
+        stroke(BEN, new Spot(100, 128, 90, 11, 5, 5));
         stroke(CARA, water);
         stroke(DAN, water);
         int shown = Texel.coverage(paint.get(KEY).get(16, 16));
         histories.forget(DAN);
         undo(BEN);
         undo(BEN);
-        assertEquals(14, Texel.color(paint.get(KEY).get(16, 16)));
+        assertEquals(14, Texel.paint(paint.get(KEY).get(16, 16)));
         assertEquals(shown, Texel.coverage(paint.get(KEY).get(16, 16)));
     }
 

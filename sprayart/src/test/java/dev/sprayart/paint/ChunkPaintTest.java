@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 final class ChunkPaintTest {
     private static final UUID ANNA = new UUID(1, 2);
     private static final UUID BEN = new UUID(3, 4);
-    private static final Spot BIG = new Spot(128, 128, 100, 2, true, 7, 5);
+    private static final Spot BIG = new Spot(128, 128, 100, 34, 5, 5);
     private static final int KEY = ChunkPaint.key(5, -60, 7, 3);
     /** Where the first canvas's look begins: 3 of header, a painter, 2 of count, then its key and length. */
     private static final int FIRST_LOOK = 3 + 16 + 2 + 4 + 2;
@@ -27,7 +27,7 @@ final class ChunkPaintTest {
     @Test
     void paintReadsBackWithItsPainters() {
         ChunkPaint paint = painted(40);
-        paint.keys().forEach(key -> spray(paint, key, BEN, new Spot(200, 90, 60, 4, false, 7, key)));
+        paint.keys().forEach(key -> spray(paint, key, BEN, new Spot(200, 90, 60, 4, 5, key)));
         ChunkPaint read = ChunkPaint.load(paint.save());
         assertTrue(read.isReadable());
         assertEquals(40, read.count());
@@ -41,7 +41,7 @@ final class ChunkPaintTest {
         Random random = new Random(1);
         byte[] texels = new byte[1024];
         for (int at = 0; at < texels.length; at++) {
-            texels[at] = (byte) (at % 32 < 2 ? 0 : 1 + random.nextInt(224));
+            texels[at] = (byte) (at % 32 < 2 ? 0 : 1 + random.nextInt(195));
         }
         String all = HexFormat.of().formatHex(texels);
         String look = "0401" + "00" + HexFormat.of().formatHex(texels);
@@ -64,7 +64,7 @@ final class ChunkPaintTest {
     void onePaintersPaintIsTakenOff() {
         ChunkPaint paint = painted(1);
         int key = paint.keys().iterator().next();
-        spray(paint, key, BEN, new Spot(200, 90, 60, 4, false, 7, 1));
+        spray(paint, key, BEN, new Spot(200, 90, 60, 4, 5, 1));
         int bens = paint.painters(key).get(BEN);
         assertEquals(List.of(ANNA, BEN), List.copyOf(paint.painters(key).keySet()), "most first");
         Patch patch = new Patch(ANNA, new Track());
@@ -87,7 +87,7 @@ final class ChunkPaintTest {
         assertTrue(spray(paint, KEY, BEN, BIG));
         byte[] during = paint.save();
         assertFalse(Arrays.equals(before, during));
-        assertTrue(spray(paint, KEY, BEN, new Spot(200, 200, 60, 4, false, 7, 6)));
+        assertTrue(spray(paint, KEY, BEN, new Spot(200, 200, 60, 4, 5, 6)));
         int[] painted = paint.get(KEY).cells();
         assertArrayEquals(painted, ChunkPaint.load(paint.save()).get(KEY).cells());
         paint.rest();
@@ -98,10 +98,10 @@ final class ChunkPaintTest {
     @Test
     void aStrokeOnACanvasAtRestIsSavedToo() {
         ChunkPaint paint = new ChunkPaint();
-        assertTrue(spray(paint, KEY, ANNA, new Spot(60, 60, 50, 3, false, 7, 1)));
+        assertTrue(spray(paint, KEY, ANNA, new Spot(60, 60, 50, 3, 5, 1)));
         paint.rest();
-        assertTrue(spray(paint, KEY, BEN, new Spot(200, 200, 50, 4, false, 7, 2)));
-        assertFalse(spray(paint, KEY, BEN, new Spot(-200, -200, 9, 1, false, 7, 1)));
+        assertTrue(spray(paint, KEY, BEN, new Spot(200, 200, 50, 4, 5, 2)));
+        assertFalse(spray(paint, KEY, BEN, new Spot(-200, -200, 9, 1, 5, 1)));
         paint.rest();
         Canvas read = ChunkPaint.load(paint.save()).get(KEY);
         assertEquals(ANNA, read.painter(7, 7));
@@ -125,7 +125,7 @@ final class ChunkPaintTest {
     @Test
     void aSpotThatChangesNothingLeavesNoTrace() {
         ChunkPaint paint = new ChunkPaint();
-        assertFalse(spray(paint, KEY, ANNA, new Spot(-200, -200, 9, 1, false, 7, 1)));
+        assertFalse(spray(paint, KEY, ANNA, new Spot(-200, -200, 9, 1, 5, 1)));
         assertTrue(paint.isEmpty());
         while (spray(paint, KEY, ANNA, BIG)) {
             assertEquals(ANNA, paint.get(KEY).painter(16, 16));
@@ -138,7 +138,7 @@ final class ChunkPaintTest {
     void paintersGoWithTheirPaint() {
         ChunkPaint paint = new ChunkPaint();
         for (int at = 0; at < 500; at++) {
-            spray(paint, KEY + 8, new UUID(9, at), new Spot(128, 128, 90, at % 16, false, 7, at));
+            spray(paint, KEY + 8, new UUID(9, at), new Spot(128, 128, 90, at % 16, 5, at));
         }
         spray(paint, KEY, BEN, BIG);
         paint.remove(KEY + 8);
@@ -152,7 +152,7 @@ final class ChunkPaintTest {
     void aCrowdOnOneCanvasIsNotMistaken() {
         Canvas crowded = new Canvas();
         for (int at = 0; at < 1024; at++) {
-            crowded.set(at, Canvas.cell(Texel.of(3, false, 7), Painters.number(new UUID(8, at % 300))));
+            crowded.set(at, Canvas.cell(Texel.of(3, 5), Painters.number(new UUID(8, at % 300))));
         }
         Canvas read = PackedCanvas.of(crowded).unpack();
         for (int at = 0; at < 1024; at++) {
@@ -182,7 +182,7 @@ final class ChunkPaintTest {
         }
         assertFalse(spray(paint, KEY, ANNA, BIG));
         int first = ChunkPaint.key(0, 0, 0, 1);
-        assertTrue(spray(paint, first, BEN, new Spot(128, 128, 99, 4, false, 7, 2)));
+        assertTrue(spray(paint, first, BEN, new Spot(128, 128, 99, 4, 5, 2)));
         assertTrue(paint.paint(first, Spot.cleaning(Spot.Tool.ERASER, 128, 128, 128, 1, 0), erased));
         assertTrue(spray(paint, KEY, ANNA, BIG));
         assertTrue(paint.undo(first, erased));
@@ -225,7 +225,7 @@ final class ChunkPaintTest {
     @Test
     void brokenBytesNeverThrowAndAreKept() {
         ChunkPaint shared = painted(5);
-        shared.keys().forEach(key -> spray(shared, key, BEN, new Spot(200, 90, 60, 4, false, 7, key)));
+        shared.keys().forEach(key -> spray(shared, key, BEN, new Spot(200, 90, 60, 4, 5, key)));
         byte[] whole = shared.save();
         for (int length = 0; length < whole.length; length += 3) {
             byte[] cut = Arrays.copyOf(whole, length);
@@ -264,7 +264,7 @@ final class ChunkPaintTest {
         ChunkPaint paint = new ChunkPaint();
         for (int at = 0; at < count; at++) {
             spray(paint, ChunkPaint.key(at % 16, at / 16 - 60, 3, at % 6), ANNA,
-                new Spot(at * 5, 128, 90, at % 16, at % 2 == 0, 6, at));
+                new Spot(at * 5, 128, 90, at % 32, 4, at));
         }
         return paint;
     }

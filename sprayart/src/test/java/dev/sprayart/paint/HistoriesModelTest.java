@@ -94,7 +94,7 @@ final class HistoriesModelTest {
         Spot spot = switch (random.nextInt(4)) {
             case 0 -> Spot.cleaning(Spot.Tool.ERASER, u, v, radius, 1, 0);
             case 1 -> Spot.cleaning(Spot.Tool.WATER, u, v, radius, 3, random.nextInt());
-            default -> new Spot(u, v, radius, random.nextInt(3), random.nextBoolean(), 1 + random.nextInt(7),
+            default -> new Spot(u, v, radius, random.nextInt(3) + 16 * random.nextInt(3), 1 + random.nextInt(5),
                 random.nextInt());
         };
         if (tools.put(player, spot.tool()) != spot.tool()) {

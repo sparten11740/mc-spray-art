@@ -4,7 +4,7 @@ import dev.sprayart.mc.Aim;
 import dev.sprayart.mc.CanColor;
 import dev.sprayart.mc.Jet;
 import dev.sprayart.mc.SprayTool;
-import dev.sprayart.paint.PaintColor;
+import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Spot;
 import dev.sprayart.paint.Texel;
 import net.minecraft.client.Minecraft;
@@ -74,7 +74,7 @@ final class Mist {
         if (texel != Texel.BARE) {
             RandomSource random = level.getRandom();
             Vec3 speed = off.scale(0.04).add(random.nextGaussian() * 0.03, -FALLING, random.nextGaussian() * 0.03);
-            drop(before, speed, PaintColor.of(Texel.color(texel)).rgb(), FALL);
+            drop(before, speed, Paint.of(Texel.paint(texel)).rgb(), FALL);
         }
     }
 

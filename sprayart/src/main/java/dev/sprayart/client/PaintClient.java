@@ -13,6 +13,7 @@ import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.PaintMessage;
 import dev.sprayart.net.ToolMessage;
+import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.PaintColor;
 import dev.sprayart.paint.Texel;
 import java.util.List;
@@ -119,7 +120,7 @@ public final class PaintClient {
         // The key can't tell of a click without taking it from the game, and a quick one is up again by now.
         byte texel = Aim.of(player, PICK_REACH).map(paint::texel).orElse(Texel.BARE);
         if (texel != Texel.BARE && game.options.keyPickItem.consumeClick()) {
-            pick(player, can, PaintColor.of(Texel.color(texel)));
+            pick(player, can, Paint.of(Texel.paint(texel)).color());
         }
     }
 

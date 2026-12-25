@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.sprayart.SprayArt;
 import dev.sprayart.client.ClientPaint.ClientCanvas;
 import dev.sprayart.paint.Canvas;
-import dev.sprayart.paint.PaintColor;
+import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Texel;
 import java.util.BitSet;
 import net.minecraft.resources.ResourceLocation;
@@ -80,6 +80,6 @@ final class PaintAtlas {
         if (texel == Texel.BARE) {
             return 0;
         }
-        return 255 * Texel.coverage(texel) / Texel.FULL << 24 | PaintColor.of(Texel.color(texel)).rgb();
+        return 255 * Texel.coverage(texel) / Texel.FULL << 24 | Paint.of(Texel.paint(texel)).rgb();
     }
 }

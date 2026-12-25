@@ -4,8 +4,9 @@ package dev.sprayart.paint;
  * What a tool puts on a wall, wherever it points.
  *
  * @param radius in 1/256 of a block, as every length here
+ * @param paint its index, and 0 for a tool that has none
  */
-public record Brush(Spot.Tool tool, int radius, int color, boolean fluorescent, int strength) {
+public record Brush(Spot.Tool tool, int radius, int paint, int strength) {
     /** Takes a spot, seen from the canvas of the block it falls on. */
     @FunctionalInterface
     public interface Wall {
@@ -32,7 +33,7 @@ public record Brush(Spot.Tool tool, int radius, int color, boolean fluorescent, 
         long right = cell(at.across + radius);
         for (long across = cell(at.across - radius); across <= right; across++) {
             Spot spot = new Spot(tool, (int) (at.across - across * Spot.BLOCK), (int) (at.down - down * Spot.BLOCK),
-                radius, color, fluorescent, strength, seed);
+                radius, paint, strength, seed);
             if (spot.touches()) {
                 wall.paint(at.face.block(at.depth, across, down), spot);
             }

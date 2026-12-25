@@ -4,12 +4,12 @@ package dev.sprayart.paint;
  * One puff of a tool on a plane. Paint and water are dense in the middle and speckled toward the edge. Server and
  * client paint it alike, so it counts in whole numbers only. Lengths are in 1/256 of a block.
  *
- * @param color of the paint, and 0 for water and the eraser, which have none
+ * @param paint its index, and 0 for water and the eraser, which have none
  * @param u where its middle is across the canvas, which may lie beyond it for a spot spilling over from a neighbor
  * @param v the same, down the canvas
  * @param seed varies the speckles from puff to puff, but not between canvases of the same puff
  */
-public record Spot(Tool tool, int u, int v, int radius, int color, boolean fluorescent, int strength, int seed) {
+public record Spot(Tool tool, int u, int v, int radius, int paint, int strength, int seed) {
     public static final int BLOCK = 256;
     /** Half a block. One twice as wide takes four times as long to paint. */
     public static final int MAX_RADIUS = BLOCK / 2;
@@ -21,7 +21,7 @@ public record Spot(Tool tool, int u, int v, int radius, int color, boolean fluor
 
     public Spot {
         if (radius < 1 || radius > MAX_RADIUS || strength < 1 || strength > Texel.FULL || far(u) || far(v)
-            || color < 0 || color >= Texel.COLORS) {
+            || !Paint.exists(paint)) {
             throw new IllegalArgumentException("No such spot");
         }
     }
@@ -42,13 +42,13 @@ public record Spot(Tool tool, int u, int v, int radius, int color, boolean fluor
     }
 
     /** A spot of paint. */
-    public Spot(int u, int v, int radius, int color, boolean fluorescent, int strength, int seed) {
-        this(Tool.CAN, u, v, radius, color, fluorescent, strength, seed);
+    public Spot(int u, int v, int radius, int paint, int strength, int seed) {
+        this(Tool.CAN, u, v, radius, paint, strength, seed);
     }
 
     /** A spot that takes paint off. */
     public static Spot cleaning(Tool tool, int u, int v, int radius, int strength, int seed) {
-        return new Spot(tool, u, v, radius, 0, false, strength, seed);
+        return new Spot(tool, u, v, radius, 0, strength, seed);
     }
 
     /**
@@ -58,7 +58,7 @@ public record Spot(Tool tool, int u, int v, int radius, int color, boolean fluor
      * @param down the same
      */
     public Spot seenFrom(int across, int down) {
-        return new Spot(tool, u - across * BLOCK, v - down * BLOCK, radius, color, fluorescent, strength, seed);
+        return new Spot(tool, u - across * BLOCK, v - down * BLOCK, radius, paint, strength, seed);
     }
 
     /** Whether its circle reaches the canvas. */
@@ -119,7 +119,7 @@ public record Spot(Tool tool, int u, int v, int radius, int color, boolean fluor
             return old;
         }
         return tool == Tool.WATER ? Texel.washed(old, coverage)
-            : Texel.sprayed(old, color, fluorescent, coverage, noise >>> 8 & NOISE - 1);
+            : Texel.sprayed(old, paint, coverage, noise >>> 8 & NOISE - 1);
     }
 
     /** Falls off with the square of the distance; the noise decides whether a part of a level counts as one. */

@@ -43,7 +43,7 @@ final class StorageChecks {
             save(level, chunk);
             clearUnsaved(chunk);
             ChunkPaint paint = storage.orCreate(chunk);
-            Spot spot = new Spot(128, 128, 60, color, false, Texel.FULL, color);
+            Spot spot = new Spot(128, 128, 60, color, Texel.FULL, color);
             new Histories<Integer>().record(PAINTER, key, patch -> paint.paint(key, spot, patch));
             storage.changed(chunk);
             require(chunk.isUnsaved(), "a painted chunk is due to be saved");
@@ -52,7 +52,7 @@ final class StorageChecks {
             ChunkPaint read = storage.existing(load(level, chunk, saved));
             require(read != null && read != storage.existing(chunk), "paint is loaded with its chunk");
             require(Arrays.equals(read.look(key), storage.existing(chunk).look(key)), "paint loads as it was saved");
-            require(Texel.color(read.get(key).get(16, 16)) == color, "the last edit is saved");
+            require(Texel.paint(read.get(key).get(16, 16)) == color, "the last edit is saved");
             require(PAINTER.equals(read.get(key).painter(16, 16)), "the painter is saved");
         }
         storage.existing(chunk).remove(key);

@@ -1,0 +1,55 @@
+package dev.sprayart.paint;
+
+import java.util.Locale;
+import java.util.stream.IntStream;
+
+/** What a can sprays: a color of one kind. Where there are many, as on a canvas, it goes by its index. */
+public record Paint(Finish finish, PaintColor color) {
+    /** Above every index. Not each below it is a paint. */
+    public static final int COUNT = Finish.values().length * PaintColor.COUNT;
+    private static final Paint[] ALL = IntStream.range(0, COUNT).mapToObj(Paint::make).toArray(Paint[]::new);
+
+    public Paint {
+        if (!finish.has(color)) {
+            throw new IllegalArgumentException("No " + finish + " paint is " + color);
+        }
+    }
+
+    private static Paint make(int index) {
+        Finish finish = Finish.values()[index / PaintColor.COUNT];
+        PaintColor color = PaintColor.of(index % PaintColor.COUNT);
+        return finish.has(color) ? new Paint(finish, color) : null;
+    }
+
+    public static boolean exists(int index) {
+        return index >= 0 && index < COUNT && ALL[index] != null;
+    }
+
+    /** @param index of a paint that exists */
+    public static Paint of(int index) {
+        return ALL[index];
+    }
+
+    /** The paint of that id, or the other one where there is none. */
+    public static Paint of(String id, Paint otherwise) {
+        for (Paint paint : ALL) {
+            if (paint != null && paint.id().equals(id)) {
+                return paint;
+            }
+        }
+        return otherwise;
+    }
+
+    public int index() {
+        return finish.ordinal() * PaintColor.COUNT + color.ordinal();
+    }
+
+    /** Its name in saves, such as neon.light_blue. */
+    public String id() {
+        return finish.name().toLowerCase(Locale.ROOT) + "." + color.id();
+    }
+
+    public int rgb() {
+        return finish.rgb(color);
+    }
+}

@@ -92,7 +92,7 @@ final class SprayChecks {
         heard(ToolMessage.Kind.COLOR, PaintColor.LIME.ordinal());
         require(CanColor.of(can) == PaintColor.LIME, "the can takes the color its player picks");
         spray();
-        require(Texel.color(texel()) == PaintColor.LIME.ordinal(), "the wall has the can's color where they look");
+        require(Texel.paint(texel()) == PaintColor.LIME.ordinal(), "the wall has the can's color where they look");
         heard(ToolMessage.Kind.UNDO, 0);
         require(texel() == Texel.BARE, "undo takes the stroke back");
         int fine = painted(0);
@@ -104,7 +104,7 @@ final class SprayChecks {
             spray();
             require(texel() == Texel.BARE, cleaner + " takes paint off the wall");
             heard(ToolMessage.Kind.UNDO, 0);
-            require(Texel.color(texel()) == PaintColor.LIME.ordinal(), "undo brings back what " + cleaner + " took");
+            require(Texel.paint(texel()) == PaintColor.LIME.ordinal(), "undo brings back what " + cleaner + " took");
             player.setItemInHand(InteractionHand.MAIN_HAND, can);
             heard(ToolMessage.Kind.UNDO, 0);
         }
