@@ -81,7 +81,7 @@ public enum Face {
      *
      * @param across from 0 at the left to 1, as is down from the top
      */
-    double point(int axis, double across, double down) {
+    public double point(int axis, double across, double down) {
         int start = corner(axis, false, false);
         return start + (corner(axis, true, false) - start) * across + (corner(axis, false, true) - start) * down;
     }

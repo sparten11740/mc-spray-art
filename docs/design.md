@@ -165,6 +165,8 @@ Built, the simplest that works on every version:
 - Every frame, a square for each canvas within 128 blocks that faces the camera, all in one draw. It is drawn like the
   text on signs, which has an offset against flicker, light and fog on every version.
 - Neon has a tile of its own, drawn in the same call at full light and without shade.
+- Up to four white specks of a canvas of glitter flash as small stars, by time and as the camera moves, within 16
+  blocks. They are squares in the same call, and only those that are lit are drawn.
 - Light and whether a face is covered are looked up again every 5 ticks, a fifth of the chunks at a time.
 
 Planned, as far as measurements ask for it:
@@ -174,7 +176,6 @@ Planned, as far as measurements ask for it:
 - More than 4,096 canvases: the nearest have a tile, by distance and never by view, so turning around evicts nothing.
 - Mip levels, against shimmer far away.
 - At most 64 uploads a frame, nearest first.
-- Glitter that twinkles.
 - Shader packs: to be tried with Iris and Oculus.
 
 ## Budgets

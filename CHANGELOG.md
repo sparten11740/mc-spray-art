@@ -4,6 +4,7 @@
 
 - A spray can that paints walls. Others nearby see its mist and hear it rattle and hiss too.
 - Plain paint, glitter and neon, with eight colors of each on a wheel to choose from with a flick of the mouse.
+- Glitter sparkles as you walk past it.
 - Neon glows in the dark. With Luminel, it also lights up its surroundings.
 - Five widths, going back to the paint before with a tap, and picking paint off a wall.
 - A pressure washer and an eraser to take paint off. The washer also pushes things away and puts out fires.

@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.sprayart.client.ClientPaint.ClientCanvas;
 import dev.sprayart.client.ClientPaint.PaintedChunk;
+import dev.sprayart.paint.Canvas;
+import dev.sprayart.paint.Glint;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -32,7 +34,15 @@ final class PaintRenderer {
     private static final int LOOK_EVERY = 5;
     /** The most light there is, both from blocks and from the sky, and no shade. */
     private static final int BRIGHT = 0xF000F0;
-    private static final int UNSHADED = 255;
+    private static final int WHITE = 255;
+    /** Glitter flashes no farther away than this, in blocks. A star there is a few pixels. */
+    private static final double GLINTS_FAR = 16;
+    /** Below this the game draws nothing. */
+    private static final int FAINT = 26;
+    /** How much of a tile a star is, and how far before the paint, in blocks, so that neither flickers. */
+    private static final double STAR = (double) Glint.SIDE / Canvas.SIZE;
+    private static final double LIFT = 0.002;
+    private static final Part WHOLE = new Part(0, 0, 1, 0);
     private final ClientPaint paint;
     private final PaintAtlas atlas;
     /** What is drawn this frame. */
@@ -108,26 +118,48 @@ final class PaintRenderer {
     }
 
     void draw(ClientLevel level, Vec3 camera, PoseStack.Pose pose, VertexConsumer out) {
+        double seconds = System.nanoTime() / 1e9 % 3600;
         for (ClientCanvas canvas : seen) {
             if (canvas.tile >= 0) {
-                int shade = (int) (UNSHADED * shade(level, canvas.side));
-                square(new Square(canvas, canvas.tile, shade, canvas.light), camera, pose, out);
+                int shade = (int) (WHITE * shade(level, canvas.side));
+                square(new Square(canvas, canvas.tile, shade, WHITE, canvas.light), WHOLE, camera, pose, out);
             }
             if (canvas.neonTile >= 0) {
-                square(new Square(canvas, canvas.neonTile, UNSHADED, BRIGHT), camera, pose, out);
+                square(new Square(canvas, canvas.neonTile, WHITE, WHITE, BRIGHT), WHOLE, camera, pose, out);
+            }
+            if (canvas.glints.length > 0 && canvas.pos.distToCenterSqr(camera) < GLINTS_FAR * GLINTS_FAR) {
+                glints(canvas, seconds, camera, pose, out);
             }
         }
     }
 
-    /** One tile on its canvas, and how bright it is there. */
-    private record Square(ClientCanvas canvas, int tile, int shade, int light) {
+    private static void glints(ClientCanvas canvas, double seconds, Vec3 camera, PoseStack.Pose pose,
+        VertexConsumer out) {
+        double moved = camera.x + camera.y + camera.z;
+        int own = canvas.pos.hashCode();
+        for (int texel : canvas.glints) {
+            int alpha = (int) (WHITE * Glint.shine(own + texel, seconds, moved));
+            if (alpha >= FAINT) {
+                Part star = new Part((double) (texel % Canvas.SIZE - Glint.SIDE / 2) / Canvas.SIZE,
+                    (double) (texel / Canvas.SIZE - Glint.SIDE / 2) / Canvas.SIZE, STAR, LIFT);
+                square(new Square(canvas, PaintAtlas.STAR, WHITE, alpha, canvas.light), star, camera, pose, out);
+            }
+        }
     }
 
-    private static void square(Square square, Vec3 camera, PoseStack.Pose pose, VertexConsumer out) {
-        corner(square, false, false, camera, pose, out);
-        corner(square, false, true, camera, pose, out);
-        corner(square, true, true, camera, pose, out);
-        corner(square, true, false, camera, pose, out);
+    /** One tile on a canvas, and how bright and how dense it is there. */
+    private record Square(ClientCanvas canvas, int tile, int shade, int alpha, int light) {
+    }
+
+    /** Where on the canvas a tile's left upper part is, as wide there as in the tile, and how far before the wall. */
+    private record Part(double left, double top, double side, double lift) {
+    }
+
+    private static void square(Square square, Part part, Vec3 camera, PoseStack.Pose pose, VertexConsumer out) {
+        corner(square, part, 0, 0, camera, pose, out);
+        corner(square, part, 0, part.side, camera, pose, out);
+        corner(square, part, part.side, part.side, camera, pose, out);
+        corner(square, part, part.side, 0, camera, pose, out);
     }
 
     private static float shade(ClientLevel level, Direction side) {
@@ -137,18 +169,27 @@ final class PaintRenderer {
         return level.getShade(side, true);
     }
 
-    private static void corner(Square square, boolean right, boolean bottom, Vec3 camera, PoseStack.Pose pose,
+    /** @param right how far the corner is from the left upper one, in blocks, as is down */
+    private static void corner(Square square, Part part, double right, double down, Vec3 camera, PoseStack.Pose pose,
         VertexConsumer out) {
         ClientCanvas canvas = square.canvas;
+        BlockPos pos = canvas.pos;
         int shade = square.shade;
-        float x = (float) (canvas.pos.getX() + canvas.face.corner(0, right, bottom) - camera.x);
-        float y = (float) (canvas.pos.getY() + canvas.face.corner(1, right, bottom) - camera.y);
-        float z = (float) (canvas.pos.getZ() + canvas.face.corner(2, right, bottom) - camera.z);
-        float u = (float) (square.tile % PaintAtlas.ACROSS + (right ? 1 : 0)) / PaintAtlas.ACROSS;
-        float v = (float) (square.tile / PaintAtlas.ACROSS + (bottom ? 1 : 0)) / PaintAtlas.ACROSS;
+        double across = part.left + right;
+        double below = part.top + down;
+        float x = (float) (pos.getX() + canvas.face.point(0, across, below) + part.lift * canvas.side.getStepX()
+            - camera.x);
+        float y = (float) (pos.getY() + canvas.face.point(1, across, below) + part.lift * canvas.side.getStepY()
+            - camera.y);
+        float z = (float) (pos.getZ() + canvas.face.point(2, across, below) + part.lift * canvas.side.getStepZ()
+            - camera.z);
+        float u = (float) (square.tile % PaintAtlas.ACROSS + right) / PaintAtlas.ACROSS;
+        float v = (float) (square.tile / PaintAtlas.ACROSS + down) / PaintAtlas.ACROSS;
         //? if >=1.21 {
-        out.addVertex(pose, x, y, z).setColor(shade, shade, shade, 255).setUv(u, v).setLight(square.light);
-        //?} else
-        /*out.vertex(pose.pose(), x, y, z).color(shade, shade, shade, 255).uv(u, v).uv2(square.light).endVertex();*/
+        out.addVertex(pose, x, y, z).setColor(shade, shade, shade, square.alpha).setUv(u, v).setLight(square.light);
+        //?} else {
+        /*out.vertex(pose.pose(), x, y, z).color(shade, shade, shade, square.alpha).uv(u, v).uv2(square.light)
+            .endVertex();
+        *///?}
     }
 }

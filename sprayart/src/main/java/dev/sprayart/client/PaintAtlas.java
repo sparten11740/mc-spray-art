@@ -5,6 +5,7 @@ import dev.sprayart.SprayArt;
 import dev.sprayart.client.ClientPaint.ClientCanvas;
 import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.Finish;
+import dev.sprayart.paint.Glint;
 import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Texel;
 import java.util.BitSet;
@@ -18,6 +19,8 @@ import net.minecraft.resources.ResourceLocation;
 final class PaintAtlas {
     /** The tiles across. */
     static final int ACROSS = 64;
+    /** The tile with the star of a glint in its left upper corner. Those after it are for canvases. */
+    static final int STAR = 0;
     static final ResourceLocation ID = id("paint_atlas");
     private static final int TILE = Canvas.SIZE;
     private static final int TILES = ACROSS * ACROSS;
@@ -26,6 +29,8 @@ final class PaintAtlas {
     private AtlasTexture texture;
     private NativeImage tile;
     private NativeImage neonTile;
+    /** The white specks of the canvas that is being written. */
+    private final int[] specks = new int[TILE * TILE];
 
     /** A name within the mod. */
     static ResourceLocation id(String path) {
@@ -37,10 +42,14 @@ final class PaintAtlas {
 
     /** Has the canvas on its tiles as it looks now. Whether it has any, as the atlas may be full. */
     boolean show(ClientCanvas canvas) {
-        if (canvas.stale && (hasTile(canvas) || used.nextClearBit(0) < TILES)) {
+        if (canvas.stale && (hasTile(canvas) || nextFree() < TILES)) {
             write(canvas);
         }
         return hasTile(canvas);
+    }
+
+    private int nextFree() {
+        return used.nextClearBit(STAR + 1);
     }
 
     private static boolean hasTile(ClientCanvas canvas) {
@@ -65,11 +74,26 @@ final class PaintAtlas {
         used.clear();
     }
 
+    private void writeStar() {
+        int[] star = Glint.star();
+        for (int at = 0; at < TILE * TILE; at++) {
+            int x = at % TILE;
+            int y = at / TILE;
+            AtlasTexture.set(tile, x, y, Math.max(x, y) < Glint.SIDE ? star[y * Glint.SIDE + x] : 0);
+        }
+        write(tile, STAR);
+    }
+
+    private void write(NativeImage image, int at) {
+        texture.write(image, at % ACROSS * TILE, at / ACROSS * TILE);
+    }
+
     private void write(ClientCanvas canvas) {
         if (texture == null) {
             texture = new AtlasTexture(ID, TILE * ACROSS);
             tile = new NativeImage(TILE, TILE, true);
             neonTile = new NativeImage(TILE, TILE, true);
+            writeStar();
         }
         canvas.stale = false;
         Canvas paint = Canvas.unpack(canvas.look);
@@ -77,6 +101,7 @@ final class PaintAtlas {
         SplittableRandom random = new SplittableRandom(31 * canvas.pos.asLong() + canvas.face.ordinal());
         boolean lit = false;
         boolean neon = false;
+        int flashing = 0;
         for (int at = 0; at < TILE * TILE; at++) {
             int x = at % TILE;
             int y = at / TILE;
@@ -88,7 +113,11 @@ final class PaintAtlas {
             AtlasTexture.set(neonTile, x, y, glows ? argb(texel, dice) : 0);
             lit |= painted && !glows;
             neon |= glows;
+            if (painted && Glint.fits(x, y) && Paint.of(Texel.paint(texel)).isSpeck(dice)) {
+                specks[flashing++] = at;
+            }
         }
+        canvas.glints = Glint.chosen(specks, flashing);
         canvas.tile = write(canvas, tile, lit, canvas.tile);
         canvas.neonTile = write(canvas, neonTile, neon, canvas.neonTile);
     }
@@ -103,14 +132,14 @@ final class PaintAtlas {
         if (!painted) {
             return free(old);
         }
-        int at = old < 0 ? used.nextClearBit(0) : old;
+        int at = old < 0 ? nextFree() : old;
         if (at >= TILES) {
             // It is tried again, as another canvas may go.
             canvas.stale = true;
             return -1;
         }
         used.set(at);
-        texture.write(image, at % ACROSS * TILE, at / ACROSS * TILE);
+        write(image, at);
         return at;
     }
 

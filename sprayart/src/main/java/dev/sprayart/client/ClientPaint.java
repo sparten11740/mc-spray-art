@@ -41,7 +41,9 @@ final class ClientPaint {
         /** Its tiles of the atlas, or -1: for the paint in the light of its place, and for neon, which has its own. */
         int tile = -1;
         int neonTile = -1;
-        /** Whether the tiles show an older look. */
+        /** The texels where its glitter flashes, counted in rows. */
+        int[] glints = {};
+        /** Whether the tiles and glints show an older look. */
         boolean stale = true;
         final Glow.Place place;
         /** The light of its neon, or null, and whether that is an older look's. */

@@ -10,6 +10,8 @@ public record Paint(Finish finish, PaintColor color) {
     /** How many different dice there are for a texel. */
     public static final int DICE = 256;
     private static final int WHITE = 0xFFFFFF;
+    /** How much of glitter is white, in percent. */
+    private static final int SPECKS = 12;
     private static final Paint[] ALL = IntStream.range(0, COUNT).mapToObj(Paint::make).toArray(Paint[]::new);
 
     public Paint {
@@ -69,7 +71,12 @@ public record Paint(Finish finish, PaintColor color) {
         if (percent >= 30) {
             return mix(rgb(), 0, 35);
         }
-        return percent >= 12 ? mix(rgb(), WHITE, 50) : WHITE;
+        return percent >= SPECKS ? mix(rgb(), WHITE, 50) : WHITE;
+    }
+
+    /** Whether it has one of glitter's white specks at a texel, by the same dice. */
+    public boolean isSpeck(int dice) {
+        return finish == Finish.GLITTER && 100 * dice / DICE < SPECKS;
     }
 
     /** One color with so many percent of another in it. */
