@@ -127,9 +127,10 @@ function filesIn(folder) {
 /** Check the classes, and every resource written or generated for this format, in the final remapped jar. */
 function auditContents(name, paths, loader, format) {
   const classes = ["SprayArt", "BuildInfo", "mc/PaintStorage", "mc/PaintItem", "paint/ChunkPaint",
-    "compat/Compat", "compat/VersionFit",
+    "mixin/LevelChunkMixin", "compat/Compat", "compat/VersionFit",
     "compat/luminel/client/LuminelIntegration", ...loaderClasses(loader)];
   const required = [...classes.map((path) => `dev/sprayart/${path}.class`), "dev/sprayart/build.properties",
+    "sprayart.mixins.json", ...(loader === "forge" ? ["sprayart.refmap.json"] : []),
     ...filesIn(join(TREE, "src/main/resources")), ...filesIn(join(TREE, "src/generated", format)),
     ...ITEMS.map((item) => `assets/sprayart/textures/item/${item}.png`)];
   required.filter((entry) => !paths.includes(entry)).forEach((entry) => fault(name, `missing ${entry}`));
@@ -146,6 +147,17 @@ function entryText(jar, path) {
   return spawnSync("unzip", ["-p", jar, path], { encoding: "utf8", maxBuffer: UNZIP_OUTPUT }).stdout;
 }
 
+/**
+ * The hook on a block being set must name the method as the game that players run does, or it does nothing and says
+ * nothing: Forge finds the name in the refmap, and Fabric up to 1.21.x has its own in the class.
+ */
+function auditMixin(name, jar, loader, properties) {
+  const [file, method] = loader === "forge" ? ["sprayart.refmap.json", "m_6978_"]
+    : ["dev/sprayart/mixin/LevelChunkMixin.class",
+      loader === "fabric" && properties.minecraft_version.startsWith("1.") ? "method_12010" : "setBlockState"];
+  if (!entryText(jar, file).includes(`${method}(Lnet/minecraft/`)) fault(name, `expected ${method} in ${file}`);
+}
+
 /** Audits one node's jar against its node's loader and Minecraft versions. */
 function audit(node) {
   const jar = jarOf(node);
@@ -159,6 +171,7 @@ function audit(node) {
   const range = properties.minecraft_version_range;
   const paths = entries(jar);
   auditContents(name, paths, loader, properties.data_format);
+  auditMixin(name, jar, loader, properties);
   const own = METADATA[loader];
   if (!paths.includes(own.file)) {
     fault(name, `no ${own.file}`);

@@ -12,10 +12,11 @@ import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.PaintColor;
 import dev.sprayart.paint.Texel;
 import dev.sprayart.server.Graffiti;
-//? if <1.21 {
-/*import io.netty.channel.embedded.EmbeddedChannel;
-import java.util.UUID;
-*///?}
+//? if <1.21
+/*import io.netty.channel.embedded.EmbeddedChannel;*/
+import java.util.Map;
+//? if <1.21
+/*import java.util.UUID;*/
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -28,7 +29,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.WeatheringCopper;
 
 /** A player on a real server sprays a wall, takes it back, and paints nothing where they may not. */
 final class SprayChecks {
@@ -96,6 +99,7 @@ final class SprayChecks {
             player.setItemInHand(InteractionHand.MAIN_HAND, can);
             heard(ToolMessage.Kind.UNDO, 0);
         }
+        checkBlocks();
         player.setGameMode(GameType.ADVENTURE);
         spray();
         require(texel() == Texel.BARE, "one who may not build may not paint");
@@ -103,6 +107,34 @@ final class SprayChecks {
         level.setBlockAndUpdate(wall, Blocks.GLASS.defaultBlockState());
         spray();
         require(texel() == Texel.BARE, "glass takes no paint");
+    }
+
+    /** Paint stays while its block does, copper that ages too, and goes with it. */
+    private void checkBlocks() {
+        Map.Entry<Block, Block> copper = WeatheringCopper.NEXT_BY_BLOCK.get().entrySet().stream()
+            .filter(aging -> aging.getKey().defaultBlockState().canOcclude()
+                && aging.getKey().defaultBlockState().isCollisionShapeFullBlock(level, wall)).findFirst().orElseThrow();
+        become(copper.getKey());
+        spray();
+        become(copper.getValue());
+        require(texel() != Texel.BARE, "paint stays on copper that ages");
+        become(Blocks.STONE);
+        require(texel() == Texel.BARE, "paint goes with its block");
+        heard(ToolMessage.Kind.UNDO, 0);
+        require(texel() == Texel.BARE, "undo brings back no paint of a block that is gone");
+        spray();
+        level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+        become(Blocks.STONE);
+        require(texel() != Texel.BARE, "paint stays on a block that is put back in the same tick");
+        become(Blocks.AIR);
+        become(Blocks.STONE);
+        require(texel() == Texel.BARE, "paint goes with a broken block");
+    }
+
+    /** Sets the wall and lets the tick end. */
+    private void become(Block block) {
+        level.setBlockAndUpdate(wall, block.defaultBlockState());
+        Graffiti.of(level.getServer()).tick();
     }
 
     /** Uses the can for three ticks, as the game does for one who holds the key. */

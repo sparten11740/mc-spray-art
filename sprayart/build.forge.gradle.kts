@@ -78,3 +78,15 @@ tasks.named("check") {
 }
 
 legacyForge.ideSyncTask(tasks.named("generateModMetadata"))
+
+// Forge finds the mixins by the manifest, and the refmap leads them to the names of the game that players run.
+mixin {
+    add(sourceSets.main.get(), "$modId.refmap.json")
+    config("$modId.mixins.json")
+}
+dependencies {
+    annotationProcessor("org.spongepowered:mixin:${prop("mixin_version")}:processor")
+}
+tasks.jar {
+    manifest.attributes("MixinConfigs" to "$modId.mixins.json")
+}

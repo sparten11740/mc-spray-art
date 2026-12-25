@@ -6,3 +6,4 @@
 - A wheel to choose the color and the width, and picking a color off a wall.
 - A pressure washer and an eraser to take paint off.
 - Undo for your last strokes.
+- Paint goes when its block is broken or replaced, and stays on copper that ages.

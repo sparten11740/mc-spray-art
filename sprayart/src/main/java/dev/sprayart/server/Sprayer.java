@@ -15,7 +15,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -103,11 +102,8 @@ public final class Sprayer {
 
     /** A full face of a solid block, with nothing solid before it. */
     private static boolean isWall(ServerLevel level, BlockHit block) {
-        BlockState state = level.getBlockState(block.pos);
-        BlockPos before = block.pos.relative(block.side);
-        BlockState cover = level.getBlockState(before);
-        return state.canOcclude() && state.isFaceSturdy(level, block.pos, block.side)
-            && !(cover.canOcclude() && cover.isFaceSturdy(level, before, block.side.getOpposite()));
+        return Walls.holds(level, block.pos, block.side)
+            && !Walls.holds(level, block.pos.relative(block.side), block.side.getOpposite());
     }
 
     private boolean isAllowed(ServerPlayer player, ServerLevel level, BlockHit block) {

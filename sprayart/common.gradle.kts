@@ -94,12 +94,16 @@ val (metadataFile, loaderMetadata) = when (loader) {
     )
     else -> "META-INF/mods.toml" to own("loader_version_range", "forge_version_range")
 }
+// What the mixins' config takes. Only Forge's refmap has a name of our choice: Loom adds its own, and NeoForge needs
+// none.
+val refmap = if (loader == "forge") "\n  \"refmap\": \"$modId.refmap.json\"," else ""
+val mixinConfig = own("java_version") + mapOf("mixin_refmap" to refmap)
 val generateModMetadata = tasks.register<ProcessResources>("generateModMetadata") {
-    val properties = modMetadata + loaderMetadata
+    val properties = modMetadata + loaderMetadata + mixinConfig
     inputs.properties(properties)
     expand(properties)
     from(treeDir.resolve("src/main/templates")) {
-        include(metadataFile, "dev/sprayart/build.properties")
+        include(metadataFile, "$modId.mixins.json", "dev/sprayart/build.properties")
     }
     into(layout.buildDirectory.dir("generated/sources/modMetadata"))
 }

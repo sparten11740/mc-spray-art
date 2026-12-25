@@ -15,11 +15,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 /** All that happens to paint on a running server. Only the server's thread may use it. */
@@ -78,8 +80,52 @@ public final class Graffiti {
         return sprayers.computeIfAbsent(player.getUUID(), id -> new Sprayer(this));
     }
 
+    /**
+     * A block is about to be set, perhaps to what it is. Called for every one on this process, so it is quick to tell
+     * those apart that have nothing to do with paint. What becomes of the paint is up to how the block is when the tick
+     * ends, as whoever protects the land may put it back.
+     */
+    public static void replacing(LevelChunk chunk, BlockPos pos) {
+        Graffiti now = running;
+        PaintedChunk painted = now != null && now.server.isSameThread() ? now.sync.painted(chunk) : null;
+        if (painted != null) {
+            painted.replaced.putIfAbsent(pos.immutable(), chunk.getBlockState(pos));
+        }
+    }
+
+    /** Takes off the paint whose block was replaced this tick. */
+    private void judge(PaintedChunk painted) {
+        painted.replaced.forEach((pos, before) -> {
+            BlockState after = painted.chunk.getBlockState(pos);
+            if (before != after) {
+                keep(painted, pos, Walls.isSame(before, after));
+            }
+        });
+        painted.replaced.clear();
+    }
+
+    /** Leaves paint on a block's faces where the block is the same and they still hold it. */
+    private void keep(PaintedChunk painted, BlockPos pos, boolean same) {
+        for (Direction side : Direction.values()) {
+            if (!same || !Walls.holds(painted.chunk, pos, side)) {
+                remove(painted, ChunkPaint.key(pos.getX() & 15, pos.getY(), pos.getZ() & 15, side.get3DDataValue()));
+            }
+        }
+    }
+
+    /** Takes a canvas away for good, so that no undo brings it back. */
+    private void remove(PaintedChunk painted, int key) {
+        ChunkPaint paint = PaintStorage.get().existing(painted.chunk);
+        if (paint != null && paint.remove(key)) {
+            histories.forgetPlace(new Place(painted.level.dimension(), painted.x, painted.z, key));
+            PaintStorage.get().changed(painted.chunk);
+            sync.touched(painted.level, painted.chunk, key, true);
+        }
+    }
+
     /** Ends every tick, once all strokes of the tick are done. */
     public void tick() {
+        sync.all().stream().filter(painted -> !painted.replaced.isEmpty()).forEach(this::judge);
         for (UUID player : List.copyOf(sprayers.keySet())) {
             if (server.getPlayerList().getPlayer(player) == null) {
                 sprayers.remove(player);
@@ -93,7 +139,10 @@ public final class Graffiti {
     public void loaded(ServerLevel level, LevelChunk chunk) {
         ChunkPaint paint = PaintStorage.get().existing(chunk);
         if (paint != null && !paint.isEmpty()) {
-            sync.watch(level, chunk);
+            PaintedChunk painted = sync.watch(level, chunk);
+            // A tool may have changed the blocks while the chunk was not loaded.
+            List.copyOf(paint.keys()).stream().filter(key -> !Walls.holds(chunk, painted.pos(key),
+                Direction.from3DDataValue(ChunkPaint.face(key)))).forEach(key -> remove(painted, key));
         }
     }
 

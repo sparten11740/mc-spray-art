@@ -8,7 +8,6 @@ import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -32,100 +31,85 @@ final class PaintSync {
     /** How often it looks who has a chunk. */
     private static final int LOOK_EVERY = 5;
     private static final byte[] BARE = {};
-    private final Map<LevelChunk, Watched> chunks = new HashMap<>();
+    private final Map<LevelChunk, PaintedChunk> chunks = new HashMap<>();
     private final Map<UUID, Deque<Backlog>> backlogs = new HashMap<>();
     private int ticks;
 
-    /** A chunk that has paint, or had some since it was loaded. */
-    private static final class Watched {
-        private final ServerLevel level;
-        private final LevelChunk chunk;
-        private final int x;
-        private final int z;
-        private final Set<ServerPlayer> viewers = new HashSet<>();
-        private final Set<Integer> changed = new LinkedHashSet<>();
-        /** Whether canvases may be open. */
-        private boolean touched;
-
-        private Watched(ServerLevel level, LevelChunk chunk) {
-            this.level = level;
-            this.chunk = chunk;
-            x = chunk.getPos().getMinBlockX() >> 4;
-            z = chunk.getPos().getMinBlockZ() >> 4;
-        }
-
-        private boolean isLoaded() {
-            return level.getChunkSource().getChunkNow(x, z) == chunk;
-        }
-    }
-
     /** The canvases of a chunk that a player has yet to be sent. */
-    private record Backlog(Watched watched, Iterator<Integer> keys) {
+    private record Backlog(PaintedChunk painted, Iterator<Integer> keys) {
     }
 
-    void watch(ServerLevel level, LevelChunk chunk) {
-        chunks.computeIfAbsent(chunk, loaded -> new Watched(level, loaded));
+    PaintedChunk watch(ServerLevel level, LevelChunk chunk) {
+        return chunks.computeIfAbsent(chunk, loaded -> new PaintedChunk(level, loaded));
+    }
+
+    /** What is known of a loaded chunk, or null where it has had no paint. */
+    PaintedChunk painted(LevelChunk chunk) {
+        return chunks.get(chunk);
+    }
+
+    Collection<PaintedChunk> all() {
+        return chunks.values();
     }
 
     /** Someone painted on a canvas, or tried to. */
     void touched(ServerLevel level, LevelChunk chunk, int key, boolean changed) {
-        watch(level, chunk);
-        Watched watched = chunks.get(chunk);
-        watched.touched = true;
+        PaintedChunk painted = watch(level, chunk);
+        painted.touched = true;
         if (changed) {
-            watched.changed.add(key);
+            painted.changed.add(key);
         }
     }
 
     void tick(MinecraftServer server) {
         boolean look = ticks++ % LOOK_EVERY == 0;
-        for (Iterator<Watched> all = chunks.values().iterator(); all.hasNext();) {
-            Watched watched = all.next();
-            boolean loaded = watched.isLoaded();
+        for (Iterator<PaintedChunk> all = chunks.values().iterator(); all.hasNext();) {
+            PaintedChunk painted = all.next();
+            boolean loaded = painted.isLoaded();
             if (loaded) {
-                sendChanges(watched);
+                sendChanges(painted);
             } else {
                 all.remove();
             }
             if (look || !loaded) {
-                look(watched, loaded);
+                look(painted, loaded);
             }
         }
         backlogs.entrySet().removeIf(each ->
             !sendBacklog(server.getPlayerList().getPlayer(each.getKey()), each.getValue()));
     }
 
-    private static void sendChanges(Watched watched) {
-        if (!watched.touched) {
+    private static void sendChanges(PaintedChunk painted) {
+        if (!painted.touched) {
             return;
         }
-        watched.touched = false;
-        ChunkPaint paint = PaintStorage.get().existing(watched.chunk);
-        if (!watched.viewers.isEmpty() && !watched.changed.isEmpty()) {
-            byte[] message = message(watched, paint, watched.changed.iterator(), Integer.MAX_VALUE).encode();
-            watched.viewers.forEach(viewer -> Platform.get().sendPaint(viewer, message));
+        painted.touched = false;
+        ChunkPaint paint = PaintStorage.get().existing(painted.chunk);
+        if (!painted.viewers.isEmpty() && !painted.changed.isEmpty()) {
+            byte[] message = message(painted, paint, painted.changed.iterator(), Integer.MAX_VALUE).encode();
+            painted.viewers.forEach(viewer -> Platform.get().sendPaint(viewer, message));
         }
-        watched.changed.clear();
+        painted.changed.clear();
         if (paint != null) {
             paint.rest();
         }
     }
 
     /** Finds who came to have the chunk and who no longer has it. */
-    private void look(Watched watched, boolean loaded) {
+    private void look(PaintedChunk painted, boolean loaded) {
         Collection<ServerPlayer> now = loaded
-            ? watched.level.getChunkSource().chunkMap.getPlayers(watched.chunk.getPos(), false) : List.of();
-        for (ServerPlayer viewer : List.copyOf(watched.viewers)) {
+            ? painted.level.getChunkSource().chunkMap.getPlayers(painted.chunk.getPos(), false) : List.of();
+        for (ServerPlayer viewer : List.copyOf(painted.viewers)) {
             if (!now.contains(viewer)) {
-                watched.viewers.remove(viewer);
-                Platform.get().sendPaint(viewer, PaintMessage.forget(watched.x, watched.z).encode());
+                painted.viewers.remove(viewer);
+                Platform.get().sendPaint(viewer, PaintMessage.forget(painted.x, painted.z).encode());
             }
         }
-        ChunkPaint paint = loaded ? PaintStorage.get().existing(watched.chunk) : null;
+        ChunkPaint paint = loaded ? PaintStorage.get().existing(painted.chunk) : null;
         for (ServerPlayer viewer : now) {
-            if (watched.viewers.add(viewer) && paint != null) {
+            if (painted.viewers.add(viewer) && paint != null) {
                 backlogs.computeIfAbsent(viewer.getUUID(), id -> new ArrayDeque<>())
-                    .add(new Backlog(watched, List.copyOf(paint.keys()).iterator()));
+                    .add(new Backlog(painted, List.copyOf(paint.keys()).iterator()));
             }
         }
     }
@@ -135,12 +119,12 @@ final class PaintSync {
         int left = player == null ? 0 : BYTES_A_TICK;
         while (left > 0 && !backlog.isEmpty()) {
             Backlog next = backlog.peek();
-            if (!next.keys.hasNext() || !next.watched.viewers.contains(player)) {
+            if (!next.keys.hasNext() || !next.painted.viewers.contains(player)) {
                 backlog.remove();
                 continue;
             }
-            ChunkPaint paint = PaintStorage.get().existing(next.watched.chunk);
-            byte[] message = message(next.watched, paint, next.keys, left).encode();
+            ChunkPaint paint = PaintStorage.get().existing(next.painted.chunk);
+            byte[] message = message(next.painted, paint, next.keys, left).encode();
             Platform.get().sendPaint(player, message);
             left -= message.length;
         }
@@ -148,7 +132,7 @@ final class PaintSync {
     }
 
     /** How canvases look now, as many as fit. One always does. */
-    private static PaintMessage message(Watched watched, ChunkPaint paint, Iterator<Integer> keys, int most) {
+    private static PaintMessage message(PaintedChunk painted, ChunkPaint paint, Iterator<Integer> keys, int most) {
         Map<Integer, byte[]> canvases = new LinkedHashMap<>();
         int bytes = 0;
         while (keys.hasNext() && bytes < most) {
@@ -157,6 +141,6 @@ final class PaintSync {
             canvases.put(key, look == null ? BARE : look);
             bytes += PaintMessage.bytes(canvases.get(key));
         }
-        return new PaintMessage(watched.x, watched.z, false, canvases);
+        return new PaintMessage(painted.x, painted.z, false, canvases);
     }
 }

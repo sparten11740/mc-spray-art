@@ -79,11 +79,11 @@ Planned, in this order:
 
 ### When a block changes
 
-Planned. A client already hides paint while its face is covered or isn't a full one.
+A client hides paint while its face is covered or isn't a full one. The server alone takes it away.
 
 A mixin in `LevelChunk.setBlockState` sees every change and exits at once in a chunk without paint. It only notes the
 place. The paint is judged at the end of the tick, against the block that is there by then, as a claim or another mod
-may put the block back after the call. Only the server deletes paint. A swap made past the hook is found when the chunk
+may put the block back after the call. A swap made past the hook is found when the chunk
 loads, if the face there is no longer a full one. The block is not saved with the paint, as ids get new names between
 versions and the paint would go with them.
 
