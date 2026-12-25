@@ -5,6 +5,7 @@ import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.Histories;
 import dev.sprayart.paint.Spot;
 import dev.sprayart.paint.Texel;
+import java.util.Arrays;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -43,16 +44,16 @@ final class StorageChecks {
             clearUnsaved(chunk);
             ChunkPaint paint = storage.orCreate(chunk);
             Spot spot = new Spot(128, 128, 60, color, false, Texel.FULL, color);
-            new Histories<Integer>().record(PAINTER, key, patch -> paint.paint(key, PAINTER, spot, patch));
+            new Histories<Integer>().record(PAINTER, key, patch -> paint.paint(key, spot, patch));
             storage.changed(chunk);
             require(chunk.isUnsaved(), "a painted chunk is due to be saved");
             CompoundTag saved = save(level, chunk);
             require(hasRecord(saved), "every version saves the same record, so worlds can move to a newer one");
             ChunkPaint read = storage.existing(load(level, chunk, saved));
             require(read != null && read != storage.existing(chunk), "paint is loaded with its chunk");
-            require(read.get(key).sameAs(storage.existing(chunk).get(key)), "paint is loaded as it was saved");
+            require(Arrays.equals(read.look(key), storage.existing(chunk).look(key)), "paint loads as it was saved");
             require(Texel.color(read.get(key).get(16, 16)) == color, "the last edit is saved");
-            require(PAINTER.equals(read.lastPainter(key)), "the painter is saved");
+            require(PAINTER.equals(read.get(key).painter(16, 16)), "the painter is saved");
         }
         storage.existing(chunk).remove(key);
         storage.changed(chunk);

@@ -16,6 +16,8 @@ public record Spot(Tool tool, int u, int v, int radius, int color, boolean fluor
     /** Farther off no spot reaches a canvas, and the squares below stay well inside an int. */
     private static final int FARTHEST = 2 * BLOCK;
     private static final int NOISE = 256;
+    /** The width of a texel. */
+    private static final int TEXEL = BLOCK / Canvas.SIZE;
 
     public Spot {
         if (radius < 1 || radius > MAX_RADIUS || strength < 1 || strength > Texel.FULL || far(u) || far(v)
@@ -67,35 +69,44 @@ public record Spot(Tool tool, int u, int v, int radius, int color, boolean fluor
     }
 
     /**
-     * Paints the canvas, which notes what changed. Whether anything did.
+     * Paints the canvas in the name of the patch's owner. Whether anything changed.
      *
-     * @param patch notes it too, to be undone
+     * @param patch notes what did, to be undone
      */
     boolean paint(Canvas canvas, Patch patch) {
-        int texel = BLOCK / canvas.size();
-        int fromX = Math.max(0, Math.floorDiv(u - radius, texel));
-        int toX = Math.min(canvas.size() - 1, Math.floorDiv(u + radius, texel));
-        int fromY = Math.max(0, Math.floorDiv(v - radius, texel));
-        int toY = Math.min(canvas.size() - 1, Math.floorDiv(v + radius, texel));
+        int painter = Painters.number(patch.owner());
+        int toX = last(u);
+        int toY = last(v);
         boolean changed = false;
-        for (int y = fromY; y <= toY; y++) {
-            for (int x = fromX; x <= toX; x++) {
-                changed |= paint(canvas, patch, x, y);
+        for (int y = first(v); y <= toY; y++) {
+            for (int x = first(u); x <= toX; x++) {
+                changed |= paint(canvas, patch, painter, x, y);
             }
         }
         return changed;
     }
 
-    private boolean paint(Canvas canvas, Patch patch, int x, int y) {
-        int texel = BLOCK / canvas.size();
-        int du = x * texel + texel / 2 - u;
-        int dv = y * texel + texel / 2 - v;
-        byte old = canvas.get(x, y);
-        byte now = after(old, du * du + dv * dv, noise(du, dv));
-        if (!canvas.set(x, y, now)) {
+    private int first(int middle) {
+        return Math.max(0, Math.floorDiv(middle - radius, TEXEL));
+    }
+
+    private int last(int middle) {
+        return Math.min(Canvas.SIZE - 1, Math.floorDiv(middle + radius, TEXEL));
+    }
+
+    private boolean paint(Canvas canvas, Patch patch, int painter, int x, int y) {
+        int du = x * TEXEL + TEXEL / 2 - u;
+        int dv = y * TEXEL + TEXEL / 2 - v;
+        int at = y * Canvas.SIZE + x;
+        int old = canvas.cell(at);
+        byte texel = after(Canvas.texel(old), du * du + dv * dv, noise(du, dv));
+        if (texel == Canvas.texel(old)) {
             return false;
         }
-        patch.note(canvas.size() * canvas.size(), y * canvas.size() + x, old, now, tool == Tool.WATER);
+        // Water leaves the paint to its painter.
+        int now = Canvas.cell(texel, tool == Tool.CAN ? painter : Canvas.painter(old));
+        canvas.set(at, now);
+        patch.note(at, old, now, tool == Tool.WATER);
         return true;
     }
 

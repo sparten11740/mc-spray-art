@@ -5,8 +5,10 @@ import java.util.zip.DataFormatException;
 import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
-/** A canvas's texels at rest: a byte for how they are packed, then the texels, deflated where that is shorter. */
+/** A byte for each texel of a canvas, packed: a byte for how, then the bytes, deflated where that is shorter. */
 final class Packing {
+    /** No canvas packs to more bytes. */
+    static final int LONGEST = 1 + Canvas.TEXELS;
     private static final byte RAW = 0;
     private static final byte DEFLATED = 1;
     private static final ThreadLocal<Deflater> DEFLATER =
@@ -16,56 +18,51 @@ final class Packing {
     private Packing() {
     }
 
-    /** Never longer than the texels and one byte. */
-    static byte[] pack(Canvas canvas) {
-        int length = canvas.size() * canvas.size();
-        byte[] texels = new byte[length];
-        canvas.copyTo(texels);
-        byte[] packed = new byte[1 + length];
+    static byte[] pack(byte[] bytes) {
+        byte[] packed = new byte[LONGEST];
         Deflater deflater = DEFLATER.get();
         deflater.reset();
-        deflater.setInput(texels);
+        deflater.setInput(bytes);
         deflater.finish();
-        int deflated = deflater.deflate(packed, 1, length);
+        int deflated = deflater.deflate(packed, 1, Canvas.TEXELS);
         if (deflater.finished()) {
             packed[0] = DEFLATED;
             return Arrays.copyOf(packed, 1 + deflated);
         }
         packed[0] = RAW;
-        System.arraycopy(texels, 0, packed, 1, length);
+        System.arraycopy(bytes, 0, packed, 1, Canvas.TEXELS);
         return packed;
     }
 
-    /** The canvas, or null where the bytes are broken or packed in a way this version doesn't know. */
-    static Canvas unpack(byte[] packed, int size) {
+    /** One byte for each texel, or null where these are broken or packed in a way this version doesn't know. */
+    static byte[] unpack(byte[] packed) {
         if (packed.length == 0) {
             return null;
         }
-        byte[] texels = switch (packed[0]) {
-            case RAW -> Arrays.copyOfRange(packed, 1, packed.length);
-            case DEFLATED -> inflate(packed, size * size);
+        return switch (packed[0]) {
+            case RAW -> packed.length == LONGEST ? Arrays.copyOfRange(packed, 1, LONGEST) : null;
+            case DEFLATED -> inflate(packed);
             default -> null;
         };
-        return texels == null ? null : Canvas.read(size, texels);
     }
 
-    /** Exactly so many bytes, with nothing left over on either side, or null. */
-    private static byte[] inflate(byte[] packed, int length) {
+    /** Exactly as many bytes as texels, with nothing left over on either side, or null. */
+    private static byte[] inflate(byte[] packed) {
         Inflater inflater = INFLATER.get();
         inflater.reset();
         inflater.setInput(packed, 1, packed.length - 1);
-        byte[] texels = new byte[length + 1];
+        byte[] bytes = new byte[LONGEST];
         int read = 0;
         try {
-            int more = inflater.inflate(texels);
+            int more = inflater.inflate(bytes);
             while (more > 0) {
                 read += more;
-                more = inflater.inflate(texels, read, texels.length - read);
+                more = inflater.inflate(bytes, read, bytes.length - read);
             }
         } catch (DataFormatException e) {
             return null;
         }
-        boolean whole = read == length && inflater.finished() && inflater.getRemaining() == 0;
-        return whole ? Arrays.copyOf(texels, length) : null;
+        boolean whole = read == Canvas.TEXELS && inflater.finished() && inflater.getRemaining() == 0;
+        return whole ? Arrays.copyOf(bytes, Canvas.TEXELS) : null;
     }
 }

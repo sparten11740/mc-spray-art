@@ -18,37 +18,41 @@ final class ChunkPaintTest {
     private static final UUID BEN = new UUID(3, 4);
     private static final Spot BIG = new Spot(128, 128, 100, 2, true, 7, 5);
     private static final int KEY = ChunkPaint.key(5, -60, 7, 3);
-    /** Where the first canvas's packed bytes begin: 4 of header, a painter, 2 of count, then 10 before them. */
-    private static final int FIRST_PACKED = 4 + 16 + 2 + 10;
+    /** Where the first canvas's look begins: 3 of header, a painter, 2 of count, then its key and length. */
+    private static final int FIRST_LOOK = 3 + 16 + 2 + 4 + 2;
 
     @Test
-    void paintReadsBackAtBothSizes() {
-        for (int size : new int[] {16, 32}) {
-            ChunkPaint paint = painted(size, 40);
-            ChunkPaint read = ChunkPaint.load(paint.save());
-            assertTrue(read.isReadable());
-            assertEquals(size, read.size());
-            assertEquals(paint.keys(), read.keys());
-            paint.keys().forEach(key -> assertTrue(paint.get(key).sameAs(read.get(key))));
-        }
+    void paintReadsBackWithItsPainters() {
+        ChunkPaint paint = painted(40);
+        paint.keys().forEach(key -> spray(paint, key, BEN, new Spot(200, 90, 60, 4, false, 7, key)));
+        ChunkPaint read = ChunkPaint.load(paint.save());
+        assertTrue(read.isReadable());
+        assertEquals(40, read.count());
+        paint.keys().forEach(key -> assertArrayEquals(paint.get(key).cells(), read.get(key).cells()));
+        assertArrayEquals(paint.save(), read.save());
     }
 
     /** These bytes are in players' worlds. A change here needs a new format version. */
     @Test
     void theFormatStaysAsItIs() {
         Random random = new Random(1);
-        byte[] texels = new byte[256];
+        byte[] texels = new byte[1024];
         for (int at = 0; at < texels.length; at++) {
-            texels[at] = (byte) random.nextInt(225);
+            texels[at] = (byte) (at % 32 < 2 ? 0 : 1 + random.nextInt(224));
         }
-        String saved = "01" + "10" + "0001" + "00000000000000010000000000000002" + "0001"
-            + "%08x".formatted((-60 + 2048) * 2048 + 7 * 128 + 5 * 8 + 3) + "0000" + "0000" + "0101" + "00"
-            + HexFormat.of().formatHex(texels);
+        String all = HexFormat.of().formatHex(texels);
+        String look = "0401" + "00" + HexFormat.of().formatHex(texels);
+        // Two painters, then two canvases: the first all by the first painter, the other all by the second.
+        String saved = "01" + "0002" + "00000000000000010000000000000002" + "00000000000000030000000000000004" + "0002"
+            + "%08x".formatted((-60 + 2048) * 2048 + 7 * 128 + 5 * 8 + 3) + look + "01" + "0000" + "0000"
+            + "%08x".formatted((-60 + 2048) * 2048 + 7 * 128 + 5 * 8 + 4) + look + "01" + "0001" + "0000";
         ChunkPaint paint = ChunkPaint.load(HexFormat.of().parseHex(saved));
         for (int at = 0; at < texels.length; at++) {
-            assertEquals(texels[at], paint.get(KEY).get(at % 16, at / 16));
+            boolean bare = texels[at] == 0;
+            assertEquals(texels[at], paint.get(KEY).get(at % 32, at / 32));
+            assertEquals(bare ? null : ANNA, paint.get(KEY).painter(at % 32, at / 32));
+            assertEquals(bare ? null : BEN, paint.get(KEY + 1).painter(at % 32, at / 32));
         }
-        assertEquals(ANNA, paint.firstPainter(KEY));
         paint.rest();
         assertEquals(saved, HexFormat.of().formatHex(paint.save()));
     }
@@ -56,85 +60,117 @@ final class ChunkPaintTest {
     /** The game may save between a stroke and the end of its tick, when the change is sent. */
     @Test
     void aSaveInTheMiddleOfATickLosesNothing() {
-        ChunkPaint paint = painted(32, 3);
+        ChunkPaint paint = painted(3);
         paint.rest();
         byte[] before = paint.save();
         assertTrue(spray(paint, KEY, BEN, BIG));
         byte[] during = paint.save();
         assertFalse(Arrays.equals(before, during));
-        assertTrue(paint.get(KEY).isDirty());
-        assertArrayEquals(Packing.pack(paint.get(KEY)), paint.packed(KEY));
         assertTrue(spray(paint, KEY, BEN, new Spot(200, 200, 60, 4, false, 7, 6)));
-        Canvas painted = paint.get(KEY);
-        assertTrue(ChunkPaint.load(paint.save()).get(KEY).sameAs(painted));
+        int[] painted = paint.get(KEY).cells();
+        assertArrayEquals(painted, ChunkPaint.load(paint.save()).get(KEY).cells());
         paint.rest();
-        assertTrue(paint.get(KEY).sameAs(painted));
-        assertFalse(paint.get(KEY).isDirty());
+        assertArrayEquals(painted, paint.get(KEY).cells());
+    }
+
+    /** Every canvas rests packed between two strokes. */
+    @Test
+    void aStrokeOnACanvasAtRestIsSavedToo() {
+        ChunkPaint paint = new ChunkPaint();
+        assertTrue(spray(paint, KEY, ANNA, new Spot(60, 60, 50, 3, false, 7, 1)));
+        paint.rest();
+        assertTrue(spray(paint, KEY, BEN, new Spot(200, 200, 50, 4, false, 7, 2)));
+        assertFalse(spray(paint, KEY, BEN, new Spot(-200, -200, 9, 1, false, 7, 1)));
+        paint.rest();
+        Canvas read = ChunkPaint.load(paint.save()).get(KEY);
+        assertEquals(ANNA, read.painter(7, 7));
+        assertEquals(BEN, read.painter(25, 25));
+        assertArrayEquals(read.cells(), paint.get(KEY).cells());
+    }
+
+    @Test
+    void clientsAreSentTheLookAndNoPainters() {
+        ChunkPaint paint = painted(1);
+        int key = paint.keys().iterator().next();
+        Canvas sent = Canvas.unpack(paint.look(key));
+        for (int at = 0; at < 1024; at++) {
+            assertEquals(paint.get(key).get(at % 32, at / 32), sent.get(at % 32, at / 32));
+            assertNull(sent.painter(at % 32, at / 32));
+        }
+        assertTrue(paint.look(key).length <= ChunkPaint.LONGEST_LOOK);
+        assertNull(paint.look(KEY));
     }
 
     @Test
     void aSpotThatChangesNothingLeavesNoTrace() {
-        ChunkPaint paint = new ChunkPaint(16);
+        ChunkPaint paint = new ChunkPaint();
         assertFalse(spray(paint, KEY, ANNA, new Spot(-200, -200, 9, 1, false, 7, 1)));
         assertTrue(paint.isEmpty());
         while (spray(paint, KEY, ANNA, BIG)) {
-            assertEquals(ANNA, paint.lastPainter(KEY));
+            assertEquals(ANNA, paint.get(KEY).painter(16, 16));
         }
         assertFalse(spray(paint, KEY, BEN, BIG));
-        assertEquals(ANNA, paint.lastPainter(KEY));
+        assertEquals(ANNA, paint.get(KEY).painter(16, 16));
     }
 
     @Test
     void paintersGoWithTheirPaint() {
-        ChunkPaint paint = new ChunkPaint(16);
+        ChunkPaint paint = new ChunkPaint();
         for (int at = 0; at < 500; at++) {
             spray(paint, KEY + 8, new UUID(9, at), new Spot(128, 128, 90, at % 16, false, 7, at));
         }
         spray(paint, KEY, BEN, BIG);
         paint.remove(KEY + 8);
         byte[] saved = paint.save();
-        assertEquals(1, saved[3]);
-        assertEquals(BEN, ChunkPaint.load(saved).lastPainter(KEY));
+        assertEquals(1, saved[2]);
+        assertEquals(BEN, ChunkPaint.load(saved).get(KEY).painter(16, 16));
+    }
+
+    /** A canvas tells 255 apart. The paint of any more is nobody's, and never someone else's. */
+    @Test
+    void aCrowdOnOneCanvasIsNotMistaken() {
+        Canvas crowded = new Canvas();
+        for (int at = 0; at < 1024; at++) {
+            crowded.set(at, Canvas.cell(Texel.of(3, false, 7), Painters.number(new UUID(8, at % 300))));
+        }
+        Canvas read = PackedCanvas.of(crowded).unpack();
+        for (int at = 0; at < 1024; at++) {
+            assertEquals(at % 300 < 255 ? new UUID(8, at % 300) : null, read.painter(at % 32, at / 32));
+        }
     }
 
     @Test
     void aBrokenPainterNeverBecomesSomeoneElse() {
-        ChunkPaint paint = new ChunkPaint(16);
+        ChunkPaint paint = new ChunkPaint();
         spray(paint, KEY, ANNA, BIG);
         byte[] bytes = paint.save();
-        bytes[FIRST_PACKED - 3] = 1;
+        bytes[bytes.length - 3] = 1;
         ChunkPaint read = ChunkPaint.load(bytes);
-        assertNull(read.lastPainter(KEY));
+        assertNull(read.get(KEY).painter(16, 16));
         spray(read, KEY + 8, BEN, BIG);
-        assertNull(read.lastPainter(KEY));
-        assertNull(ChunkPaint.load(read.save()).lastPainter(KEY));
+        assertNull(read.get(KEY).painter(16, 16));
+        assertNull(ChunkPaint.load(read.save()).get(KEY).painter(16, 16));
     }
 
     @Test
-    void itKnowsWhoPaintedFirstAndLast() {
-        ChunkPaint paint = new ChunkPaint(16);
-        spray(paint, KEY, ANNA, BIG);
-        spray(paint, KEY, BEN, new Spot(128, 128, 99, 4, false, 7, 2));
-        ChunkPaint read = ChunkPaint.load(paint.save());
-        assertEquals(ANNA, read.firstPainter(KEY));
-        assertEquals(BEN, read.lastPainter(KEY));
-        assertNull(read.lastPainter(KEY + 1));
-    }
-
-    @Test
-    void aFullChunkTakesNoMore() {
-        ChunkPaint paint = new ChunkPaint(16);
+    void aFullChunkTakesNoNewCanvasButLoadsEvenMore() {
+        ChunkPaint paint = new ChunkPaint();
+        Patch erased = new Patch(ANNA, new Track());
         for (int at = 0; at < ChunkPaint.MOST_CANVASES; at++) {
             assertTrue(spray(paint, ChunkPaint.key(at % 16, at / 256, at / 16 % 16, 1), ANNA, BIG));
         }
         assertFalse(spray(paint, KEY, ANNA, BIG));
-        assertTrue(spray(paint, ChunkPaint.key(0, 0, 0, 1), BEN, new Spot(128, 128, 99, 4, false, 7, 2)));
-        assertEquals(ChunkPaint.MOST_CANVASES, ChunkPaint.load(paint.save()).count());
+        int first = ChunkPaint.key(0, 0, 0, 1);
+        assertTrue(spray(paint, first, BEN, new Spot(128, 128, 99, 4, false, 7, 2)));
+        assertTrue(paint.paint(first, Spot.cleaning(Spot.Tool.ERASER, 128, 128, 128, 1, 0), erased));
+        assertTrue(spray(paint, KEY, ANNA, BIG));
+        assertTrue(paint.undo(first, erased));
+        assertEquals(ChunkPaint.MOST_CANVASES + 1, ChunkPaint.load(paint.save()).count());
     }
 
     @Test
     void aNewerFormatIsKeptAndTakesNoPaint() {
-        byte[] bytes = painted(16, 3).save();
+        byte[] bytes = painted(3).save();
         bytes[0] = 2;
         ChunkPaint paint = ChunkPaint.load(bytes);
         assertFalse(paint.isReadable() || paint.isEmpty());
@@ -145,21 +181,31 @@ final class ChunkPaintTest {
     /** One broken canvas costs neither its neighbors nor itself. */
     @Test
     void aCanvasPackedInANewWayIsKeptBesideOthers() {
-        byte[] bytes = painted(16, 3).save();
-        bytes[FIRST_PACKED] = 9;
+        byte[] bytes = painted(3).save();
+        bytes[FIRST_LOOK] = 9;
         ChunkPaint paint = ChunkPaint.load(bytes);
         int broken = paint.keys().iterator().next();
         assertTrue(paint.isReadable());
         assertNull(paint.get(broken));
         assertFalse(spray(paint, broken, BEN, BIG));
+        paint.rest();
         assertEquals(2, paint.keys().stream().filter(key -> paint.get(key) != null).count());
         assertArrayEquals(bytes, paint.save());
         assertTrue(paint.remove(broken));
     }
 
     @Test
+    void aCanvasOnNoBlockCostsOnlyItself() {
+        byte[] bytes = painted(3).save();
+        bytes[FIRST_LOOK - 6] = (byte) 0x80;
+        assertEquals(2, ChunkPaint.load(bytes).count());
+    }
+
+    @Test
     void brokenBytesNeverThrowAndAreKept() {
-        byte[] whole = painted(16, 5).save();
+        ChunkPaint shared = painted(5);
+        shared.keys().forEach(key -> spray(shared, key, BEN, new Spot(200, 90, 60, 4, false, 7, key)));
+        byte[] whole = shared.save();
         for (int length = 0; length < whole.length; length += 3) {
             byte[] cut = Arrays.copyOf(whole, length);
             assertArrayEquals(cut, ChunkPaint.load(cut).save());
@@ -174,6 +220,7 @@ final class ChunkPaintTest {
             paint.keys().forEach(paint::get);
             byte[] saved = paint.save();
             assertArrayEquals(saved, ChunkPaint.load(saved).save());
+            paint.keys().forEach(key -> spray(paint, key, ANNA, BIG));
         }
     }
 
@@ -189,11 +236,11 @@ final class ChunkPaintTest {
     }
 
     private static boolean spray(ChunkPaint paint, int key, UUID painter, Spot spot) {
-        return paint.paint(key, painter, spot, new Patch(painter, new Track()));
+        return paint.paint(key, spot, new Patch(painter, new Track()));
     }
 
-    private static ChunkPaint painted(int size, int count) {
-        ChunkPaint paint = new ChunkPaint(size);
+    private static ChunkPaint painted(int count) {
+        ChunkPaint paint = new ChunkPaint();
         for (int at = 0; at < count; at++) {
             spray(paint, ChunkPaint.key(at % 16, at / 16 - 60, 3, at % 6), ANNA,
                 new Spot(at * 5, 128, 90, at % 16, at % 2 == 0, 6, at));

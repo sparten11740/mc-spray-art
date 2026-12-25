@@ -2,7 +2,6 @@ package dev.sprayart.platform.neoforge;
 
 import dev.sprayart.SprayArt;
 import dev.sprayart.mc.PaintStorage;
-import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.ChunkPaint;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -24,7 +23,7 @@ final class NeoForgePaintStorage extends PaintStorage {
     }
 
     private static AttachmentType<ChunkPaint> create() {
-        return AttachmentType.builder(() -> new ChunkPaint(Canvas.DETAIL))
+        return AttachmentType.builder(ChunkPaint::new)
             //? if >=1.21.11 {
             /*.serialize(FIELDS, Predicate.not(ChunkPaint::isEmpty)).build();
             *///?} else

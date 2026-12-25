@@ -1,7 +1,6 @@
 package dev.sprayart.platform.fabric;
 
 import dev.sprayart.mc.PaintStorage;
-import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.ChunkPaint;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
@@ -21,7 +20,7 @@ final class FabricPaintStorage extends PaintStorage {
     public ChunkPaint orCreate(LevelChunk chunk) {
         ChunkPaint paint = existing(chunk);
         if (paint == null) {
-            paint = new ChunkPaint(Canvas.DETAIL);
+            paint = new ChunkPaint();
             ((AttachmentTarget) chunk).setAttached(PAINT, paint);
         }
         return paint;

@@ -4,10 +4,9 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.BiPredicate;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 
 /**
@@ -23,7 +22,9 @@ public final class Histories<P> {
     private final Map<UUID, Strokes<P>> players = new HashMap<>();
     private final Map<P, Track> tracks = new HashMap<>();
 
-    /** Starts a stroke, as the player presses the button. It counts from its first change on. */
+    /**
+     * Starts a stroke, as the player presses the button. It is made with one tool, and counts from its first change on.
+     */
     public void begin(UUID player) {
         Strokes<P> own = players.get(player);
         if (own != null) {
@@ -53,33 +54,28 @@ public final class Histories<P> {
         boolean changed = change.test(patch);
         if (!patch.isEmpty()) {
             tracks.put(place, track);
-            track.patches().add(patch);
+            track.patches.add(patch);
             keep(players.computeIfAbsent(player, id -> new Strokes<>()), place, patch);
         }
         return changed;
     }
 
     /**
-     * Undoes the player's newest stroke. How many canvases it could not be undone on, which stay to be tried again.
+     * Undoes the player's newest stroke. Whether there was one.
      *
-     * @param undo undoes one canvas, and says whether it is done with, even where nothing was left to undo
+     * @param undo undoes one canvas, or leaves it be, and then that part of the stroke stays for good
      */
-    public int undo(UUID player, BiPredicate<P, Patch> undo) {
+    public boolean undo(UUID player, BiConsumer<P, Patch> undo) {
         Strokes<P> own = players.get(player);
         if (own == null) {
-            return 0;
+            return false;
         }
+        Map<P, Patch> stroke = own.all.removeLast();
         own.open = false;
-        Map<P, Patch> stroke = own.all.getLast();
-        for (Map.Entry<P, Patch> each : List.copyOf(stroke.entrySet())) {
-            if (undo.test(each.getKey(), each.getValue())) {
-                stroke.remove(each.getKey());
-                letGo(each.getKey(), each.getValue());
-            }
-        }
-        int refused = stroke.size();
         removeEmpty(player);
-        return refused;
+        stroke.forEach(undo);
+        stroke.forEach(this::letGo);
+        return true;
     }
 
     /** Forgets a player who left. */
@@ -94,7 +90,7 @@ public final class Histories<P> {
     public void forgetPlace(P place) {
         Track track = tracks.remove(place);
         if (track != null) {
-            track.patches().forEach(patch -> forget(place, patch.owner()));
+            track.patches.forEach(patch -> forget(place, patch.owner()));
         }
     }
 
@@ -108,7 +104,7 @@ public final class Histories<P> {
 
     /** How many canvases can be undone, over all players. */
     int size() {
-        return tracks.values().stream().mapToInt(track -> track.patches().size()).sum();
+        return tracks.values().stream().mapToInt(track -> track.patches.size()).sum();
     }
 
     private void keep(Strokes<P> own, P place, Patch patch) {
@@ -131,17 +127,16 @@ public final class Histories<P> {
     }
 
     private void letGo(P place, Patch patch) {
-        Track track = tracks.get(place);
         patch.settle();
-        track.release(patch);
-        if (track.patches().isEmpty()) {
-            tracks.remove(place);
+        patch.track().patches.remove(patch);
+        if (patch.track().patches.isEmpty()) {
+            tracks.remove(place, patch.track());
         }
     }
 
     private void removeEmpty(UUID player) {
         Strokes<P> own = players.get(player);
-        Map<P, Patch> newest = own.all.getLast();
+        Map<P, Patch> newest = own.all.peekLast();
         own.all.removeIf(Map::isEmpty);
         if (own.all.isEmpty()) {
             players.remove(player);

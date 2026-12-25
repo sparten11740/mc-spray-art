@@ -3,7 +3,6 @@ package dev.sprayart.mc;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import dev.sprayart.SprayArt;
-import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.ChunkPaint;
 import java.nio.ByteBuffer;
 import java.util.Objects;
@@ -20,9 +19,9 @@ public abstract class PaintStorage {
     private static final String BYTES = "bytes";
     /**
      * The same record on every version, so a world keeps its paint as it moves to a newer one. A later loader asks for
-     * the fields, an earlier one for the whole.
+     * the fields, an earlier one for the whole. It never fails, as the loader would drop what else it holds.
      */
-    public static final MapCodec<ChunkPaint> FIELDS = Codec.BYTE_BUFFER.fieldOf(BYTES)
+    public static final MapCodec<ChunkPaint> FIELDS = Codec.BYTE_BUFFER.fieldOf(BYTES).orElse(ByteBuffer.allocate(0))
         .xmap(PaintStorage::read, paint -> ByteBuffer.wrap(paint.save()));
     public static final Codec<ChunkPaint> CODEC = FIELDS.codec();
     private static PaintStorage storage;
@@ -46,7 +45,7 @@ public abstract class PaintStorage {
     private static ChunkPaint read(ByteBuffer buffer) {
         byte[] bytes = new byte[buffer.remaining()];
         buffer.duplicate().get(bytes);
-        return ChunkPaint.load(bytes);
+        return load(bytes);
     }
 
     public static CompoundTag save(ChunkPaint paint) {
@@ -57,10 +56,15 @@ public abstract class PaintStorage {
 
     /** A tag of any version of the mod holds the bytes and nothing beside them. */
     public static ChunkPaint load(CompoundTag tag) {
-        if (tag.isEmpty()) {
-            return new ChunkPaint(Canvas.DETAIL);
+        return load(tag.get(BYTES) instanceof ByteArrayTag bytes ? bytes.getAsByteArray() : new byte[0]);
+    }
+
+    private static ChunkPaint load(byte[] bytes) {
+        ChunkPaint paint = bytes.length == 0 ? new ChunkPaint() : ChunkPaint.load(bytes);
+        if (!paint.isReadable()) {
+            SprayArt.LOG.warn("A chunk's paint is of a newer version or broken. It is kept, but can't be shown");
         }
-        return ChunkPaint.load(tag.get(BYTES) instanceof ByteArrayTag bytes ? bytes.getAsByteArray() : new byte[0]);
+        return paint;
     }
 
     /** The chunk's paint, or null where it has none. */

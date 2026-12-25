@@ -5,7 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +14,8 @@ import org.junit.jupiter.api.Test;
 final class HistoriesTest {
     private static final UUID ANNA = new UUID(1, 2);
     private static final UUID BEN = new UUID(3, 4);
+    private static final UUID CARA = new UUID(5, 6);
+    private static final UUID DAN = new UUID(7, 8);
     private static final int KEY = ChunkPaint.key(5, -60, 7, 3);
     private static final Spot RED = new Spot(100, 128, 90, 14, false, 7, 5);
     private static final Spot BLUE = new Spot(160, 128, 90, 11, false, 7, 6);
@@ -21,7 +24,7 @@ final class HistoriesTest {
     private static final Spot RIGHT = new Spot(220, 40, 25, 11, false, 7, 2);
     private static final Spot BELOW = new Spot(30, 220, 25, 14, false, 7, 3);
     private final Histories<Integer> histories = new Histories<>();
-    private ChunkPaint paint = new ChunkPaint(32);
+    private final ChunkPaint paint = new ChunkPaint();
 
     @Test
     void strokesAreUndoneNewestFirst() {
@@ -42,7 +45,7 @@ final class HistoriesTest {
         stroke(BEN, BLUE);
         Canvas both = copy();
         undo(ANNA);
-        assertEquals(List.of(BEN, BEN), painters());
+        assertEquals(Set.of(BEN), painters());
         for (int at = 0; at < 1024; at++) {
             byte was = both.get(at % 32, at / 32);
             boolean blue = was != Texel.BARE && Texel.color(was) == 11;
@@ -60,7 +63,7 @@ final class HistoriesTest {
         assertArrayEquals(texels, copyBytes());
         undo(ANNA);
         assertArrayEquals(texels, copyBytes());
-        assertEquals(List.of(BEN, BEN), painters());
+        assertEquals(Set.of(BEN), painters());
     }
 
     @Test
@@ -81,9 +84,9 @@ final class HistoriesTest {
         spray(ANNA, LEFT);
         stroke(BEN, RIGHT);
         spray(ANNA, BELOW);
-        assertEquals(List.of(ANNA, ANNA), painters());
+        assertEquals(Set.of(ANNA, BEN), painters());
         undo(ANNA);
-        assertEquals(List.of(BEN, BEN), painters());
+        assertEquals(Set.of(BEN), painters());
         assertEquals(11, Texel.color(paint.get(KEY).get(27, 5)));
     }
 
@@ -95,48 +98,6 @@ final class HistoriesTest {
         assertTrue(paint.isEmpty());
         undo(BEN);
         assertArrayEquals(before, paint.save());
-    }
-
-    /** The empty record is dropped by its loader, and a new one has the usual size. */
-    @Test
-    void anUndoneCleaningKeepsTheSizeOfItsCanvas() {
-        paint = new ChunkPaint(16);
-        stroke(ANNA, RED);
-        byte[] before = paint.save();
-        stroke(BEN, ERASE);
-        paint = new ChunkPaint(32);
-        undo(BEN);
-        assertArrayEquals(before, paint.save());
-    }
-
-    @Test
-    void aStrokeGoesOnAfterItsCanvasChangedSize() {
-        paint = new ChunkPaint(16);
-        histories.begin(ANNA);
-        spray(ANNA, RED);
-        paint = new ChunkPaint(32);
-        spray(ANNA, RED);
-        undo(ANNA);
-        assertTrue(paint.isEmpty());
-    }
-
-    @Test
-    void aStrokeSurvivesItsCanvasChangingSizeAndBack() {
-        histories.begin(ANNA);
-        ChunkPaint small = new ChunkPaint(16);
-        paint = small;
-        spray(ANNA, RED);
-        stroke(BEN, BLUE);
-        paint = new ChunkPaint(32);
-        stroke(BEN, BLUE);
-        paint = small;
-        spray(ANNA, BLUE);
-        spray(ANNA, RED);
-        undo(BEN);
-        undo(ANNA);
-        undo(BEN);
-        histories.forget(ANNA);
-        assertEquals(0, histories.size());
     }
 
     @Test
@@ -163,38 +124,6 @@ final class HistoriesTest {
         assertEquals(0, histories.size());
     }
 
-    /** Cara's eraser keeps the face bare, so undoing Ben's stroke needs no room. */
-    @Test
-    void aFullChunkOnlyRefusesPaintThatWouldShow() {
-        UUID cara = new UUID(5, 6);
-        histories.begin(BEN);
-        sprayAt(ANNA, place(0), RED);
-        sprayAt(BEN, place(0), BLUE);
-        sprayAt(cara, place(0), ERASE);
-        for (int at = 1; at <= ChunkPaint.MOST_CANVASES; at++) {
-            paint.paint(place(at), ANNA, RED, new Patch(ANNA, new Track()));
-        }
-        undo(BEN);
-        assertEquals(1, histories.undo(cara, (key, patch) -> paint.undo(key, patch)));
-    }
-
-    @Test
-    void whatCannotBeUndoneNowCanBeLater() {
-        histories.begin(BEN);
-        sprayAt(ANNA, place(0), RED);
-        sprayAt(ANNA, place(1), RED);
-        histories.begin(BEN);
-        sprayAt(BEN, place(0), ERASE);
-        sprayAt(BEN, place(1), ERASE);
-        for (int at = 2; paint.count() < ChunkPaint.MOST_CANVASES - 1; at++) {
-            paint.paint(place(at), ANNA, RED, new Patch(ANNA, new Track()));
-        }
-        assertEquals(1, histories.undo(BEN, (key, patch) -> paint.undo(key, patch)));
-        paint.remove(place(2));
-        assertEquals(0, histories.undo(BEN, (key, patch) -> paint.undo(key, patch)));
-        assertTrue(paint.get(place(0)) != null && paint.get(place(1)) != null);
-    }
-
     /** Anna's first paint is all that is left, whoever undid what before. */
     @Test
     void ownershipHoldsOverSeveralUndos() {
@@ -202,18 +131,9 @@ final class HistoriesTest {
         stroke(BEN, RIGHT);
         stroke(ANNA, BELOW);
         undo(BEN);
-        assertEquals(List.of(ANNA, ANNA), painters());
+        assertEquals(Set.of(ANNA), painters());
         undo(ANNA);
-        assertEquals(List.of(ANNA, ANNA), painters());
-    }
-
-    @Test
-    void theLastPainterIsWhoPaintedLastOfWhatIsLeft() {
-        stroke(ANNA, LEFT);
-        stroke(BEN, RIGHT);
-        stroke(ANNA, BELOW);
-        undo(ANNA);
-        assertEquals(List.of(ANNA, BEN), painters());
+        assertEquals(Set.of(ANNA), painters());
     }
 
     @Test
@@ -237,56 +157,30 @@ final class HistoriesTest {
         assertTrue(paint.isEmpty());
     }
 
-    /** Anna's newest paint is erased, so of what is left Ben's is the last. */
-    @Test
-    void erasedPaintDoesNotCountForWhoWasLast() {
-        stroke(ANNA, LEFT);
-        stroke(BEN, RIGHT);
-        stroke(ANNA, new Spot(128, 128, 20, 14, false, 7, 1));
-        UUID cara = new UUID(5, 6);
-        stroke(cara, Spot.cleaning(Spot.Tool.ERASER, 128, 128, 40, 1, 0));
-        stroke(cara, BELOW);
-        undo(cara);
-        assertEquals(List.of(ANNA, BEN), painters());
-    }
-
-    @Test
-    void aStrokeOfAnotherSizeIsGivenUpInAFullChunk() {
-        paint = new ChunkPaint(16);
-        stroke(ANNA, RED);
-        paint = new ChunkPaint(32);
-        for (int at = 0; at < ChunkPaint.MOST_CANVASES; at++) {
-            paint.paint(place(at), BEN, RED, new Patch(BEN, new Track()));
-        }
-        undo(ANNA);
-        assertEquals(0, histories.size());
-    }
-
     /** Cara's paint looks just as Anna's did, so nothing changes to see as it goes. */
     @Test
     void ownershipFollowsAnUndoThatShowsNothing() {
-        UUID cara = new UUID(5, 6);
         stroke(ANNA, RED);
         stroke(BEN, Spot.cleaning(Spot.Tool.ERASER, 100, 128, 30, 1, 0));
-        stroke(cara, RED);
+        stroke(CARA, RED);
         undo(BEN);
-        undo(cara);
-        assertEquals(List.of(ANNA, ANNA), painters());
+        undo(CARA);
+        assertEquals(Set.of(ANNA), painters());
     }
 
     @Test
     void whoErasesIsNotCreditedWithWhatIsLeft() {
         stroke(ANNA, LEFT);
         stroke(BEN, RIGHT);
-        stroke(new UUID(5, 6), Spot.cleaning(Spot.Tool.ERASER, 30, 40, 40, 1, 0));
-        assertEquals(List.of(BEN, BEN), painters());
+        stroke(CARA, Spot.cleaning(Spot.Tool.ERASER, 30, 40, 40, 1, 0));
+        assertEquals(Set.of(BEN), painters());
     }
 
     @Test
     void noPaintIsLeftOfAnUndoneStrokeThatWasWashed() {
         stroke(ANNA, RED);
         stroke(BEN, Spot.cleaning(Spot.Tool.WATER, 100, 128, 90, 2, 5));
-        assertEquals(List.of(ANNA, ANNA), painters());
+        assertEquals(Set.of(ANNA), painters());
         undo(ANNA);
         assertTrue(paint.isEmpty());
     }
@@ -344,19 +238,86 @@ final class HistoriesTest {
         assertEquals(0, histories.size());
     }
 
-    /** The chunk was cleaned, then painted at another size. */
+    /** What Cara washed bare stays bare, as with an eraser. Where Ben alone did, there was nothing left for her. */
     @Test
-    void aStrokeOfAnotherSizeDoesNotBlockOlderOnes() {
-        histories.begin(ANNA);
-        sprayAt(ANNA, place(3), RED);
-        ChunkPaint other = paint;
-        paint = new ChunkPaint(16);
+    void undoingLightWaterLeavesBareWhatAnotherWashedBare() {
         stroke(ANNA, RED);
-        paint = other;
-        undo(ANNA);
-        assertEquals(1, paint.count());
-        undo(ANNA);
+        stroke(BEN, Spot.cleaning(Spot.Tool.WATER, 128, 128, 128, 3, 1));
+        byte[] leftToCara = copyBytes();
+        histories.begin(CARA);
+        for (int puff = 0; puff < 300; puff++) {
+            spray(CARA, Spot.cleaning(Spot.Tool.WATER, 128, 128, 128, 3, 2 + puff));
+        }
         assertTrue(paint.isEmpty());
+        undo(BEN);
+        byte[] back = copyBytes();
+        for (int at = 0; at < 1024; at++) {
+            assertTrue(leftToCara[at] == Texel.BARE || back[at] == Texel.BARE);
+        }
+    }
+
+    /** Dan is gone, so what he washed off is taken for good, also where a stroke below is undone. */
+    @Test
+    void waterOfWhoLeftStaysTaken() {
+        Spot water = Spot.cleaning(Spot.Tool.WATER, 128, 128, 100, 2, 1);
+        stroke(ANNA, RED);
+        stroke(BEN, ERASE);
+        stroke(BEN, new Spot(100, 128, 90, 11, false, 7, 5));
+        stroke(CARA, water);
+        stroke(DAN, water);
+        int shown = Texel.coverage(paint.get(KEY).get(16, 16));
+        histories.forget(DAN);
+        undo(BEN);
+        undo(BEN);
+        assertEquals(14, Texel.color(paint.get(KEY).get(16, 16)));
+        assertEquals(shown, Texel.coverage(paint.get(KEY).get(16, 16)));
+    }
+
+    @Test
+    void whatTheCallerLeavesBeStaysForGoodAndHoldsNothingUp() {
+        histories.begin(ANNA);
+        sprayAt(ANNA, place(0), RED);
+        histories.begin(ANNA);
+        sprayAt(ANNA, place(1), RED);
+        assertTrue(histories.undo(ANNA, (key, patch) -> { }));
+        undo(ANNA);
+        assertEquals(Set.of(place(1)), paint.keys());
+        assertFalse(histories.undo(ANNA, paint::undo));
+        assertEquals(0, histories.size());
+    }
+
+    /** The block turns out to be another one just as a stroke is undone on it. */
+    @Test
+    void aPlaceMayBeForgottenWhileItIsUndone() {
+        histories.begin(ANNA);
+        for (int at = 0; at < 3; at++) {
+            sprayAt(ANNA, place(at), RED);
+            sprayAt(BEN, place(at), BLUE);
+        }
+        histories.undo(ANNA, (key, patch) -> {
+            if (key == place(1)) {
+                paint.remove(key);
+                histories.forgetPlace(key);
+            } else {
+                paint.undo(key, patch);
+            }
+        });
+        assertEquals(Set.of(place(0), place(2)), paint.keys());
+        undo(BEN);
+        assertTrue(paint.isEmpty());
+        assertEquals(0, histories.size());
+    }
+
+    @Test
+    void aStrokeAfterItsOnlyBlockBrokeIsItsOwn() {
+        stroke(ANNA, RED);
+        histories.begin(ANNA);
+        sprayAt(ANNA, place(0), RED);
+        paint.remove(place(0));
+        histories.forgetPlace(place(0));
+        sprayAt(ANNA, place(1), RED);
+        undo(ANNA);
+        assertEquals(Set.of(KEY), paint.keys());
     }
 
     private static int place(int at) {
@@ -373,16 +334,24 @@ final class HistoriesTest {
     }
 
     private boolean sprayAt(UUID painter, int key, Spot spot) {
-        return histories.record(painter, key, patch -> paint.paint(key, painter, spot, patch));
+        return histories.record(painter, key, patch -> paint.paint(key, spot, patch));
     }
 
     private void undo(UUID painter) {
-        assertEquals(0, histories.undo(painter, (key, patch) -> paint.undo(key, patch)));
+        histories.undo(painter, paint::undo);
         assertFalse(paint.isEmpty() && paint.count() > 0);
     }
 
-    private List<UUID> painters() {
-        return List.of(paint.firstPainter(KEY), paint.lastPainter(KEY));
+    /** Whose paint is on the canvas. */
+    private Set<UUID> painters() {
+        Canvas canvas = paint.get(KEY);
+        Set<UUID> painters = new HashSet<>();
+        for (int at = 0; at < 1024; at++) {
+            if (canvas.get(at % 32, at / 32) != Texel.BARE) {
+                painters.add(canvas.painter(at % 32, at / 32));
+            }
+        }
+        return painters;
     }
 
     private Canvas copy() {
@@ -390,8 +359,11 @@ final class HistoriesTest {
     }
 
     private byte[] copyBytes() {
+        Canvas canvas = copy();
         byte[] texels = new byte[1024];
-        copy().copyTo(texels);
+        for (int at = 0; at < 1024; at++) {
+            texels[at] = canvas.get(at % 32, at / 32);
+        }
         return texels;
     }
 }

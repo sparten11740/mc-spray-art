@@ -1,7 +1,6 @@
 package dev.sprayart.platform.forge;
 
 import dev.sprayart.mc.PaintStorage;
-import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.ChunkPaint;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -58,7 +57,7 @@ final class ForgePaintStorage extends PaintStorage {
     public ChunkPaint orCreate(LevelChunk chunk) {
         Holder holder = chunk.getCapability(HOLDER).orElseThrow(IllegalStateException::new);
         if (holder.paint == null) {
-            holder.paint = new ChunkPaint(Canvas.DETAIL);
+            holder.paint = new ChunkPaint();
         }
         return holder.paint;
     }

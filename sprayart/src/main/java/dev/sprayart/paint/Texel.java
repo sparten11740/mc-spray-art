@@ -64,10 +64,4 @@ public final class Texel {
         int left = coverage(old) - water;
         return left <= 0 ? BARE : of(color(old), fluorescent(old), left);
     }
-
-    /** The coverage that water took between two looks, or 0 where it can't have been water alone. */
-    static byte taken(byte before, byte now) {
-        boolean same = now == BARE || color(before) == color(now) && fluorescent(before) == fluorescent(now);
-        return (byte) (same ? Math.max(0, coverage(before) - coverage(now)) : 0);
-    }
 }
