@@ -19,6 +19,8 @@ stonecutter parameters {
     rename("26.1", "gui.GuiGraphics;", "gui.GuiGraphicsExtractor;")
     rename("26.1", "GuiGraphics ", "GuiGraphicsExtractor ")
     rename("26.1", ".drawCenteredString(", ".centeredText(")
+    rename("26.2", "entity.EntityType;", "entity.EntityTypes;")
+    rename("26.2", "EntityType.", "EntityTypes.")
     rename("26.4", "com.mojang.brigadier.arguments.IntegerArgumentType;",
         "net.minecraft.commands.arguments.IntegerArgument;")
     rename("26.4", "IntegerArgumentType.", "IntegerArgument.")

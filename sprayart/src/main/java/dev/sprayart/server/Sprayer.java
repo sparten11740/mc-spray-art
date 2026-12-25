@@ -1,6 +1,7 @@
 package dev.sprayart.server;
 
 import dev.sprayart.mc.Aim;
+import dev.sprayart.mc.Jet;
 import dev.sprayart.mc.Platform;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.paint.Brush;
@@ -11,6 +12,7 @@ import dev.sprayart.paint.Spot;
 import dev.sprayart.server.Graffiti.Place;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -56,12 +58,13 @@ public final class Sprayer {
         if (isBanned(player)) {
             return;
         }
-        Aim aim = Aim.of(player, tool.reach()).orElse(null);
+        ServerLevel level = (ServerLevel) player.level();
+        boolean stopped = tool.tool() == Spot.Tool.WATER && splash(player, level, tool.reach());
+        Aim aim = stopped ? null : Aim.of(player, tool.reach()).orElse(null);
         if (aim == null) {
             last = null;
             return;
         }
-        ServerLevel level = (ServerLevel) player.level();
         Brush brush = tool.brush(aim.distance(), player.getUseItem());
         Brush.Wall wall = (block, spot) -> paint(player, level, new BlockHit(pos(block), aim.side()), spot);
         if (last != null && last.isLevelWith(aim.point()) && isNear(last, aim.point())) {
@@ -70,6 +73,18 @@ public final class Sprayer {
             brush.puff(aim.point(), ++seed, wall);
         }
         last = aim.point();
+    }
+
+    /** What water does on its way to the wall. Whether it got no farther than some creature or thing. */
+    private boolean splash(ServerPlayer player, ServerLevel level, double reach) {
+        Jet jet = Jet.of(player, reach);
+        Predicate<BlockPos> may = pos -> mayUse(player, level, new BlockHit(pos, Direction.UP));
+        Water.dowse(player, level, jet, may);
+        if (jet.entity() == null) {
+            return false;
+        }
+        Water.hit(player, level, jet, reach, may);
+        return true;
     }
 
     /** The newest stroke, on every canvas where the player may still paint. The rest of it is given up. */
@@ -115,8 +130,12 @@ public final class Sprayer {
     }
 
     private boolean mayPaint(ServerPlayer player, ServerLevel level, BlockHit block) {
-        return level.isInWorldBounds(block.pos) && isWall(level, block) && player.mayBuild()
-            && level.mayInteract(player, block.pos)
+        return level.isInWorldBounds(block.pos) && isWall(level, block) && mayUse(player, level, block);
+    }
+
+    /** Whether the player may use a tool there, by the game and by the mods that protect land. */
+    private boolean mayUse(ServerPlayer player, ServerLevel level, BlockHit block) {
+        return player.mayBuild() && level.mayInteract(player, block.pos)
             && player.mayUseItemAt(block.pos, block.side, player.getUseItem()) && isAllowed(player, level, block);
     }
 

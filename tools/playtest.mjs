@@ -87,6 +87,7 @@ function checkPainting() {
   const [[[x, y]]] = strokes("SPRAY")[0];
   checkWheel(aim([x, y - 58.7 - eye], away));
   checkWasher([[-2.6, 0.4], [0.4, 0.4]].map(([right, up]) => aim([right, up - 58.3 - eye], away)));
+  checkPush();
 }
 
 /** The can's color, as the server has it on the item. */
@@ -115,6 +116,17 @@ function checkWasher(points) {
   ["Washer", "Washer from outside"]);
   play("turn 0 0; wait 5t");
   picture("Washed");
+}
+
+/** The washer's jet pushes a pig away, to the east along the wall. */
+function checkPush() {
+  const pig = "@e[tag=pushed,limit=1]";
+  play("server summon pig 3.5 -60 1.8 {Tags:[pushed]}; wait 5t; turn -90 18; wait 3t; key down key.use; wait 12t; "
+    + "screenshot 1280; key up key.use; wait 10t", ["Pushed"]);
+  const reply = JSON.stringify(play(`server data get entity ${pig} Pos`));
+  const east = Number(/\[(-?[\d.]+)d/.exec(reply)?.[1]);
+  assert(east > 4.5, `The pig was not pushed: ${reply}`);
+  play(`server kill ${pig}; turn 0 0`);
 }
 
 /** Whether Luminel's integration was entered exactly where Luminel is installed. */

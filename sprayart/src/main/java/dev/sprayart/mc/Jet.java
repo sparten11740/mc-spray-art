@@ -1,0 +1,42 @@
+package dev.sprayart.mc;
+
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The way of a washer's water, which ends at the first thing it hits.
+ *
+ * @param entity what it hits before any block, or null
+ */
+public record Jet(Vec3 from, Vec3 to, Entity entity) {
+    /** From a player's eyes, as they look. */
+    public static Jet of(Player player, double reach) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = Vec3.directionFromRotation(player.getXRot(), player.getYRot());
+        Vec3 end = player.level().clip(new ClipContext(eye, eye.add(look.scale(reach)), ClipContext.Block.COLLIDER,
+            ClipContext.Fluid.NONE, player)).getLocation();
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end, new AABB(eye, end).inflate(1),
+            Jet::stops, eye.distanceToSqr(end));
+        return hit == null ? new Jet(eye, end, null) : new Jet(eye, hit.getLocation(), hit.getEntity());
+    }
+
+    /** Creatures, boats, minecarts and dropped items, but nothing that hangs or stands as a decoration. */
+    private static boolean stops(Entity entity) {
+        return (entity.isPushable() || entity instanceof ItemEntity) && !entity.isPassenger();
+    }
+
+    /** How long it is, in blocks. */
+    public double length() {
+        return from.distanceTo(to);
+    }
+
+    public Vec3 direction() {
+        return to.subtract(from).normalize();
+    }
+}

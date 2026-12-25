@@ -2,6 +2,7 @@ package dev.sprayart.client;
 
 import dev.sprayart.mc.Aim;
 import dev.sprayart.mc.CanColor;
+import dev.sprayart.mc.Jet;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.paint.PaintColor;
 import dev.sprayart.paint.Spot;
@@ -17,7 +18,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 //? if <1.21.4
 import org.joml.Vector3f;
@@ -47,14 +47,22 @@ final class Mist {
             return;
         }
         Vec3 from = nozzle(player);
-        HitResult hit = player.pick(tool.reach(), 1, false);
-        Vec3 way = hit.getLocation().subtract(from);
         if (SprayTool.isCan(stack)) {
+            Vec3 way = player.pick(tool.reach(), 1, false).getLocation().subtract(from);
             fly(level.getRandom(), from, way, MIST_A_TICK, CanColor.of(stack).rgb());
             return;
         }
-        fly(level.getRandom(), from, way, JET_A_TICK, WATER);
-        Aim.of(player, tool.reach()).ifPresent(aim -> washOff(level, aim, hit.getLocation(), paint.texel(aim)));
+        Jet jet = Jet.of(player, tool.reach());
+        fly(level.getRandom(), from, jet.to().subtract(from), JET_A_TICK, WATER);
+        if (jet.entity() != null) {
+            splash(level, jet.to(), jet.direction().scale(-0.1));
+        } else {
+            Aim.of(player, tool.reach()).ifPresent(aim -> washOff(level, aim, jet.to(), paint.texel(aim)));
+        }
+    }
+
+    private static void splash(ClientLevel level, Vec3 at, Vec3 speed) {
+        level.addParticle(ParticleTypes.SPLASH, at.x, at.y, at.z, speed.x, 0.1, speed.z);
     }
 
     /** Water splashes off the wall, and with it falls the paint it takes. */
@@ -62,7 +70,7 @@ final class Mist {
         Direction side = aim.side();
         Vec3 off = new Vec3(side.getStepX(), side.getStepY(), side.getStepZ());
         Vec3 before = at.add(off.scale(0.1));
-        level.addParticle(ParticleTypes.SPLASH, before.x, before.y, before.z, off.x * 0.1, 0.1, off.z * 0.1);
+        splash(level, before, off.scale(0.1));
         if (texel != Texel.BARE) {
             RandomSource random = level.getRandom();
             Vec3 speed = off.scale(0.04).add(random.nextGaussian() * 0.03, -FALLING, random.nextGaussian() * 0.03);

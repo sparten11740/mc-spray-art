@@ -60,6 +60,11 @@ Built:
 - A pressure washer for large pieces: a jet of water, wider than a can's spot and from 8 blocks away (guess), that thins
   paint until the wall is bare. Paint falls in drops where it is taken off. The jet is a stroke like the can's, with the
   same checks, undo and sync.
+- The jet stops at the first creature, dropped item, boat or minecart it hits and speeds it up to 0.7 blocks a tick,
+  0.3 at the end of its reach, and less with knockback resistance. It puts out fires, candles, campfires and burning
+  creatures, and hurts blazes and endermen as a splash of water does. All of that, but for putting out creatures, needs
+  the permission to use a tool there. Players are pushed only where PvP is on and their team allows it, and nothing is
+  that a player steers.
 - Undo (Z) takes back a player's last strokes, one at a time, up to 20 strokes and 128 canvases. Each texel has its
   strokes in a stack, and undo takes one out: it is as if that stroke had never been, whoever undoes first. A texel
   that someone else changed since keeps their paint. Paint that a stroke hid under water stays hidden while that water
@@ -68,11 +73,7 @@ Built:
 Planned, in this order:
 
 - The washer gets a tank, refilled at water or a water cauldron.
-- Then its jet pushes mobs, dropped items, boats and minecarts away, harder up close, and less with knockback
-  resistance. It does no damage of its own. Like a splash of water it puts out fires, campfires and burning mobs, and
-  hurts blazes and endermen. It stops at the first block or entity it hits. The server alone decides what it pushes, at
-  most once a tick for each washer. Players are pushed only where PvP is on, teams and claims allow it, and a server
-  setting can turn that off.
+- A server setting for whether the washer pushes players.
 - A wet sponge wipes one painted face instead of being placed.
 - Aiming at a face that can't be painted shows so. Sneaking sprays on a block that opens when used.
 - Survival needs a recipe, charges and refill, and an advancement. Stencils and drips come later.

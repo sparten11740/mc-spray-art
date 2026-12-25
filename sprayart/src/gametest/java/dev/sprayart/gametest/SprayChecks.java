@@ -31,6 +31,8 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -41,12 +43,14 @@ import net.minecraft.world.phys.Vec3;
 /** A player on a real server sprays a wall, takes it back, and paints nothing where they may not. */
 final class SprayChecks {
     private static final int MIDDLE = Canvas.SIZE / 2;
+    private final GameTestHelper helper;
     private final ServerLevel level;
     private final ServerPlayer player;
     /** The block to spray on, to the south of the player at the height of the eyes. */
     private final BlockPos wall;
 
     private SprayChecks(GameTestHelper helper) {
+        this.helper = helper;
         level = helper.getLevel();
         player = join(helper);
         BlockPos feet = helper.absolutePos(new BlockPos(1, 1, 0));
@@ -106,6 +110,7 @@ final class SprayChecks {
         }
         checkBlocks();
         checkCommands();
+        checkWater();
         player.setGameMode(GameType.ADVENTURE);
         spray();
         require(texel() == Texel.BARE, "one who may not build may not paint");
@@ -154,6 +159,30 @@ final class SprayChecks {
         spray();
         require(texel() != Texel.BARE, "one who is pardoned paints again");
         command("clean 4");
+    }
+
+    /** A washer's water pushes what is before the wall, puts it out, and gets no farther. Then it puts out a fire. */
+    private void checkWater() {
+        ItemStack can = player.getMainHandItem();
+        spray();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PaintItem.PRESSURE_WASHER.item()));
+        BlockPos before = wall.north();
+        Entity pig = helper.spawn(EntityType.PIG, BlockPos.ZERO);
+        pig.setPos(Vec3.atBottomCenterOf(before));
+        pig.setRemainingFireTicks(100);
+        spray();
+        double speed = pig.getDeltaMovement().z;
+        pig.discard();
+        require(speed > 0.2 && speed < 1, "water pushes a pig toward the wall, not at " + speed);
+        require(!pig.isOnFire(), "water puts out a pig");
+        require(texel() != Texel.BARE, "a pig keeps water off the wall");
+        level.setBlockAndUpdate(before.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(before, Blocks.FIRE.defaultBlockState());
+        require(level.getBlockState(before).is(Blocks.FIRE), "there is a fire");
+        spray();
+        require(level.getBlockState(before).isAir(), "water puts out a fire");
+        require(texel() == Texel.BARE, "water washes the wall behind the fire");
+        player.setItemInHand(InteractionHand.MAIN_HAND, can);
     }
 
     /** Runs a command of the mod as the server does, in the player's place. */
