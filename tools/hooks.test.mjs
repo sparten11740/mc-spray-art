@@ -16,8 +16,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CHECKED_IN = vcsVersion(readFileSync(join(ROOT, "settings.gradle.kts"), "utf8"));
 /** What the hooks need to run, from this repository. */
 const COPIED = [".githooks", "tools/lint.mjs", "tools/lint.test.mjs", "tools/commit-msg.mjs",
-  "tools/commit-msg.test.mjs", "tools/lint/fixtures", "settings.gradle.kts", "sprayart/stonecutter.gradle.kts",
-  `sprayart/versions/${CHECKED_IN}/gradle.properties`];
+  "tools/commit-msg.test.mjs", "tools/gate.mjs", "tools/lint/fixtures", "settings.gradle.kts",
+  "sprayart/stonecutter.gradle.kts", `sprayart/versions/${CHECKED_IN}/gradle.properties`];
 /**
  * The environment with none of the variables git sets for a hook, so a test run by one never reaches its index, nor
  * the one node's test runner sets for what it runs, which would have the hooks' own run of the tests report to it.
@@ -97,4 +97,14 @@ test("a message without its type is refused", () => {
   const commit = git("commit", "-m", "a light counts");
   assert.notEqual(commit.status, 0);
   assert.match(commit.output, /commit-msg: the subject is not/);
+});
+
+test("a push is refused at once until its commit has passed the gate", () => {
+  git("init", "--quiet", "--bare", "remote.git");
+  const refused = git("push", "remote.git", "HEAD:refs/heads/main");
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.output, /has not passed.*run node tools\/gate\.mjs/);
+  write(".git/sprayart-gate-passed", `${git("rev-parse", "HEAD").output}`);
+  const pushed = git("push", "remote.git", "HEAD:refs/heads/main");
+  assert.equal(pushed.status, 0, pushed.output);
 });

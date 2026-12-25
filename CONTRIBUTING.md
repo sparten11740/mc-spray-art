@@ -6,7 +6,8 @@ Use Node 24 and the Gradle wrapper, which needs a JDK to start. Stonecutter chec
 - `node tools/generate_resources.mjs` writes item models and definitions for the four data formats.
 - `node --test tools/*.test.mjs` checks the tooling. `node tools/audit.mjs` checks the jars and their metadata.
 - `node tools/boot.mjs` starts the packaged jars on all 21 dedicated server combinations. It downloads server files and writes `eula=true` to the isolated test servers. Run it only if you accept the Minecraft EULA.
-- Gradle activates the Git hooks. They lint staged code and commit messages and run `node tools/gate.mjs` on push.
+- Gradle activates the Git hooks. They lint staged code and commit messages. Run `node tools/gate.mjs` before a push,
+  which is refused without it.
 
 To check the mod in a muted dev client, run it once without Luminel and once with it.
 

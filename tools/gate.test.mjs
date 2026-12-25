@@ -9,12 +9,12 @@ const NONE = "0".repeat(40);
 const ONE = "1".repeat(40);
 const TWO = "2".repeat(40);
 
-test("a push's commits, each with what the remote had, a new ref's with nothing, a deletion's left out", () => {
+test("a push's commits, a deletion's left out", () => {
   const lines = `refs/heads/main ${ONE} refs/heads/main ${TWO}\nrefs/tags/v1 ${TWO} refs/tags/v1 ${NONE}\n`
     + `(delete) ${NONE} refs/heads/old ${ONE}\n`;
   assert.deepEqual(pushedCommits(lines), [
-    { ref: "refs/heads/main", local: ONE, remote: TWO },
-    { ref: "refs/tags/v1", local: TWO, remote: null },
+    { ref: "refs/heads/main", local: ONE },
+    { ref: "refs/tags/v1", local: TWO },
   ]);
 });
 
