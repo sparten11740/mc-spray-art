@@ -12,11 +12,34 @@ public final class WheelArt {
     /** The light rim that sets black paint off from a dark world. */
     private static final int RIM = 2;
     private static final int RIM_COLOR = 0xFFB9BCC4;
+    /** The radius of a blot with hardly any paint left, and of the ring of an empty one, as parts of a full one's. */
+    private static final double SMALLEST = 0.4;
+    private static final double RING = 0.7;
     /** A can's picture is this wide and stands in the middle too. */
     private static final int CAN = 32;
     private final int[] pixels = new int[SIDE * SIDE];
 
     private WheelArt() {
+    }
+
+    /**
+     * What is left of a paint: a blot that shrinks as it is used up, and a ring in the end.
+     *
+     * @param radius of a full one
+     * @param share from 0 to 1
+     */
+    public static int[] left(Paint paint, int radius, double share, long seed) {
+        if (share > 0) {
+            return blot(paint, (int) Math.round(radius * (SMALLEST + (1 - SMALLEST) * Math.sqrt(share))), seed);
+        }
+        WheelArt art = new WheelArt();
+        int argb = paint.color() == PaintColor.BLACK && paint.finish() != Finish.NEON ? RIM_COLOR
+            : OPAQUE | paint.rgb();
+        for (int at = 0; at < SIDE * SIDE; at++) {
+            double distance = Math.hypot(at % SIDE - MIDDLE, at / SIDE - MIDDLE);
+            art.pixels[at] = Math.abs(distance - radius * RING) < 0.6 ? argb : 0;
+        }
+        return art.pixels;
     }
 
     /** A blot of paint. Neon shines a little around it, and glitter sparkles. */

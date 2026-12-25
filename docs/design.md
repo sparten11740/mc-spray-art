@@ -63,6 +63,8 @@ Built:
   wheel of another kind, where the same direction is about the same color. Letting go without a flick takes the last
   color of that kind, which the can remembers. A tap on V goes back to the paint before. Scrolling sets one of five
   widths, as the jet shows. The wheel fits an interface 240 pixels high, the lowest there is.
+  In Survival the wheel shows what the can holds: a blot shrinks as its color is used up, and is a ring when it is
+  empty, with no jet.
 - Picking a painted block takes its paint, also one that is not on the wheels. Planned: a screen to put other colors
   on them.
 - Paint sits on full, sturdy faces of blocks that occlude. Glass comes later, as paint is drawn before it.

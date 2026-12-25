@@ -1,6 +1,7 @@
 package dev.sprayart.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.sprayart.mc.CanLoad;
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.ToolWidth;
@@ -75,6 +76,7 @@ final class ColorWheel extends Screen {
     private final Paint current;
     private final Paint before;
     private final List<Paint> last;
+    private final WheelTexture.Shown load;
     private final Consumer<Paint> takePaint;
     private final IntConsumer takeWidth;
     private Stick stick = new Stick(REACH);
@@ -99,11 +101,12 @@ final class ColorWheel extends Screen {
         boolean paints = SprayTool.isCan(tool);
         current = paints ? CanPaint.of(tool) : null;
         before = paints ? CanPaint.before(tool) : null;
+        load = new WheelTexture.Shown(CanLoad.of(tool), Minecraft.getInstance().player.getAbilities().instabuild);
         last = paints ? KINDS.stream().map(finish -> CanPaint.last(tool, finish)).toList() : List.of();
         if (paints) {
             kind = current.finish();
-            turn = (double) Math.max(0, Palette.of(kind).indexOf(current)) / Palette.SIZE;
-            WheelTexture.ready();
+            turn = (double) Math.max(0, paints().indexOf(current)) / Palette.SIZE;
+            WheelTexture.show(load);
         }
     }
 
@@ -132,7 +135,16 @@ final class ColorWheel extends Screen {
 
     /** What letting go takes. */
     private Paint shown() {
-        return stick.points() ? Palette.of(kind).get(stick.at(DIAL)) : last.get(kind.ordinal());
+        return stick.points() ? paints().get(stick.at(DIAL)) : last.get(kind.ordinal());
+    }
+
+    /** Those on the wheel. */
+    private List<Paint> paints() {
+        return load.load().paints(kind);
+    }
+
+    private boolean isEmpty(Paint paint) {
+        return !load.free() && load.load().left(paint) == 0;
     }
 
     private boolean scrolled(double notches) {
@@ -203,7 +215,7 @@ final class ColorWheel extends Screen {
             stick.move(mouseX - mouse[0], mouseY - mouse[1]);
         }
         mouse = new int[] {mouseX, mouseY};
-        List<Paint> paints = Palette.of(kind);
+        List<Paint> paints = paints();
         Paint shown = shown();
         int place = paints.indexOf(shown);
         for (int index = 0; index < paints.size(); index++) {
@@ -220,7 +232,8 @@ final class ColorWheel extends Screen {
                 lit ? 255 : 128);
             KeyCap.draw(graphics, index, canX(index), canY() + WheelTexture.CAN / 2 + 1, lit);
         }
-        graphics.drawCenteredString(font, PaintClient.name(shown), width / 2, middleY() + NAME_BELOW, WHITE);
+        graphics.drawCenteredString(font, PaintClient.name(shown, isEmpty(shown)), width / 2,
+            middleY() + NAME_BELOW, WHITE);
     }
 
     /** How far aside the wheel's can is, after another kind was chosen. */
@@ -230,7 +243,8 @@ final class ColorWheel extends Screen {
     }
 
     /**
-     * Droplets that fly toward the paint, as wide as the tool sprays. The jet turns the shorter way round.
+     * Droplets that fly toward the paint, as wide as the tool sprays, or none of an empty one. The jet turns the
+     * shorter way round.
      *
      * @param place of the paint on the wheel, or -1 for one that is not on it: the jet goes up then, and half as far
      */
@@ -243,7 +257,8 @@ final class ColorWheel extends Screen {
         double length = place < 0 ? JET / 2.0 : JET;
         double time = now / NANOS * FLIGHTS % 1;
         Random random = new Random(0);
-        for (int droplet = 0; droplet < ToolWidth.scale(DROPLETS, step); droplet++) {
+        int droplets = isEmpty(paint) ? 0 : ToolWidth.scale(DROPLETS, step);
+        for (int droplet = 0; droplet < droplets; droplet++) {
             double along = JET_START + length * ((random.nextDouble() + time) % 1);
             double spread = ToolWidth.scale(1000, step) / 1000.0 * SPREAD * along;
             double aside = spread * (random.nextDouble() + random.nextDouble() - 1);

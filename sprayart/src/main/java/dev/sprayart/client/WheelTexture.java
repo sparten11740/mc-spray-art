@@ -5,8 +5,8 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.sprayart.mc.PaintItem;
 import dev.sprayart.paint.Finish;
+import dev.sprayart.paint.Load;
 import dev.sprayart.paint.Paint;
-import dev.sprayart.paint.Palette;
 import dev.sprayart.paint.WheelArt;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -18,7 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * The blots and cans of the wheel. A blot has hundreds of pixels, and the game is slow to draw as many rectangles, so
- * each is one picture on a sheet made with the first wheel.
+ * each is one picture on a sheet, made when a wheel opens on a can that has changed.
  */
 final class WheelTexture {
     /** The radius of a blot, and of the one that is chosen. */
@@ -36,6 +36,8 @@ final class WheelTexture {
     private static final Picture CAN_PICTURE = can("");
     private static final Picture LABEL = can("_label");
     private static AtlasTexture sheet;
+    /** What the sheet shows, or null before the first. */
+    private static Shown shown;
 
     private WheelTexture() {
     }
@@ -64,12 +66,26 @@ final class WheelTexture {
             CAN);
     }
 
-    /** Has the sheet on the graphics card. */
-    static void ready() {
-        if (sheet != null) {
+    /**
+     * What a can holds.
+     *
+     * @param free whether its paint is never used up
+     */
+    record Shown(Load load, boolean free) {
+        private double share(Paint paint) {
+            return free ? 1 : (double) load.left(paint) / Load.MOST;
+        }
+    }
+
+    /** Has the sheet on the graphics card, with the paints of a can. */
+    static void show(Shown can) {
+        if (can.equals(shown)) {
             return;
         }
-        sheet = new AtlasTexture(ID, SHEET);
+        if (sheet == null) {
+            sheet = new AtlasTexture(ID, SHEET);
+        }
+        shown = can;
         try (NativeImage image = new NativeImage(SHEET, SHEET, true)) {
             for (Finish finish : Finish.values()) {
                 putBlots(image, finish);
@@ -81,10 +97,12 @@ final class WheelTexture {
     }
 
     private static void putBlots(NativeImage image, Finish finish) {
-        List<Paint> paints = Palette.of(finish);
+        List<Paint> paints = shown.load.paints(finish);
         for (int index = 0; index < paints.size(); index++) {
-            put(image, blot(finish, index, false), WheelArt.blot(paints.get(index), BLOT, index));
-            put(image, blot(finish, index, true), WheelArt.blot(paints.get(index), CHOSEN, index));
+            Paint paint = paints.get(index);
+            double share = shown.share(paint);
+            put(image, blot(finish, index, false), WheelArt.left(paint, BLOT, share, index));
+            put(image, blot(finish, index, true), WheelArt.left(paint, CHOSEN, share, index));
         }
     }
 

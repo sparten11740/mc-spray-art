@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** The pictures of the wheel show their paint, and end before their edge. */
@@ -22,6 +23,24 @@ final class WheelArtTest {
         }
         int[] glitter = WheelArt.blot(Palette.of(Finish.GLITTER).get(3), 14, 1);
         assertTrue(Arrays.stream(glitter).filter(argb -> argb >>> 24 == 255).distinct().count() > 3, "it sparkles");
+    }
+
+    @Test
+    void blotsShrinkToARingAsPaintIsUsedUp() {
+        for (Paint paint : List.of(Palette.of(Finish.MATTE).get(3), new Paint(Finish.MATTE, PaintColor.BLACK))) {
+            long full = painted(WheelArt.left(paint, 14, 1, 1));
+            long low = painted(WheelArt.left(paint, 14, 1.0 / Load.MOST, 1));
+            assertEquals(full, painted(WheelArt.blot(paint, 14, 1)));
+            assertTrue(0 < low && low < full / 3, low + " of " + full + " pixels");
+            int[] empty = WheelArt.left(paint, 14, 0, 1);
+            assertEquals(0, empty[MIDDLE]);
+            assertTrue(painted(empty) > 0);
+            assertClearEdge(empty);
+        }
+    }
+
+    private static long painted(int[] pixels) {
+        return Arrays.stream(pixels).filter(argb -> argb != 0).count();
     }
 
     @Test

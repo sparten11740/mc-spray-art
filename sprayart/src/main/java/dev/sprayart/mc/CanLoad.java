@@ -27,7 +27,11 @@ public final class CanLoad {
 
     /** Whether a player's can sprays the paint it is set to. */
     public static boolean hasPaint(Player player, ItemStack can) {
-        return player.getAbilities().instabuild || of(can).left(CanPaint.of(can)) > 0;
+        return hasPaint(player, can, CanPaint.of(can));
+    }
+
+    public static boolean hasPaint(Player player, ItemStack can, Paint paint) {
+        return player.getAbilities().instabuild || of(can).left(paint) > 0;
     }
 
     /** Uses up a puff of the paint a player's can is set to. Whether there was one. */

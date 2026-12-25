@@ -19,6 +19,8 @@
   "key.sprayart.undo": "Letzten Strich zurücknehmen",
   "message.sprayart.banned": "Du darfst hier nicht sprühen",
   "message.sprayart.empty": "Diese Farbe ist leer. Fülle die Dose in einem Crafting-Feld mit Farbstoff auf",
+  "message.sprayart.none": "In der Dose ist kein %s",
+  "paint.sprayart.empty": "%s (leer)",
   "paint.sprayart.glitter": "%s mit Glitzer",
   "paint.sprayart.neon.black": "Neon-Schwarzlicht",
   "paint.sprayart.neon.blue": "Neon-Argonblau",

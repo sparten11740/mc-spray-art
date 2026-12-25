@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.sprayart.SprayArt;
 import dev.sprayart.mc.Aim;
+import dev.sprayart.mc.CanLoad;
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.ClientLink;
 import dev.sprayart.mc.Overlay;
@@ -123,7 +124,12 @@ public final class PaintClient {
         // The key can't tell of a click without taking it from the game, and a quick one is up again by now.
         byte texel = Aim.of(player, PICK_REACH).map(paint::texel).orElse(Texel.BARE);
         if (texel != Texel.BARE && game.options.keyPickItem.consumeClick()) {
-            pick(player, can, Paint.of(Texel.paint(texel)));
+            Paint paint = Paint.of(Texel.paint(texel));
+            if (CanLoad.hasPaint(player, can, paint)) {
+                pick(player, can, paint);
+            } else {
+                Overlay.show(player, Component.translatable("message.sprayart.none", name(paint)));
+            }
         }
     }
 
@@ -154,7 +160,13 @@ public final class PaintClient {
     private void pick(LocalPlayer player, ItemStack can, Paint chosen) {
         CanPaint.set(can, chosen);
         toServer.accept(new ToolMessage(ToolMessage.Kind.PAINT, chosen.index()).encode());
-        Overlay.show(player, name(chosen).withStyle(style -> style.withColor(chosen.rgb())));
+        MutableComponent name = name(chosen, !CanLoad.hasPaint(player, can, chosen));
+        Overlay.show(player, name.withStyle(style -> style.withColor(chosen.rgb())));
+    }
+
+    /** What a paint is called, and whether it is used up. */
+    static MutableComponent name(Paint paint, boolean empty) {
+        return empty ? Component.translatable("paint.sprayart.empty", name(paint)) : name(paint);
     }
 
     /** What a paint is called. Neon has names of its own, as it has colors. */

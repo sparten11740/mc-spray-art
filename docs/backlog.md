@@ -4,8 +4,6 @@ What is agreed and not built yet. [The design](design.md) says how the mod works
 
 ## Survival
 
-- The wheel shows what is loaded, up to eight colors for each kind. A blot shrinks as its color runs low, and is an
-  outline when it is empty.
 - The pressure washer runs on water, refilled at water or a cauldron. A wet sponge wipes one block face.
 - In Creative everything is free, and a small screen chooses the eight colors of each kind.
 
