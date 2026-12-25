@@ -1,0 +1,22 @@
+package dev.sprayart.platform.neoforge;
+
+import dev.sprayart.SprayArt;
+import dev.sprayart.compat.Compat;
+import dev.sprayart.platform.forgelike.ForgeRegistration;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
+
+/** NeoForge supplies the mod bus and distribution to the constructor. */
+@Mod(SprayArt.MOD_ID)
+public final class NeoForgeEntrypoint {
+    public NeoForgeEntrypoint(IEventBus modBus, Dist dist) {
+        ForgeRegistration.init("NeoForge", modBus);
+        if (dist.isClient()) {
+            ForgeRegistration.list(modBus);
+            Compat.initClient(id -> ModList.get().getModContainerById(id)
+                .map(mod -> mod.getModInfo().getVersion().toString()));
+        }
+    }
+}
