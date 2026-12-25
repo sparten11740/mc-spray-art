@@ -4,7 +4,9 @@ package dev.sprayart.gametest;
 /*import com.mojang.authlib.GameProfile;*/
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.sprayart.mc.CanLoad;
 import dev.sprayart.mc.CanPaint;
+import dev.sprayart.mc.LoadCanRecipe;
 import dev.sprayart.mc.PaintStorage;
 import dev.sprayart.mc.PaintItem;
 import dev.sprayart.mc.ToolWidth;
@@ -12,6 +14,7 @@ import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.Finish;
+import dev.sprayart.paint.Load;
 import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.PaintColor;
 import dev.sprayart.paint.Texel;
@@ -19,6 +22,7 @@ import dev.sprayart.server.Graffiti;
 import dev.sprayart.server.PaintCommands;
 //? if <1.21
 /*import io.netty.channel.embedded.EmbeddedChannel;*/
+import java.util.List;
 import java.util.Map;
 //? if <1.21
 /*import java.util.UUID;*/
@@ -30,12 +34,19 @@ import net.minecraft.gametest.framework.GameTestHelper;
 /*import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 *///?}
+//? if >=1.21.4 {
+/*import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+*///?}
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -92,6 +103,7 @@ final class SprayChecks {
         ItemStack can = new ItemStack(PaintItem.SPRAY_CAN.item());
         player.setItemInHand(InteractionHand.MAIN_HAND, can);
         player.setGameMode(GameType.SURVIVAL);
+        can = checkSurvival(can);
         checkPaints(can);
         spray();
         require(Texel.paint(texel()) == LIME.index(), "the wall has the can's paint where they look");
@@ -122,9 +134,53 @@ final class SprayChecks {
         require(texel() == Texel.BARE, "glass takes no paint");
     }
 
+    /** A can is empty when new, and a dye lasts for 30 seconds. Gives back one with plenty of the tests' paint. */
+    private ItemStack checkSurvival(ItemStack empty) {
+        for (String recipe : List.of("spray_can", LoadCanRecipe.PATH)) {
+            require(hasRecipe(PaintItem.id(recipe)), "there is a recipe " + recipe);
+        }
+        empty.use(level, player, InteractionHand.MAIN_HAND);
+        require(!player.isUsingItem(), "an empty can sprays nothing");
+        ItemStack lime = dye(DyeColor.LIME);
+        ItemStack ink = new ItemStack(Items.GLOW_INK_SAC);
+        require(LoadCanRecipe.loaded(List.of(empty, ink)).isEmpty(), "neon needs a dye");
+        require(LoadCanRecipe.loaded(List.of(empty, ink, dye(DyeColor.GRAY))).isEmpty(), "no neon is gray");
+        require(LoadCanRecipe.loaded(List.of(empty, lime, new ItemStack(Items.DIRT))).isEmpty(), "dirt is no paint");
+        ItemStack can = LoadCanRecipe.loaded(List.of(ItemStack.EMPTY, lime, empty, ink));
+        require(CanPaint.of(can).equals(LIME), "an empty can is set to the first paint it gets");
+        player.setItemInHand(InteractionHand.MAIN_HAND, can);
+        can.use(level, player, InteractionHand.MAIN_HAND);
+        int ticks = 0;
+        int left = player.getUseItemRemainingTicks();
+        while (player.isUsingItem() && ticks <= 600) {
+            can.onUseTick(level, player, left - ticks++);
+        }
+        require(ticks == 601, "a dye lasts for 600 ticks, not " + (ticks - 1));
+        require(texel() != Texel.BARE, "a loaded can paints");
+        heard(ToolMessage.Kind.UNDO, 0);
+        ItemStack full = LoadCanRecipe.loaded(List.of(can, ink, lime, lime, lime, lime, lime, lime, lime));
+        require(CanLoad.of(full).left(LIME) == 7 * Load.DYE, "a can takes many dyes at once");
+        player.setItemInHand(InteractionHand.MAIN_HAND, full);
+        return full;
+    }
+
+    private static ItemStack dye(DyeColor color) {
+        //? if >=26.2 {
+        /*return new ItemStack(Items.DYE.pick(color));
+        *///?} else
+        return new ItemStack(color == DyeColor.LIME ? Items.LIME_DYE : Items.GRAY_DYE);
+    }
+
+    private boolean hasRecipe(ResourceLocation id) {
+        //? if >=1.21.4 {
+        /*return level.recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, id)).isPresent();
+        *///?} else
+        return level.getRecipeManager().byKey(id).isPresent();
+    }
+
     /** The can takes the paint its player picks, keeps those it had, and refuses what is none. */
     private void checkPaints(ItemStack can) {
-        Paint red = CanPaint.of(can);
+        Paint red = CanPaint.last(can, Finish.MATTE);
         Paint glitter = new Paint(Finish.GLITTER, PaintColor.PINK);
         heard(ToolMessage.Kind.PAINT, glitter.index());
         heard(ToolMessage.Kind.PAINT, LIME.index());

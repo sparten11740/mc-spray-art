@@ -18,6 +18,7 @@
   "key.sprayart.color": "Previous Paint, or Hold for Paint and Width",
   "key.sprayart.undo": "Undo Last Stroke",
   "message.sprayart.banned": "You are banned from painting here",
+  "message.sprayart.empty": "This paint is used up. Refill the can with dye in a crafting grid",
   "paint.sprayart.glitter": "%s Glitter",
   "paint.sprayart.neon.black": "Neon Blacklight",
   "paint.sprayart.neon.blue": "Neon Argon Blue",

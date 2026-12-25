@@ -89,8 +89,12 @@ public final class Graffiti {
         }
         switch (message.kind()) {
             case UNDO -> sprayer(player).undo(player);
-            case PAINT -> SprayTool.held(player).filter(SprayTool::isCan)
-                .ifPresent(can -> CanPaint.set(can, Paint.of(message.value())));
+            case PAINT -> {
+                // A stroke has one paint, of which the can has some as it starts.
+                player.stopUsingItem();
+                SprayTool.held(player).filter(SprayTool::isCan)
+                    .ifPresent(can -> CanPaint.set(can, Paint.of(message.value())));
+            }
             case WIDTH -> SprayTool.held(player).ifPresent(tool -> ToolWidth.set(tool, message.value()));
         }
     }

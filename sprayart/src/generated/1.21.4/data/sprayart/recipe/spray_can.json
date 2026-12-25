@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " B ",
+    "IGI",
+    " I "
+  ],
+  "key": {
+    "B": "#minecraft:buttons",
+    "G": "minecraft:gunpowder",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "sprayart:spray_can"
+  }
+}

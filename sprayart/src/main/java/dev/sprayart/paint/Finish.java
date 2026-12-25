@@ -9,7 +9,7 @@ public enum Finish {
     /** Bright colors of its own, one for each dye that has any. */
     NEON;
 
-    boolean has(PaintColor color) {
+    public boolean has(PaintColor color) {
         return this != NEON || color.neon() != PaintColor.NO_NEON;
     }
 

@@ -6,6 +6,8 @@
 - Plain paint, glitter and neon, with eight colors of each on a wheel to choose from with a flick of the mouse.
 - Glitter sparkles as you walk past it.
 - Neon glows in the dark. With Luminel, it also lights up its surroundings.
+- In Survival, a can runs on dyes, loaded in a crafting grid. An amethyst shard makes glitter of them, and a glow ink
+  sac neon.
 - Five widths, going back to the paint before with a tap, and picking paint off a wall.
 - A pressure washer and an eraser to take paint off. The washer also pushes things away and puts out fires.
 - Undo for your last strokes.

@@ -1,10 +1,12 @@
 package dev.sprayart.platform.forgelike;
 
 import dev.sprayart.SprayArt;
+import dev.sprayart.mc.LoadCanRecipe;
 import dev.sprayart.mc.PaintItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.crafting.RecipeSerializer;
 //? if neoforge {
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -25,6 +27,10 @@ public final class ForgeRegistration {
         DeferredRegister<Item> items = DeferredRegister.create(Registries.ITEM, SprayArt.MOD_ID);
         PaintItem.ALL.forEach(item -> items.register(item.path(), item::create));
         items.register(bus);
+        DeferredRegister<RecipeSerializer<?>> recipes =
+            DeferredRegister.create(Registries.RECIPE_SERIALIZER, SprayArt.MOD_ID);
+        recipes.register(LoadCanRecipe.PATH, () -> LoadCanRecipe.SERIALIZER);
+        recipes.register(bus);
     }
 
     /** Lists the items in the creative inventory. Called on a client only. */

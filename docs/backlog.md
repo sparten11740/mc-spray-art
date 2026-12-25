@@ -4,10 +4,6 @@ What is agreed and not built yet. [The design](design.md) says how the mod works
 
 ## Survival
 
-- An empty can is crafted from iron, gunpowder and a button. One can holds paint, glitter and neon.
-- Colors are loaded in the crafting grid: the can and a dye for paint, an amethyst shard with it for glitter, a glow ink
-  sac with it for neon.
-- A dye lasts for about 30 seconds of spraying, and a color holds up to 8 dyes (guesses, to be played with).
 - The wheel shows what is loaded, up to eight colors for each kind. A blot shrinks as its color runs low, and is an
   outline when it is empty.
 - The pressure washer runs on water, refilled at water or a cauldron. A wet sponge wipes one block face.

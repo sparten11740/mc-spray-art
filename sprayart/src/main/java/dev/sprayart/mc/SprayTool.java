@@ -1,10 +1,12 @@
 package dev.sprayart.mc;
 
 import dev.sprayart.paint.Brush;
+import dev.sprayart.paint.Load;
 import dev.sprayart.paint.Spot;
 import dev.sprayart.server.Graffiti;
 import java.util.Optional;
 import java.util.stream.Stream;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 //? if <1.21.4
@@ -23,6 +25,8 @@ import net.minecraft.world.level.Level;
  */
 public final class SprayTool extends Item {
     private static final int AS_LONG_AS_HELD = 72_000;
+    /** In ticks. */
+    private static final int PUFF = 5;
     private final Nozzle nozzle;
 
     /**
@@ -76,29 +80,85 @@ public final class SprayTool extends Item {
     //? if >=1.21.4 {
     /*@Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        start(level, player, hand);
-        return InteractionResult.CONSUME;
+        return start(level, player, hand) ? InteractionResult.CONSUME : InteractionResult.FAIL;
     }
     *///?} else {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        start(level, player, hand);
-        return InteractionResultHolder.consume(player.getItemInHand(hand));
+        ItemStack tool = player.getItemInHand(hand);
+        return start(level, player, hand) ? InteractionResultHolder.consume(tool) : InteractionResultHolder.fail(tool);
     }
     //?}
 
-    private static void start(Level level, Player player, InteractionHand hand) {
+    /** Whether anything comes out. */
+    private static boolean start(Level level, Player player, InteractionHand hand) {
+        ItemStack tool = player.getItemInHand(hand);
+        if (isCan(tool) && !CanLoad.hasPaint(player, tool)) {
+            if (level.isClientSide()) {
+                Overlay.show(player, Component.translatable("message.sprayart.empty"));
+            }
+            return false;
+        }
         player.startUsingItem(hand);
         if (player instanceof ServerPlayer sprayer) {
             Graffiti.of(level.getServer()).begin(sprayer);
         }
+        return true;
     }
 
     @Override
     public void onUseTick(Level level, LivingEntity user, ItemStack stack, int left) {
-        if (user instanceof ServerPlayer sprayer) {
-            Graffiti.of(level.getServer()).spray(sprayer, this);
+        if (!(user instanceof ServerPlayer sprayer)) {
+            return;
         }
+        // The first tick of a puff pays for all of it, so the item changes, and is sent, only so often.
+        if (isCan(stack) && left % PUFF == 0 && !CanLoad.use(sprayer, stack)) {
+            sprayer.stopUsingItem();
+            return;
+        }
+        Graffiti.of(level.getServer()).spray(sprayer, this);
+    }
+
+    /** Whether the hand goes down and up again for what changed on a tool: not for paint that was used up. */
+    private static boolean isAnother(ItemStack old, ItemStack now) {
+        return !ItemStack.isSameItem(old, now) || isCan(now) && !CanPaint.of(old).equals(CanPaint.of(now));
+    }
+
+    //? if fabric && >=1.21 {
+    /*@Override
+    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack old, ItemStack now) {
+        return isAnother(old, now);
+    }
+    *///?} else if fabric {
+    /*@Override
+    public boolean allowNbtUpdateAnimation(Player player, InteractionHand hand, ItemStack old, ItemStack now) {
+        return isAnother(old, now);
+    }
+    *///?} else {
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack old, ItemStack now, boolean slotChanged) {
+        return slotChanged || isAnother(old, now);
+    }
+    //?}
+
+    /** Below the item's picture, how much is left of the paint a can is set to. */
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return isCan(stack) && left(stack) > 0;
+    }
+
+    @Override
+    public int getBarWidth(ItemStack stack) {
+        return Math.max(1, Math.round((float) MAX_BAR_WIDTH * left(stack) / Load.MOST));
+    }
+
+    @Override
+    public int getBarColor(ItemStack stack) {
+        return CanPaint.of(stack).rgb();
+    }
+
+    private static int left(ItemStack can) {
+        return CanLoad.of(can).left(CanPaint.of(can));
     }
 
     //? if >=1.21 {

@@ -69,6 +69,13 @@ Built:
 - More of the same paint builds up. Other paint takes a texel over by chance, the likelier the thicker it lands, and
   never makes it thinner. Edges are speckled and thin paint covers in the end. Nothing blends, as a byte can't hold two
   colors.
+- In Survival a can is made of iron, gunpowder and a button, and is empty. Dyes beside it in a crafting grid load it, as
+  many at once as fit there: one amethyst shard makes glitter of them all, and one glow ink sac neon. A dye lasts for 30
+  seconds of spraying, and a color holds 8 (guesses). A can has eight places for each kind of paint. A color that runs
+  out keeps its place until another needs it, which then takes the empty place whose color is most like its own.
+- Paint is used up by the quarter of a second, and paid for as it begins. So the item changes, and is sent, 4 times a
+  second and not 20. The bar below its picture shows how much is left of the color it is set to.
+- In Creative a can needs no paint and uses none up.
 - An eraser with a sharp edge, for fine corrections.
 - A pressure washer for large pieces: a jet of water, wider than a can's spot and from 8 blocks away (guess), that thins
   paint until the wall is bare. Paint falls in drops where it is taken off. The jet is a stroke like the can's, with the
@@ -89,7 +96,7 @@ Planned, in this order:
 - A server setting for whether the washer pushes players.
 - A wet sponge wipes one painted face instead of being placed.
 - Aiming at a face that can't be painted shows so. Sneaking sprays on a block that opens when used.
-- Survival needs a recipe, charges and refill, and an advancement. Stencils and drips come later.
+- Recipes for the washer and the eraser, and an advancement. Stencils and drips come later.
 
 ### When a block changes
 

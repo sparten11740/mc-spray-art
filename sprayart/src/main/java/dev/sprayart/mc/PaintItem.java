@@ -32,10 +32,15 @@ public enum PaintItem {
     }
 
     public ResourceLocation id() {
+        return id(path());
+    }
+
+    /** What a name within the mod is outside of it. */
+    public static ResourceLocation id(String path) {
         //? if <1.21 {
-        /*return new ResourceLocation(SprayArt.MOD_ID, path());
+        /*return new ResourceLocation(SprayArt.MOD_ID, path);
         *///?} else
-        return ResourceLocation.fromNamespaceAndPath(SprayArt.MOD_ID, path());
+        return ResourceLocation.fromNamespaceAndPath(SprayArt.MOD_ID, path);
     }
 
     /** Creates the item, once, when the loader registers it. */
