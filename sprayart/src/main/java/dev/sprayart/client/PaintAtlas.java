@@ -4,13 +4,17 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.sprayart.SprayArt;
 import dev.sprayart.client.ClientPaint.ClientCanvas;
 import dev.sprayart.paint.Canvas;
+import dev.sprayart.paint.Finish;
 import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Texel;
 import java.util.BitSet;
 import java.util.SplittableRandom;
 import net.minecraft.resources.ResourceLocation;
 
-/** One texture with a tile for each canvas that is drawn, so that all of them are drawn at once. */
+/**
+ * One texture with a tile for each canvas that is drawn, so that all of them are drawn at once. Neon has a tile apart,
+ * as it is drawn brighter than the other paint on its canvas.
+ */
 final class PaintAtlas {
     /** The tiles across. */
     static final int ACROSS = 64;
@@ -21,6 +25,7 @@ final class PaintAtlas {
     /** Made with the first paint, as many worlds have none. */
     private AtlasTexture texture;
     private NativeImage tile;
+    private NativeImage neonTile;
 
     /** A name within the mod. */
     static ResourceLocation id(String path) {
@@ -30,29 +35,29 @@ final class PaintAtlas {
         return ResourceLocation.fromNamespaceAndPath(SprayArt.MOD_ID, path);
     }
 
-    /** Has the canvas on its tile as it looks now. Whether it has one, as the atlas may be full. */
+    /** Has the canvas on its tiles as it looks now. Whether it has any, as the atlas may be full. */
     boolean show(ClientCanvas canvas) {
-        if (canvas.tile < 0) {
-            int free = used.nextClearBit(0);
-            if (free >= TILES) {
-                return false;
-            }
-            used.set(free);
-            canvas.tile = free;
-        }
-        if (canvas.stale) {
-            canvas.stale = false;
+        if (canvas.stale && (hasTile(canvas) || used.nextClearBit(0) < TILES)) {
             write(canvas);
         }
-        return true;
+        return hasTile(canvas);
+    }
+
+    private static boolean hasTile(ClientCanvas canvas) {
+        return canvas.tile >= 0 || canvas.neonTile >= 0;
     }
 
     void free(ClientCanvas canvas) {
-        if (canvas.tile >= 0) {
-            used.clear(canvas.tile);
-            canvas.tile = -1;
-            canvas.stale = true;
+        canvas.tile = free(canvas.tile);
+        canvas.neonTile = free(canvas.neonTile);
+        canvas.stale = true;
+    }
+
+    private int free(int old) {
+        if (old >= 0) {
+            used.clear(old);
         }
+        return -1;
     }
 
     /** Forgets every tile. */
@@ -64,23 +69,53 @@ final class PaintAtlas {
         if (texture == null) {
             texture = new AtlasTexture(ID, TILE * ACROSS);
             tile = new NativeImage(TILE, TILE, true);
+            neonTile = new NativeImage(TILE, TILE, true);
         }
+        canvas.stale = false;
         Canvas paint = Canvas.unpack(canvas.look);
         // Each canvas has specks of glitter in other places, and in the same ones each time it is written.
         SplittableRandom random = new SplittableRandom(31 * canvas.pos.asLong() + canvas.face.ordinal());
+        boolean lit = false;
+        boolean neon = false;
         for (int at = 0; at < TILE * TILE; at++) {
             int x = at % TILE;
             int y = at / TILE;
             int dice = random.nextInt(Paint.DICE);
-            AtlasTexture.set(tile, x, y, paint == null ? 0 : argb(paint.get(x, y), dice));
+            byte texel = paint == null ? Texel.BARE : paint.get(x, y);
+            boolean painted = texel != Texel.BARE;
+            boolean glows = painted && Paint.of(Texel.paint(texel)).finish() == Finish.NEON;
+            AtlasTexture.set(tile, x, y, painted && !glows ? argb(texel, dice) : 0);
+            AtlasTexture.set(neonTile, x, y, glows ? argb(texel, dice) : 0);
+            lit |= painted && !glows;
+            neon |= glows;
         }
-        texture.write(tile, canvas.tile % ACROSS * TILE, canvas.tile / ACROSS * TILE);
+        canvas.tile = write(canvas, tile, lit, canvas.tile);
+        canvas.neonTile = write(canvas, neonTile, neon, canvas.neonTile);
     }
 
-    private static int argb(byte texel, int dice) {
-        if (texel == Texel.BARE) {
-            return 0;
+    /**
+     * Has an image on a tile of the atlas where anything is on it.
+     *
+     * @param old the tile it was on, or -1
+     * @return the tile it is on now, or -1
+     */
+    private int write(ClientCanvas canvas, NativeImage image, boolean painted, int old) {
+        if (!painted) {
+            return free(old);
         }
+        int at = old < 0 ? used.nextClearBit(0) : old;
+        if (at >= TILES) {
+            // It is tried again, as another canvas may go.
+            canvas.stale = true;
+            return -1;
+        }
+        used.set(at);
+        texture.write(image, at % ACROSS * TILE, at / ACROSS * TILE);
+        return at;
+    }
+
+    /** @param texel that is painted */
+    private static int argb(byte texel, int dice) {
         return 255 * Texel.coverage(texel) / Texel.FULL << 24 | Paint.of(Texel.paint(texel)).rgb(dice);
     }
 }

@@ -21,12 +21,18 @@ import net.minecraft.client.renderer.RenderType;
 *///?} else
 import net.minecraft.client.renderer.LevelRenderer;
 
-/** Draws the canvases near the camera, each a square just before its block's face, all in one go. */
+/**
+ * Draws the canvases near the camera, each a square just before its block's face, all in one go. Neon is on a square of
+ * its own there, as bright in the dark as by day.
+ */
 final class PaintRenderer {
     /** Farther than this, in blocks, a texel is less than a pixel. */
     private static final double FAR = 128;
     /** A chunk's canvases are looked at again once in so many ticks. */
     private static final int LOOK_EVERY = 5;
+    /** The most light there is, both from blocks and from the sky, and no shade. */
+    private static final int BRIGHT = 0xF000F0;
+    private static final int UNSHADED = 255;
     private final ClientPaint paint;
     private final PaintAtlas atlas;
     /** What is drawn this frame. */
@@ -99,12 +105,25 @@ final class PaintRenderer {
 
     void draw(ClientLevel level, Vec3 camera, PoseStack.Pose pose, VertexConsumer out) {
         for (ClientCanvas canvas : seen) {
-            int shade = (int) (255 * shade(level, canvas.side));
-            corner(canvas, false, false, shade, camera, pose, out);
-            corner(canvas, false, true, shade, camera, pose, out);
-            corner(canvas, true, true, shade, camera, pose, out);
-            corner(canvas, true, false, shade, camera, pose, out);
+            if (canvas.tile >= 0) {
+                int shade = (int) (UNSHADED * shade(level, canvas.side));
+                square(new Square(canvas, canvas.tile, shade, canvas.light), camera, pose, out);
+            }
+            if (canvas.neonTile >= 0) {
+                square(new Square(canvas, canvas.neonTile, UNSHADED, BRIGHT), camera, pose, out);
+            }
         }
+    }
+
+    /** One tile on its canvas, and how bright it is there. */
+    private record Square(ClientCanvas canvas, int tile, int shade, int light) {
+    }
+
+    private static void square(Square square, Vec3 camera, PoseStack.Pose pose, VertexConsumer out) {
+        corner(square, false, false, camera, pose, out);
+        corner(square, false, true, camera, pose, out);
+        corner(square, true, true, camera, pose, out);
+        corner(square, true, false, camera, pose, out);
     }
 
     private static float shade(ClientLevel level, Direction side) {
@@ -114,16 +133,18 @@ final class PaintRenderer {
         return level.getShade(side, true);
     }
 
-    private static void corner(ClientCanvas canvas, boolean right, boolean bottom, int shade, Vec3 camera,
-        PoseStack.Pose pose, VertexConsumer out) {
+    private static void corner(Square square, boolean right, boolean bottom, Vec3 camera, PoseStack.Pose pose,
+        VertexConsumer out) {
+        ClientCanvas canvas = square.canvas;
+        int shade = square.shade;
         float x = (float) (canvas.pos.getX() + canvas.face.corner(0, right, bottom) - camera.x);
         float y = (float) (canvas.pos.getY() + canvas.face.corner(1, right, bottom) - camera.y);
         float z = (float) (canvas.pos.getZ() + canvas.face.corner(2, right, bottom) - camera.z);
-        float u = (float) (canvas.tile % PaintAtlas.ACROSS + (right ? 1 : 0)) / PaintAtlas.ACROSS;
-        float v = (float) (canvas.tile / PaintAtlas.ACROSS + (bottom ? 1 : 0)) / PaintAtlas.ACROSS;
+        float u = (float) (square.tile % PaintAtlas.ACROSS + (right ? 1 : 0)) / PaintAtlas.ACROSS;
+        float v = (float) (square.tile / PaintAtlas.ACROSS + (bottom ? 1 : 0)) / PaintAtlas.ACROSS;
         //? if >=1.21 {
-        out.addVertex(pose, x, y, z).setColor(shade, shade, shade, 255).setUv(u, v).setLight(canvas.light);
+        out.addVertex(pose, x, y, z).setColor(shade, shade, shade, 255).setUv(u, v).setLight(square.light);
         //?} else
-        /*out.vertex(pose.pose(), x, y, z).color(shade, shade, shade, 255).uv(u, v).uv2(canvas.light).endVertex();*/
+        /*out.vertex(pose.pose(), x, y, z).color(shade, shade, shade, 255).uv(u, v).uv2(square.light).endVertex();*/
     }
 }

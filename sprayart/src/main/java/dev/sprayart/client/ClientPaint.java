@@ -35,9 +35,10 @@ final class ClientPaint {
         final Face face;
         final Direction side;
         byte[] look;
-        /** Its tile of the atlas, or -1. */
+        /** Its tiles of the atlas, or -1: for the paint in the light of its place, and for neon, which has its own. */
         int tile = -1;
-        /** Whether the tile shows an older look. */
+        int neonTile = -1;
+        /** Whether the tiles show an older look. */
         boolean stale = true;
         /** The block it was last seen on. */
         BlockState state;
