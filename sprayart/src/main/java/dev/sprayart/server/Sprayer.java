@@ -2,6 +2,7 @@ package dev.sprayart.server;
 
 import dev.sprayart.mc.Aim;
 import dev.sprayart.mc.Jet;
+import dev.sprayart.mc.Overlay;
 import dev.sprayart.mc.Platform;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.paint.Brush;
@@ -101,11 +102,7 @@ public final class Sprayer {
     private boolean isBanned(ServerPlayer player) {
         boolean banned = graffiti.bans().contains(player.getUUID());
         if (banned) {
-            Component why = Component.translatable("message.sprayart.banned");
-            //? if >=26.1 {
-            /*player.sendOverlayMessage(why);
-            *///?} else
-            player.displayClientMessage(why, true);
+            Overlay.show(player, Component.translatable("message.sprayart.banned"));
         }
         return banned;
     }

@@ -7,6 +7,7 @@ import dev.sprayart.SprayArt;
 import dev.sprayart.mc.Aim;
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.ClientLink;
+import dev.sprayart.mc.Overlay;
 //? if >=1.21.9
 /*import dev.sprayart.mc.PaintItem;*/
 import dev.sprayart.mc.SprayTool;
@@ -130,7 +131,7 @@ public final class PaintClient {
     private void choose(LocalPlayer player, ItemStack tool) {
         if (color.isDown()) {
             // The name of the paint chosen last would show behind the wheel.
-            tell(player, Component.empty());
+            Overlay.show(player, Component.empty());
             open(new ColorWheel(color, tool, chosen -> pick(player, tool, chosen), step -> widen(tool, step)));
         } else if (SprayTool.isCan(tool)) {
             pick(player, tool, CanPaint.before(tool));
@@ -153,15 +154,7 @@ public final class PaintClient {
     private void pick(LocalPlayer player, ItemStack can, Paint chosen) {
         CanPaint.set(can, chosen);
         toServer.accept(new ToolMessage(ToolMessage.Kind.PAINT, chosen.index()).encode());
-        tell(player, name(chosen).withStyle(style -> style.withColor(chosen.rgb())));
-    }
-
-    /** Shows it above the hotbar, in place of what is there. */
-    private static void tell(LocalPlayer player, Component message) {
-        //? if >=26.1 {
-        /*player.sendOverlayMessage(message);
-        *///?} else
-        player.displayClientMessage(message, true);
+        Overlay.show(player, name(chosen).withStyle(style -> style.withColor(chosen.rgb())));
     }
 
     /** What a paint is called. Neon has names of its own, as it has colors. */
