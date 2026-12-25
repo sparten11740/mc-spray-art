@@ -6,6 +6,7 @@ import dev.sprayart.paint.Histories;
 import dev.sprayart.paint.Spot;
 import dev.sprayart.paint.Texel;
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -35,9 +36,8 @@ final class StorageChecks {
         BlockPos at = helper.absolutePos(BlockPos.ZERO);
         LevelChunk chunk = level.getChunkAt(at);
         PaintStorage storage = PaintStorage.get();
-        // A world kept from the last run may still have the empty record it left.
-        ChunkPaint before = storage.existing(chunk);
-        require(before == null || before.isEmpty(), "a chunk starts without paint");
+        wipe(storage, chunk);
+        require(storage.existing(chunk) == null, "a chunk without paint has no record");
         int key = ChunkPaint.key(at.getX() & 15, at.getY(), at.getZ() & 15, 1);
         for (int color : new int[] {RED, BLUE}) {
             save(level, chunk);
@@ -58,6 +58,13 @@ final class StorageChecks {
         storage.existing(chunk).remove(key);
         storage.changed(chunk);
         require(storage.existing(chunk) == null, "an empty record goes");
+    }
+
+    /** A world is kept from run to run, and one that failed may have left paint. */
+    private static void wipe(PaintStorage storage, LevelChunk chunk) {
+        ChunkPaint paint = storage.orCreate(chunk);
+        List.copyOf(paint.keys()).forEach(paint::remove);
+        storage.changed(chunk);
     }
 
     private static void require(boolean holds, String what) {
