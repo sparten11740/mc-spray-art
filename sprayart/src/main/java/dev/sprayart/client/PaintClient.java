@@ -113,9 +113,10 @@ public final class PaintClient {
         Minecraft game = Minecraft.getInstance();
         LocalPlayer player = game.player;
         ItemStack can = player == null ? null : SprayTool.held(player).filter(SprayTool::isCan).orElse(null);
-        if (can == null || !game.options.keyPickItem.isDown()) {
+        if (can == null) {
             return;
         }
+        // The key can't tell of a click without taking it from the game, and a quick one is up again by now.
         byte texel = Aim.of(player, PICK_REACH).map(paint::texel).orElse(Texel.BARE);
         if (texel != Texel.BARE && game.options.keyPickItem.consumeClick()) {
             pick(player, can, PaintColor.of(Texel.color(texel)));
