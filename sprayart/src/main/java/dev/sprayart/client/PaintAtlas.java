@@ -18,8 +18,8 @@ import net.minecraft.resources.ResourceLocation;
 final class PaintAtlas {
     /** The tiles across. */
     static final int ACROSS = 64;
-    /** The tile with the star of a glint in its left upper corner. Those after it are for canvases. */
-    static final int STAR = 0;
+    /** The tile with the stars of glitter. Those after it are for canvases. */
+    static final int STARS = 0;
     static final ResourceLocation ID = id("paint_atlas");
     private static final int TILE = Canvas.SIZE;
     /** Those for canvases. */
@@ -85,14 +85,13 @@ final class PaintAtlas {
         free = TILES;
     }
 
-    private void writeStar() {
-        int[] star = Glint.star();
+    private void writeStars() {
         for (int at = 0; at < TILE * TILE; at++) {
             int x = at % TILE;
             int y = at / TILE;
-            AtlasTexture.set(tile, x, y, Math.max(x, y) < Glint.SIDE ? star[y * Glint.SIDE + x] : 0);
+            AtlasTexture.set(tile, x, y, Glint.isLit(x, y) ? 0xFFFFFFFF : 0);
         }
-        write(tile, STAR);
+        write(tile, STARS);
     }
 
     private void write(NativeImage image, int at) {
@@ -104,7 +103,7 @@ final class PaintAtlas {
             texture = new AtlasTexture(ID, TILE * ACROSS);
             tile = new NativeImage(TILE, TILE, true);
             neonTile = new NativeImage(TILE, TILE, true);
-            writeStar();
+            writeStars();
         }
         canvas.stale = false;
         Canvas paint = Canvas.unpack(canvas.look);
@@ -156,7 +155,7 @@ final class PaintAtlas {
     private int put(NativeImage image, int old) {
         int at = old;
         if (at < 0) {
-            at = used.nextClearBit(STAR + 1);
+            at = used.nextClearBit(STARS + 1);
             used.set(at);
             free--;
         }

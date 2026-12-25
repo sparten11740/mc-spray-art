@@ -65,25 +65,19 @@ public enum Face {
         return new Cell(at[0], at[1], at[2]);
     }
 
-    /** A corner of a block's canvas in the world: x, y or z, by the axis, from 0 to 1 within the block. */
-    public int corner(int axis, boolean right, boolean bottom) {
-        if (axis == acrossAxis) {
-            return right == acrossSign > 0 ? 1 : 0;
-        }
-        if (axis == downAxis) {
-            return bottom == downSign > 0 ? 1 : 0;
-        }
-        return this == UP || this == SOUTH || this == EAST ? 1 : 0;
-    }
-
     /**
      * A point of a block's canvas in the world: x, y or z, by the axis, from 0 to 1 within the block.
      *
      * @param across from 0 at the left to 1, as is down from the top
      */
     public double point(int axis, double across, double down) {
-        int start = corner(axis, false, false);
-        return start + (corner(axis, true, false) - start) * across + (corner(axis, false, true) - start) * down;
+        if (axis == acrossAxis) {
+            return acrossSign > 0 ? across : 1 - across;
+        }
+        if (axis == downAxis) {
+            return downSign > 0 ? down : 1 - down;
+        }
+        return this == UP || this == SOUTH || this == EAST ? 1 : 0;
     }
 
     private static double along(int axis, double x, double y, double z) {

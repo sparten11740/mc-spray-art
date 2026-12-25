@@ -168,7 +168,8 @@ Built, the simplest that works on every version:
   it shares that of the other paint and is no brighter.
 - At most 64 canvases are written to the atlas a frame, so a large mural appears over some frames.
 - Up to four white specks of a canvas of glitter flash as small stars, by time and as the camera moves, within 16
-  blocks. They are squares in the same call, and only those that are lit are drawn.
+  blocks. They are squares in the same call, and only those that are lit are drawn. A star grows and shrinks and is
+  never half-transparent, as the game sorts the squares and would draw some before their paint.
 - Light and whether a face is covered are looked up again every 5 ticks, a fifth of the chunks at a time.
 
 Planned, as far as measurements ask for it:

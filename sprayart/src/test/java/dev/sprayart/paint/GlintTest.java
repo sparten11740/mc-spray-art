@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
@@ -26,20 +27,36 @@ final class GlintTest {
     }
 
     @Test
-    void aStarHasFourArms() {
-        int[] star = Glint.star();
-        assertEquals(0xFFFFFFFF, star[12]);
-        assertEquals(star[11], star[7]);
-        assertEquals(0, star[0] >>> 24);
-        assertEquals(9, IntStream.of(star).filter(pixel -> pixel >>> 24 != 0).count());
+    void theStarsAreADotACrossAndALargerOne() {
+        StringBuilder row = new StringBuilder();
+        for (int y = 0; y < Glint.SIDE; y++) {
+            for (int x = 0; x < 4 * Glint.SIDE; x++) {
+                row.append(Glint.isLit(x, y) ? '#' : '.');
+            }
+            row.append('\n');
+        }
+        assertEquals("""
+            ............#.......
+            .......#....#.......
+            ..#...###.#####.....
+            .......#....#.......
+            ............#.......
+            """, row.toString());
     }
 
-    /** A few at a time flash and each of them does in the end, or it would shimmer all over, or not at all. */
     @Test
-    void fewFlashAtOnce() {
-        long bright = IntStream.range(0, 1000).filter(speck -> Glint.shine(speck, 7, 3) > 0.3).count();
-        assertTrue(bright > 80 && bright < 200, bright + " of 1000");
-        double most = IntStream.range(0, 400).mapToDouble(tick -> Glint.shine(5, tick / 100.0, 0)).max().orElseThrow();
-        assertEquals(1, most, 0.01);
+    void aStarGrowsAndShrinksAndIsGoneMostOfTheTime() {
+        List<Integer> seen = IntStream.range(0, 1000).map(at -> Glint.star(5, at / 1000.0)).boxed().toList();
+        assertEquals(190, seen.stream().filter(star -> star >= 0).count(), 2);
+        assertEquals(60, seen.stream().filter(star -> star == 2).count(), 2);
+        List<Integer> changes = IntStream.range(1, 1000).filter(at -> !seen.get(at).equals(seen.get(at - 1)))
+            .mapToObj(seen::get).toList();
+        assertEquals(List.of(0, 1, 2, 1, 0, -1), changes);
+    }
+
+    @Test
+    void theyDoNotFlashTogether() {
+        long lit = IntStream.range(0, 1000).filter(speck -> Glint.star(speck, 7.3) >= 0).count();
+        assertTrue(lit > 120 && lit < 260, lit + " of 1000");
     }
 }

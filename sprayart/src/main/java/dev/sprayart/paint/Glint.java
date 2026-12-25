@@ -2,40 +2,34 @@ package dev.sprayart.paint;
 
 import java.util.Arrays;
 
-/** The specks of glitter that flash up now and then, as time goes by and as the one who looks moves. */
+/** The specks of glitter that flash up as small stars now and then, as time goes by and as the one who looks moves. */
 public final class Glint {
-    /** The texels across a glint at its brightest, a small star. */
+    /** The texels across a star at its largest. It is a dot first, then grows arms and loses them again. */
     public static final int SIDE = 5;
+    private static final int SIZES = 3;
     /** How many of a canvas's specks ever flash. */
     static final int MOST = 4;
     private static final int[] NONE = {};
-    /** From the middle of the star, how bright its arms are, from 0 to 255. */
-    private static final int[] ARMS = {255, 190, 80};
-    /** How fast glints come and go, in radians a second, and for each block the camera moves. */
-    private static final double TIME = 1.6;
-    private static final double MOVE = 2.5;
-    /** The higher, the shorter a flash. */
-    private static final int SHARPNESS = 12;
+    /** How often glints come round, in a second, and for each block the camera moves. */
+    private static final double TIME = 0.25;
+    private static final double MOVE = 0.4;
+    /** For how much of a turn a star has some size at least, from the largest on. */
+    private static final double[] LASTS = {0.06, 0.12, 0.19};
 
     private Glint() {
     }
 
-    /** The star's pixels, white and more or less see-through. */
-    public static int[] star() {
-        int[] pixels = new int[SIDE * SIDE];
-        int middle = SIDE / 2;
-        for (int at = 0; at < pixels.length; at++) {
-            int across = Math.abs(at % SIDE - middle);
-            int down = Math.abs(at / SIDE - middle);
-            pixels[at] = (across == 0 || down == 0 ? ARMS[across + down] : 0) << 24 | 0xFFFFFF;
-        }
-        return pixels;
+    /** Whether a pixel is white where the stars of all sizes are in a row, the smallest first. */
+    public static boolean isLit(int x, int y) {
+        int arm = x / SIDE;
+        int across = Math.abs(x % SIDE - SIDE / 2);
+        int down = Math.abs(y - SIDE / 2);
+        return arm < SIZES && (across == 0 || down == 0) && across + down <= arm;
     }
 
     /** Whether a star around a texel is on its canvas as a whole. */
     public static boolean fits(int x, int y) {
-        int middle = SIDE / 2;
-        return Math.min(x, y) >= middle && Math.max(x, y) < Canvas.SIZE - middle;
+        return Math.min(x, y) >= SIDE / 2 && Math.max(x, y) < Canvas.SIZE - SIDE / 2;
     }
 
     /** Those of a canvas's white specks that flash, spread over all of them. */
@@ -51,14 +45,27 @@ public final class Glint {
     }
 
     /**
-     * How bright a glint is now, from 0 to 1, and it is dark most of the time.
+     * How far round all glints are, in turns.
      *
-     * @param speck a number of its own, so that no two flash together
      * @param moved how far the camera is along any line, in blocks
      */
-    public static double shine(int speck, double seconds, double moved) {
-        double own = (speck * 0x9E3779B9 >>> 8) * (2 * Math.PI / (1 << 24));
-        double wave = Math.sin(own + seconds * TIME + moved * MOVE);
-        return wave <= 0 ? 0 : Math.pow(wave, SHARPNESS);
+    public static double turns(double seconds, double moved) {
+        return seconds * TIME + moved * MOVE;
+    }
+
+    /**
+     * The place of its star among those in a row, or -1 for most of a turn, while there is none.
+     *
+     * @param speck a number of its own, so that no two flash together
+     */
+    public static int star(int speck, double turns) {
+        double turn = turns + (speck * 0x9E3779B9 >>> 8) / (double) (1 << 24);
+        double fromMiddle = 2 * Math.abs(turn - Math.floor(turn) - 0.5);
+        for (int size = 0; size < SIZES; size++) {
+            if (fromMiddle < LASTS[size]) {
+                return SIZES - 1 - size;
+            }
+        }
+        return -1;
     }
 }
