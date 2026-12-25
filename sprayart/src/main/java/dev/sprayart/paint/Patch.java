@@ -14,10 +14,10 @@ public final class Patch {
     private final BitSet touched = new BitSet();
     /** By texel, the cell without this stroke and those above. */
     private int[] before;
-    /** By texel, the strokes right below and above that can be undone too, or null. */
+    /** By texel, the strokes right below and above that can be undone too. Null while there are none, as is common. */
     private Patch[] below;
     private Patch[] above;
-    /** By texel, the coverage that water took, or 0 where the stroke hides what was there. */
+    /** By texel, the coverage that water took, or 0 where the stroke hides what was there. Null while it took none. */
     private byte[] taken;
 
     Patch(UUID owner, Track track) {
@@ -29,23 +29,20 @@ public final class Patch {
     void note(int at, int old, int now, boolean water) {
         if (before == null) {
             before = new int[Canvas.TEXELS];
-            below = new Patch[Canvas.TEXELS];
-            above = new Patch[Canvas.TEXELS];
-            taken = new byte[Canvas.TEXELS];
         }
         if (track.top[at] != this) {
             before[at] = touched.get(at) ? lift(at, old) : old;
             touched.set(at);
-            above[at] = null;
-            below[at] = track.top[at];
-            link(below[at], at, this);
+            setAbove(at, null);
+            setBelow(at, track.top[at]);
+            link(track.top[at], at, this);
             track.top[at] = this;
         }
-        taken[at] = water && now != 0 ? taken(before[at], now) : 0;
+        setTaken(at, water && now != 0 ? taken(before[at], now) : 0);
     }
 
-    private static byte taken(int from, int to) {
-        return (byte) (Texel.coverage(Canvas.texel(from)) - Texel.coverage(Canvas.texel(to)));
+    private static int taken(int from, int to) {
+        return Texel.coverage(Canvas.texel(from)) - Texel.coverage(Canvas.texel(to));
     }
 
     /** Takes the stroke out of the canvas. Whether that changed it. */
@@ -59,11 +56,11 @@ public final class Patch {
     }
 
     private int takeOut(int at, int shown) {
-        if (above[at] != null) {
+        if (above(at) != null) {
             return lift(at, shown);
         }
-        track.top[at] = below[at];
-        link(below[at], at, null);
+        track.top[at] = below(at);
+        link(below(at), at, null);
         return before[at];
     }
 
@@ -74,9 +71,9 @@ public final class Patch {
      * @return the cell without the stroke, which differs only where all above it is water
      */
     private int lift(int at, int shown) {
-        Patch next = above[at];
-        next.below[at] = below[at];
-        link(below[at], at, next);
+        Patch next = above(at);
+        next.setBelow(at, below(at));
+        link(below(at), at, next);
         int cell = before[at];
         while (next != null) {
             next.before[at] = cell;
@@ -84,14 +81,14 @@ public final class Patch {
                 return shown;
             }
             cell = Canvas.cell(Texel.washed(Canvas.texel(cell), next.taken[at]), Canvas.painter(cell));
-            next = next.above[at];
+            next = next.above(at);
         }
         return cell;
     }
 
     private static void link(Patch patch, int at, Patch above) {
         if (patch != null) {
-            patch.above[at] = above;
+            patch.setAbove(at, above);
         }
     }
 
@@ -102,7 +99,7 @@ public final class Patch {
                 soak(at);
             } else {
                 replace(at, null);
-                bury(below[at], at);
+                bury(below(at), at);
             }
         }
         touched.clear();
@@ -110,24 +107,25 @@ public final class Patch {
 
     /** Leaves what water took to the stroke below, to be undone with it. */
     private void soak(int at) {
-        if (below[at] != null && below[at].isWater(at)) {
-            below[at].taken[at] = (byte) Math.min(Texel.FULL, below[at].taken[at] + taken[at]);
+        Patch under = below(at);
+        if (under != null && under.isWater(at)) {
+            under.taken[at] = (byte) Math.min(Texel.FULL, under.taken[at] + taken[at]);
         }
-        replace(at, below[at]);
-        link(below[at], at, above[at]);
+        replace(at, under);
+        link(under, at, above(at));
     }
 
     private void replace(int at, Patch with) {
-        if (above[at] == null) {
+        if (above(at) == null) {
             track.top[at] = with;
         } else {
-            above[at].below[at] = with;
+            above(at).setBelow(at, with);
         }
     }
 
     /** Lets every stroke from this one down forget a texel, as it is under what can't be undone. */
     private static void bury(Patch highest, int at) {
-        for (Patch patch = highest; patch != null; patch = patch.below[at]) {
+        for (Patch patch = highest; patch != null; patch = patch.below(at)) {
             patch.touched.clear(at);
         }
     }
@@ -146,6 +144,40 @@ public final class Patch {
     }
 
     private boolean isWater(int at) {
-        return taken[at] > 0;
+        return taken != null && taken[at] > 0;
+    }
+
+    private Patch below(int at) {
+        return below == null ? null : below[at];
+    }
+
+    private Patch above(int at) {
+        return above == null ? null : above[at];
+    }
+
+    private void setBelow(int at, Patch patch) {
+        below = with(below, at, patch);
+    }
+
+    private void setAbove(int at, Patch patch) {
+        above = with(above, at, patch);
+    }
+
+    private static Patch[] with(Patch[] patches, int at, Patch patch) {
+        if (patches == null && patch == null) {
+            return null;
+        }
+        Patch[] now = patches == null ? new Patch[Canvas.TEXELS] : patches;
+        now[at] = patch;
+        return now;
+    }
+
+    private void setTaken(int at, int coverage) {
+        if (taken == null && coverage > 0) {
+            taken = new byte[Canvas.TEXELS];
+        }
+        if (taken != null) {
+            taken[at] = (byte) coverage;
+        }
     }
 }
