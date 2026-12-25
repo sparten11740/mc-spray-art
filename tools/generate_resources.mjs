@@ -8,6 +8,11 @@ import { ITEMS, TREE, treeProperties } from "./nodes.mjs";
 const { mod_id: mod } = treeProperties();
 const GENERATED = join(TREE, "src/generated");
 const FORMATS = ["1.20.1", "1.21.1", "1.21.4", "26.1"];
+/** The can as it is, and its label in the color that the code puts on the item, or in red as a new one sprays. */
+const TINTS = [
+  { type: "minecraft:constant", value: 0xffffff },
+  { type: "minecraft:custom_model_data", index: 0, default: 0xb02e26 },
+];
 
 function write(format, path, data) {
   const file = join(GENERATED, format, path);
@@ -20,9 +25,9 @@ for (const format of FORMATS) {
   for (const item of ITEMS) {
     const model = `${mod}:item/${item}`;
     write(format, `assets/${mod}/models/item/${item}.json`,
-      { parent: "minecraft:item/generated", textures: { layer0: model } });
+      { parent: "minecraft:item/generated", textures: { layer0: model, layer1: `${model}_label` } });
     if (format === "1.21.4" || format === "26.1") {
-      write(format, `assets/${mod}/items/${item}.json`, { model: { type: "minecraft:model", model } });
+      write(format, `assets/${mod}/items/${item}.json`, { model: { type: "minecraft:model", model, tints: TINTS } });
     }
   }
   // Forge 1.20.1 loads a mod's files as a pack only with this beside them.

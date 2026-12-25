@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "sprayart:item/spray_can"
+    "layer0": "sprayart:item/spray_can",
+    "layer1": "sprayart:item/spray_can_label"
   }
 }
