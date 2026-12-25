@@ -31,6 +31,7 @@ public final class SprayArtTests {
         if (!SprayCan.id().equals(BuiltInRegistries.ITEM.getKey(SprayCan.item()))) {
             throw new IllegalStateException("The spray can is not registered");
         }
+        StorageChecks.all(helper);
         markPlayed();
         helper.succeed();
     }

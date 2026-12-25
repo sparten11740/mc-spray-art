@@ -112,9 +112,9 @@ function auditIcon(name, loader, properties, text) {
 /** The classes a loader's half must hold. */
 function loaderClasses(loader) {
   return {
-    fabric: ["fabric/FabricEntrypoint", "fabric/client/FabricClientEntrypoint"],
-    neoforge: ["neoforge/NeoForgeEntrypoint", "forgelike/ForgeRegistration"],
-    forge: ["forge/ForgeEntrypoint", "forgelike/ForgeRegistration"],
+    fabric: ["fabric/FabricEntrypoint", "fabric/FabricPaintStorage", "fabric/client/FabricClientEntrypoint"],
+    neoforge: ["neoforge/NeoForgeEntrypoint", "neoforge/NeoForgePaintStorage", "forgelike/ForgeRegistration"],
+    forge: ["forge/ForgeEntrypoint", "forge/ForgePaintStorage", "forgelike/ForgeRegistration"],
   }[loader].map((name) => `platform/${name}`);
 }
 
@@ -126,7 +126,7 @@ function filesIn(folder) {
 
 /** Check the classes, and every resource written or generated for this format, in the final remapped jar. */
 function auditContents(name, paths, loader, format) {
-  const classes = ["SprayArt", "BuildInfo", "mc/SprayCan", "paint/ChunkPaint",
+  const classes = ["SprayArt", "BuildInfo", "mc/PaintStorage", "mc/SprayCan", "paint/ChunkPaint",
     "compat/Compat", "compat/VersionFit",
     "compat/luminel/client/LuminelIntegration", ...loaderClasses(loader)];
   const required = [...classes.map((path) => `dev/sprayart/${path}.class`), "dev/sprayart/build.properties",
