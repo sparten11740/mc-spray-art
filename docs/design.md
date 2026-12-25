@@ -1,6 +1,7 @@
 # Spray Art design
 
-Status: draft 3, 2026-12-25, after the game and rendering reviews. Only the scaffold is built. Numbers marked (guess) need a measurement.
+Status: draft 4, 2026-12-25. Each section says what is built and what is planned. Numbers marked (guess) need a
+measurement.
 
 ## Supported matrix
 
@@ -38,49 +39,52 @@ Mining Helmet is the template, but three things in it must not be copied:
 
 All use of `dev.luminel` lives in `compat/luminel/client`. A unit test fails on an import elsewhere, and the jar audit
 fails on a required dependency or a bundled Luminel class. The lowest version the code works with is set per node,
-from Luminel's guide: 1.2.5 on 26.1.x, 1.2.6 on 26.4 (a crash fix), 1.6.0 on 26.4.1 with NeoForge. Every node is booted and playtested with and without it.
+from Luminel's guide: 1.2.5 on 26.1.x, 1.2.6 on 26.4 (a crash fix), 1.6.0 on 26.4.1 with NeoForge. Every node is
+booted and playtested with and without it.
 The first use: fluorescent paint casts its color as light. Without Luminel it is only drawn at full brightness.
 Luminel draws at most 256 lights a frame, so one light serves the canvases of a section and face, 64 at most.
 
 ## Gameplay, first version
 
-- A spray can per dye color. Hold use to spray, within 4 blocks (guess). Distance widens and thins the spot.
-- Sneaking starts a stroke on a block that opens when used, such as a crafting table.
-- Paint sits on full, sturdy faces of blocks that occlude. Glass comes later, as paint is drawn before it. Aiming at any other face shows that it can't be painted.
-- More of the same paint builds up. Other paint takes a texel over by chance, the likelier the thicker it lands, and never
-  makes it thinner. Edges are speckled and thin paint covers in the end. Nothing blends, as a byte can't hold two colors.
-- Undo takes back a player's last strokes, one at a time, up to 20 strokes and 128 canvases. A texel someone
-  else changes since is theirs, even where it looks the same, so undo never touches it. Each texel has its strokes in a stack, and undo takes one
-  out: it is as if that stroke had never been, whoever undoes first. Water thins anew what
-  is then below it. Paint keeps the look it got when it was sprayed, even where it built up on what is now gone.
-  Two known limits, as exact answers would take layers without end: water that a stroke puts on a texel again after
-  someone else painted it counts only once, and the water of a player who left goes with the stroke below it.
-  Removing a canvas for good, or replacing its block, clears it from every history. What is left on a canvas is
-  credited to who painted it. Of a stroke over more canvases, the newest part can be undone. It works for cans, eraser and
-  washer alike, after the same permission checks, and only where the block is still the same. Leaving forgets it.
-- An eraser takes off paint within a sharp edge, for fine corrections.
-- The can's and the eraser's width is adjustable, by scrolling while sneaking. The server holds it to the allowed range.
-- A pressure washer cleans large pieces. Hold use for a jet of water that thins paint until the wall is
-  bare, wider than a can's spot and from farther away, 8 blocks (guess). Its jet is a stroke like the can's, so it takes
-  the same server checks, claims, rate limit, prediction and sync. A canvas washed bare is removed.
-- The washer has a water tank, refilled at water or a water cauldron. In Creative it never runs out. It has spray, mist
-  and a hiss, and dripping colored water where it takes paint off.
-- Later, after undo, eraser and width: the jet is a tool for more than paint. It pushes mobs, dropped items, boats and minecarts away, harder up
-  close, and less with knockback resistance. It does no damage of its own. Like a splash of water it puts out fires,
-  campfires and burning mobs, and hurts blazes and endermen. It stops at the first block or entity it hits.
-- The server alone decides what the jet pushes, from the strokes it accepts, at most once a tick for each washer. Players
-  are pushed only where PvP is on, teams and claims allow it, and a server setting can turn that off. The search for
-  entities covers only the jet's own length.
-- A wet sponge is the cheap way to clean: it wipes one painted face instead of being placed.
-- Survival still needs a recipe, charges and refill, sounds, particles and an advancement. Stencils, drips and a color
-  mixer come later.
+Built:
+
+- One spray can with the 16 dye colors. Its label shows the color, and V goes on to the next. Hold use to spray a wall
+  within 4.5 blocks: farther away the spot is wider and thinner. A mist in the can's color flies to the wall, and the
+  can hisses. Everyone nearby sees and hears it.
+- Paint sits on full, sturdy faces of blocks that occlude. Glass comes later, as paint is drawn before it.
+- More of the same paint builds up. Other paint takes a texel over by chance, the likelier the thicker it lands, and
+  never makes it thinner. Edges are speckled and thin paint covers in the end. Nothing blends, as a byte can't hold two
+  colors.
+- Undo (Z) takes back a player's last strokes, one at a time, up to 20 strokes and 128 canvases. Each texel has its
+  strokes in a stack, and undo takes one out: it is as if that stroke had never been, whoever undoes first. A texel
+  that someone else changed since keeps their paint. Paint that a stroke hid under water stays hidden while that water
+  is there. Undo needs the same permission as painting. Leaving forgets it.
+
+Planned, in this order:
+
+- A color wheel while a key is held, and pick block to take a color off a wall.
+- An eraser with a sharp edge, and a width to set by scrolling while sneaking. The server holds it to a range.
+- A pressure washer for large pieces: a jet of water, wider than a can's spot and from farther away, 8 blocks (guess),
+  that thins paint until the wall is bare. It has a tank, refilled at water or a water cauldron, and colored water drips
+  where it takes paint off. Its jet is a stroke like the can's, with the same checks, undo and sync.
+- Then the jet pushes mobs, dropped items, boats and minecarts away, harder up close, and less with knockback
+  resistance. It does no damage of its own. Like a splash of water it puts out fires, campfires and burning mobs, and
+  hurts blazes and endermen. It stops at the first block or entity it hits. The server alone decides what it pushes, at
+  most once a tick for each washer. Players are pushed only where PvP is on, teams and claims allow it, and a server
+  setting can turn that off.
+- A wet sponge wipes one painted face instead of being placed.
+- Aiming at a face that can't be painted shows so. Sneaking sprays on a block that opens when used.
+- Survival needs a recipe, charges and refill, and an advancement. Stencils and drips come later.
 
 ### When a block changes
 
+Planned. A client already hides paint while its face is covered or isn't a full one.
+
 A mixin in `LevelChunk.setBlockState` sees every change and exits at once in a chunk without paint. It only notes the
-place. The paint is judged at the end of the tick, against the block that is there by then, as a claim or another mod may
-put the block back after the call. Only the server deletes paint. A client hides it while the block doesn't match.
-Each canvas saves which block it was painted on, so a swap made past the hook is found when the chunk loads.
+place. The paint is judged at the end of the tick, against the block that is there by then, as a claim or another mod
+may put the block back after the call. Only the server deletes paint. A swap made past the hook is found when the chunk
+loads, if the face there is no longer a full one. The block is not saved with the paint, as ids get new names between
+versions and the paint would go with them.
 
 | Change | Paint |
 | --- | --- |
@@ -93,90 +97,74 @@ Each canvas saves which block it was painted on, so a swap made past the hook is
 
 ## Data
 
-- A canvas is one block face: 16 x 16 or 32 x 32 texels (open), one byte each. The byte holds 16 colors, normal or
-  fluorescent, at 7 levels of coverage, and 0 for bare: 225 values. The size is part of the format.
-- The server owns it, in chunk attachments on Fabric and NeoForge and a capability on Forge 1.20.1. These only store.
-  Their built-in sync is not used, as it resends the whole value.
-- One platform interface reads, writes and calls `markDirty(chunk)`, which sets the chunk unsaved itself. Fabric's
-  `setAttached` skips an equal value from 1.21.11 on, so an edit in place would never be saved.
-- The codec never fails, because the loaders drop an attachment that does. A newer format is kept as it is, written back
-  untouched, and its chunk takes no paint. Removing the mod and saving the world loses the paint, and the docs say so.
+Built:
+
+- A canvas is one block face: 32 x 32 texels, one byte each. The byte holds 16 colors, normal or fluorescent, at 7
+  levels of coverage, and 0 for bare: 225 values.
+- Beside each texel the server keeps who painted it, as a number for the player's id. Clients are never sent it.
+- The server owns the paint, in chunk attachments on Fabric and NeoForge and a capability on Forge 1.20.1. These only
+  store. Their built-in sync is not used, as it resends the whole value.
+- The codec never fails, because the loaders drop an attachment that does. Paint that can't be read, or is of a newer
+  format, is kept as it is and written back untouched, and its chunk takes no paint. Removing the mod and saving the
+  world loses the paint.
 - Each canvas is compressed by itself, on the server, the client and in packets, and is raw only while drawn or being
-  changed. A change then costs one canvas and not its section, which took 75 ms for 1,024 canvases in the rendering
-  review's measurement. The client also has a cap on all its paint: 64 MiB.
-- A chunk's bytes: format, texels a canvas, a table of painters, then each canvas's place, first and last painter and
-  packed texels. A canvas that can't be read is kept beside the others. Every canvas in a chunk has the same size.
-- The record is the same on every version of a loader, so paint survives a world's upgrade. Still open: Forge 1.20.1 saves
-  under `ForgeCaps`, which NeoForge 1.21.1 doesn't read, so that upgrade needs a step of its own.
-- At most 1,024 canvases a chunk (guess). Past that the can refuses and says so.
+  changed. A change then costs one canvas and not its chunk.
+- A chunk's bytes: the format, a table of painters, then each canvas's place, packed texels and packed painters. A
+  canvas with a wrong place is left out, and the others load.
+- At most 1,024 canvases a chunk (guess). Past that the can paints nothing new there.
+
+Open: Forge 1.20.1 saves under `ForgeCaps`, which NeoForge 1.21.1 doesn't read, so that upgrade needs a step of its
+own. The client has no cap on its paint yet.
 
 ## Network
 
-- The client sends numbered strokes, not texels: quantized points on faces, color and distance, at most one packet a tick.
-- The server rasterizes and acknowledges the last stroke it handled, refused ones too. The client keeps the server's
-  state and its own pending strokes, and replays those on top, so prediction neither flickers nor leaves ghosts.
-- A stroke is a line between its points, not dots, so fast movement leaves no gaps.
-- Part of the budget is kept for snapshots, so live edits can't starve them. A client that dropped or missed a canvas asks
-  for it again by revision.
-- The server checks each stroke: rate, held can, loaded chunk, reach, line of sight and a paintable face. Offsets are cut
-  to the face they are on as a packet is read, so a spot touches 9 faces at most.
-- An acknowledgment goes with the changes it covers or after them, never ahead under the byte budget.
-- Permission is checked for every block a spot touches, not the one aimed at: `mayInteract`, `mayUseItemAt`, then the
-  loader's break check and Common Protection API. A claim's answer is cached per player and block for a second.
-- NeoForge's break event was replaced between 26.1.1 and 26.1.2. That call is isolated, and the jar boots on all three.
-- Changes go once a tick to the players tracking the chunk: per canvas, the dirty rectangle, compressed.
-- A chunk's paint goes out once the chunk itself was sent: NeoForge's `ChunkWatchEvent.Sent`, Forge's `Watch`, a mixin on
-  Fabric. The queue holds canvas keys, not bytes, and reads the state as it sends. A canvas still queued gets no
-  deltas. Unwatching, changing dimension and leaving cancel it. Packets carry the dimension and a chunk epoch.
-- At most 16 KiB a tick per player (320 KiB/s), live edits first, then snapshots of the nearest chunks. A change is
-  encoded once and shared by everyone who sees it. A player sends at most 4 points a tick.
-- A client with the mod can join a server without it: channels are optional and the can does nothing there.
+Built:
+
+- A client sends no strokes. The server knows who holds use with a can, and where they look, so it aims itself, once a
+  tick. All a client sends is undo and the color, 2 bytes each.
+- A stroke is a line between its points, not dots, so fast movement leaves no gaps. Curves drawn very fast get corners.
+- The server checks the held can, the loaded chunk, reach, line of sight and a paintable face. Permission is checked for
+  every block a spot touches, not only the one aimed at, with the game's own checks and the loader's event for using an
+  item on a block. The answer is kept for a second.
+- Canvases that changed go to the players who see the chunk, whole and packed, as most are a few hundred bytes. The
+  queue holds places, not bytes, and reads the state as it sends, so a canvas that changes twice is sent once.
+- At most 16 KiB a tick for each player, and at most 16 spots a tick from each.
+- A client with the mod can join a server without it, and the other way round.
+
+A painter sees their own paint after the way to the server and back. If that feels slow, the client can paint ahead and
+let the server's canvases replace what it guessed.
 
 ## Moderation
 
-A canvas names its first and last painter. Clients are never told who. Operators can inspect paint and clear it by radius or
-player. A game rule turns spraying off, and each player has a budget of canvases per chunk.
+Built: who painted each texel is saved.
+
+Planned: operators can ask who painted a wall, take back what a player painted, by time and area, and stop a player from
+painting. Game rules turn spraying off, set who may clean what others painted, and limit the canvases of a player.
 
 ## Rendering
 
-- Our own atlas and buffers, never the chunk mesher. A page holds 1,024 tiles of 32 texels in RGBA8. Tile *i* of a page
-  is also quad *i* of its vertex buffer, so a page is one draw, a changed canvas rewrites one tile, and a freed slot
-  becomes an empty quad. All pages share one origin, moved after
-  512 blocks, so a frame has one transform. Pages aren't culled, as 8,192 quads are cheap for the GPU to clip.
-- At most 8 pages, made as needed: 42.7 MiB with mipmaps, and about 1 MiB of vertices. They hold the 8,192 nearest
-  canvases by distance, never by view, so turning around evicts nothing. A newcomer must be 10% nearer to take a tile.
-- Mip levels 0 to 5, averaged from premultiplied color. Aligned tiles of 32 shrink to one texel without bleeding.
-- Uploads happen while the level is extracted, never at the draw: newer versions throw inside an open pass. At most 64
-  tiles a frame, nearest first, neighbors merged.
-- Light, face shade and ambient occlusion are baked per vertex. `ClientChunkCache.onLightUpdate` marks sections, and at
-  most 256 quads a frame are lit again. Time of day needs no rebuild.
-- The game's block shaders, whose fog is right for cached meshes. Depth write is off, as Luminel reads normals from
-  depth. Polygon offset flips sign with reversed depth, on 26.3 and later (26.2 to be checked).
-- Fluorescent texels go in a second tile on pages of their own, at full light, as light is per vertex. Those are drawn
-  blended, then their solid texels again unblended, so Luminel's full-bright mark survives. A mixed canvas takes two of
-  the 8,192 tiles.
-- Which canvases are nearest is worked out again after moving 8 blocks or when paint comes or goes, by section.
-- Shader packs: whether one is on is part of the mesh's key, as Iris widens vertices, and toggling rebuilds. The shadow
-  pass is skipped. The first slice hides paint under a pack, as 26.3 and later still need an answer.
-- No allocation or sorting in the steady state. A level change, resource reload or disconnect frees every GPU object.
+Built, the simplest that works on every version:
 
-| Version | Draw on Fabric | Draw on Forge and NeoForge |
-| --- | --- | --- |
-| 1.20.1, 1.21.1 | `BEFORE_ENTITIES` | `AFTER_CUTOUT_BLOCKS` |
-| 1.21.11 | `BEFORE_ENTITIES` | `AfterOpaqueBlocks` |
-| 26.1 and later | `AFTER_OPAQUE_TERRAIN` | `AfterOpaqueBlocks` |
+- One texture of 2,048 x 2,048 on the graphics card, with 4,096 tiles, made with the first paint. A canvas that changed
+  uploads its own tile alone.
+- Every frame, a square for each canvas within 128 blocks that faces the camera, all in one draw. It is drawn like the
+  text on signs, which has an offset against flicker, light and fog on every version.
+- Light and whether a face is covered are looked up again every 5 ticks, a fifth of the chunks at a time.
 
-## First slice
+Planned, as far as measurements ask for it:
 
-It runs on 1.20.1-forge (OpenGL), 1.21.11-neoforge (the GPU API up to 26.2) and 26.4.1-fabric (RenderPearl).
-1.21.1-neoforge gets a smoke test, and 1.20.1-fabric the storage and sync tests. Every node compiles from the start.
-
-One decision is open: 16 or 32 texels a block. The game review prefers 16, the rendering review 32. The size is in the
-format, and the slice shows both, to choose from. The rendering numbers here are for 32.
+- Vertices kept on the graphics card and rebuilt only where paint changed, with no work or allocation for a wall that
+  stays as it is.
+- More than 4,096 canvases: the nearest have a tile, by distance and never by view, so turning around evicts nothing.
+- Mip levels, against shimmer far away.
+- At most 64 uploads a frame, nearest first.
+- Fluorescent texels at full light, without and with Luminel.
+- Shader packs: to be tried with Iris and Oculus.
 
 ## Budgets
 
-The difference from the same scene without paint, at 1080p. All are targets, not measurements.
+The difference from the same scene without paint, at 1080p. All are targets, not
+measurements.
 
 | Measure | Limit |
 | --- | --- |
