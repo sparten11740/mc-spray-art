@@ -58,8 +58,11 @@ final class AtlasTexture extends AbstractTexture {
             side, side, 1, 1);
         textureView = device.createTextureView(texture);
         sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST);
-        *///?} else
+        *///?} else {
         TextureUtil.prepareImage(getId(), side, side);
+        // Pixels stay sharp on the screen too, where nothing else says so.
+        setFilter(false, false);
+        //?}
         Minecraft.getInstance().getTextureManager().register(id, this);
     }
 //?}
@@ -70,6 +73,14 @@ final class AtlasTexture extends AbstractTexture {
     public void load(ResourceManager resources) {
     }
     //?}
+
+    /** Sets a pixel of an image to alpha, red, green and blue. */
+    static void set(NativeImage image, int x, int y, int argb) {
+        //? if >=1.21.4 {
+        /*image.setPixel(x, y, argb);
+        *///?} else
+        image.setPixelRGBA(x, y, argb & 0xFF00FF00 | (argb & 0xFF) << 16 | argb >> 16 & 0xFF);
+    }
 
     /** Writes a tile where its left upper corner is given. */
     void write(NativeImage tile, int left, int top) {

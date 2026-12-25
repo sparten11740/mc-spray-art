@@ -15,7 +15,7 @@
   "item.sprayart.spray_can": "Sprühdose",
   "key.categories.sprayart": "Spray Art",
   "key.category.sprayart.spray_can": "Spray Art",
-  "key.sprayart.color": "Nächste Farbe, halten für Farbe und Breite",
+  "key.sprayart.color": "Vorherige Farbe, halten für Farbe und Breite",
   "key.sprayart.undo": "Letzten Strich zurücknehmen",
   "message.sprayart.banned": "Du darfst hier nicht sprühen",
   "paint.sprayart.glitter": "%s mit Glitzer",

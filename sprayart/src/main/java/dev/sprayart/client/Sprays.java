@@ -1,6 +1,5 @@
 package dev.sprayart.client;
 
-import dev.sprayart.SprayArt;
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.paint.Paint;
@@ -12,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
@@ -25,9 +23,9 @@ import net.minecraft.world.phys.Vec3;
 final class Sprays {
     /** Farther than this, in blocks, nobody makes out a droplet, nor hears a can. */
     private static final double FAR = 48;
-    private static final SoundEvent RATTLE = sound("rattle");
+    static final SoundEvent RATTLE = sound("rattle");
     private static final SoundEvent PRESS = sound("press");
-    private static final float RATTLE_VOLUME = 0.4f;
+    static final float RATTLE_VOLUME = 0.4f;
     private static final float PRESS_VOLUME = 0.3f;
     private final Map<Player, EntityBoundSoundInstance> rattles = new HashMap<>();
     /** The paint of the can each player nearby holds, or nothing for a player without one. */
@@ -79,10 +77,7 @@ final class Sprays {
 
     /** Only clients play the mod's sounds and by their names, so they aren't registered. */
     static SoundEvent sound(String name) {
-        //? if <1.21 {
-        /*return SoundEvent.createVariableRangeEvent(new ResourceLocation(SprayArt.MOD_ID, name));
-        *///?} else
-        return SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(SprayArt.MOD_ID, name));
+        return SoundEvent.createVariableRangeEvent(PaintAtlas.id(name));
     }
 
     private static Hiss start(SoundManager sounds, Player player) {

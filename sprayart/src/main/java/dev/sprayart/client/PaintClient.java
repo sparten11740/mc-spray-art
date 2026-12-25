@@ -13,9 +13,7 @@ import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.PaintMessage;
 import dev.sprayart.net.ToolMessage;
-import dev.sprayart.paint.Finish;
 import dev.sprayart.paint.Paint;
-import dev.sprayart.paint.PaintColor;
 import dev.sprayart.paint.Texel;
 import java.util.List;
 import java.util.function.Consumer;
@@ -126,19 +124,13 @@ public final class PaintClient {
         }
     }
 
-    /** Opens the wheel, or goes on to the next color where the key is up again already. Only cans have colors. */
+    /** Opens the wheel, or swaps to the paint before where the key is up again already. Only cans have paints. */
     private void choose(LocalPlayer player, ItemStack tool) {
-        PaintColor now = SprayTool.isCan(tool) ? CanPaint.of(tool).color() : null;
         if (color.isDown()) {
-            open(new ColorWheel(color, now, ToolWidth.of(tool), chosen -> pick(player, tool, matte(chosen)),
-                step -> widen(tool, step)));
-        } else if (now != null) {
-            pick(player, tool, matte(ColorWheel.after(now)));
+            open(new ColorWheel(color, tool, chosen -> pick(player, tool, chosen), step -> widen(tool, step)));
+        } else if (SprayTool.isCan(tool)) {
+            pick(player, tool, CanPaint.before(tool));
         }
-    }
-
-    private static Paint matte(PaintColor color) {
-        return new Paint(Finish.MATTE, color);
     }
 
     private void widen(ItemStack tool, int step) {

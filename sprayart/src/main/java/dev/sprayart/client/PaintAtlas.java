@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 final class PaintAtlas {
     /** The tiles across. */
     static final int ACROSS = 64;
-    static final ResourceLocation ID = id();
+    static final ResourceLocation ID = id("paint_atlas");
     private static final int TILE = Canvas.SIZE;
     private static final int TILES = ACROSS * ACROSS;
     private final BitSet used = new BitSet(TILES);
@@ -22,11 +22,12 @@ final class PaintAtlas {
     private AtlasTexture texture;
     private NativeImage tile;
 
-    private static ResourceLocation id() {
+    /** A name within the mod. */
+    static ResourceLocation id(String path) {
         //? if <1.21 {
-        /*return new ResourceLocation(SprayArt.MOD_ID, "paint_atlas");
+        /*return new ResourceLocation(SprayArt.MOD_ID, path);
         *///?} else
-        return ResourceLocation.fromNamespaceAndPath(SprayArt.MOD_ID, "paint_atlas");
+        return ResourceLocation.fromNamespaceAndPath(SprayArt.MOD_ID, path);
     }
 
     /** Has the canvas on its tile as it looks now. Whether it has one, as the atlas may be full. */
@@ -71,11 +72,7 @@ final class PaintAtlas {
             int x = at % TILE;
             int y = at / TILE;
             int dice = random.nextInt(Paint.DICE);
-            int argb = paint == null ? 0 : argb(paint.get(x, y), dice);
-            //? if >=1.21.4 {
-            /*tile.setPixel(x, y, argb);
-            *///?} else
-            tile.setPixelRGBA(x, y, argb & 0xFF00FF00 | (argb & 0xFF) << 16 | argb >> 16 & 0xFF);
+            AtlasTexture.set(tile, x, y, paint == null ? 0 : argb(paint.get(x, y), dice));
         }
         texture.write(tile, canvas.tile % ACROSS * TILE, canvas.tile / ACROSS * TILE);
     }

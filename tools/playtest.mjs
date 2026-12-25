@@ -64,11 +64,13 @@ function checkPainting() {
     + `server fill -6 -60 ${wall} 6 -56 ${wall} stone_bricks; `
     + `server tp @p 0.5 -60 ${wall - away} 0 0; server item replace entity @p weapon.mainhand with sprayart:spray_can; `
     + "wait 20t");
-  for (const letter of strokes("SPRAY")) {
+  for (const [index, letter] of strokes("SPRAY").entries()) {
+    if (index > 0) {
+      choose(...LETTER_PAINTS[index - 1]);
+    }
     for (const stroke of letter) {
       play(spray(stroke.map(([x, y]) => [x, y - 58.7 - eye]), away));
     }
-    play("key press key.sprayart.color; key press key.sprayart.color; key press key.sprayart.color");
   }
   play("turn 0 0; wait 5t");
   picture("Sprayed");
@@ -90,18 +92,48 @@ function checkPainting() {
   checkPush();
 }
 
+/** What each letter after the first is sprayed with: the number of the kind, the place on its wheel, and the paint. */
+const LETTER_PAINTS = [
+  [2, 1, "glitter.yellow"], [3, 6, "neon.green"], [1, 5, "matte.light_blue"], [3, 7, "neon.purple"],
+];
+
 /** The can's paint, as the server has it on the item. */
 function canPaint() {
   const reply = JSON.stringify(play("server data get entity @p SelectedItem"));
   return /sprayart:paint\W+([a-z_.]+)/.exec(reply)?.[1];
 }
 
-/** The wheel sets the color and the width, and picking paint off the wall, at the angles given, sets its color. */
+/** The middle of the screen while the wheel is open, in the pixels of the interface. */
+function middle() {
+  return play("key down key.sprayart.color; wait 8t; screen full").size.map((side) => Math.floor(side / 2));
+}
+
+/** Holds the wheel open for some steps, and says which paint the can has then. */
+function wheel(steps, pictures = []) {
+  play(`key down key.sprayart.color; wait 8t; ${steps}; wait 3t; ${pictures.length ? "screenshot 1280; " : ""}`
+    + "key up key.sprayart.color; wait 5t", pictures);
+  return canPaint();
+}
+
+/** Takes a paint as a player does, by the key of its kind and a flick to its place, counted from the top. */
+function choose(kind, place, paint, pictures) {
+  const [x, y] = middle();
+  const turn = place * Math.PI / 4;
+  const flick = `cursor ${x + Math.round(40 * Math.sin(turn))},${y - Math.round(40 * Math.cos(turn))}`;
+  assert.equal(wheel(`key press ${kind}; ${flick}`, pictures), paint);
+}
+
+/** The wheel sets the paint and the width, and picking paint off the wall, at the angles given, takes the same. */
 function checkWheel(red) {
-  const [x, y] = play("key down key.sprayart.color; wait 8t; screen full").size.map((side) => Math.floor(side / 2));
-  play(`key down key.sprayart.color; wait 8t; scroll 2; cursor ${x + 40},${y}; wait 3t; screenshot 1280; `
-    + "key up key.sprayart.color; wait 5t", ["Color wheel"]);
-  assert.equal(canPaint(), "matte.brown");
+  const [x, y] = middle();
+  choose(1, 3, "matte.red", ["Wheel of paint"]);
+  choose(2, 5, "glitter.light_blue", ["Wheel of glitter"]);
+  choose(3, 2, "neon.orange", ["Wheel of neon"]);
+  play("key press key.sprayart.color; wait 5t");
+  assert.equal(canPaint(), "glitter.light_blue", "A tap goes back to the paint before");
+  assert.equal(wheel("key press 1"), "matte.red", "A kind's last paint is taken without a flick");
+  // Its can is the last of the three below the wheel.
+  assert.equal(wheel(`scroll 2; click ${x + 42},${y + 84}`, ["Wide jet"]), "neon.orange");
   play(`turn ${red.join(" ")}; wait 3t; key press key.pickItem; wait 5t`);
   assert.equal(canPaint(), "matte.red");
 }

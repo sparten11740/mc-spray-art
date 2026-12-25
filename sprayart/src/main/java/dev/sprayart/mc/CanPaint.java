@@ -20,8 +20,7 @@ public final class CanPaint {
     private static final String BEFORE = SprayArt.MOD_ID + ":paint_before";
     /** What it was last set to of a kind, whose name follows. */
     private static final String LAST = SprayArt.MOD_ID + ":last_";
-    /** What a new can sprays, and what a tap swaps it to. */
-    private static final Paint FIRST = new Paint(Finish.MATTE, PaintColor.RED);
+    /** What a tap swaps a new can to. */
     private static final Paint SECOND = new Paint(Finish.MATTE, PaintColor.BLACK);
     /** The layer of the picture that shows the color. */
     private static final int LABEL = 1;
@@ -30,7 +29,7 @@ public final class CanPaint {
     }
 
     public static Paint of(ItemStack can) {
-        return read(can, KEY, FIRST);
+        return read(can, KEY, first(Finish.MATTE));
     }
 
     /** The one before the one it is set to. */
@@ -41,7 +40,16 @@ public final class CanPaint {
     /** The last one of a kind. */
     public static Paint last(ItemStack can, Finish finish) {
         Paint now = of(can);
-        return now.finish() == finish ? now : read(can, last(finish), new Paint(finish, FIRST.color()));
+        return now.finish() == finish ? now : read(can, last(finish), first(finish));
+    }
+
+    /** What a new can has of each kind, plain red in it. */
+    private static Paint first(Finish finish) {
+        return new Paint(finish, switch (finish) {
+            case MATTE -> PaintColor.RED;
+            case GLITTER -> PaintColor.LIGHT_BLUE;
+            case NEON -> PaintColor.PINK;
+        });
     }
 
     private static String last(Finish finish) {

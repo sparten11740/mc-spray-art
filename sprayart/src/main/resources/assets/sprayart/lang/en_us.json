@@ -15,7 +15,7 @@
   "item.sprayart.spray_can": "Spray Can",
   "key.categories.sprayart": "Spray Art",
   "key.category.sprayart.spray_can": "Spray Art",
-  "key.sprayart.color": "Next Color, or Hold for Color and Width",
+  "key.sprayart.color": "Previous Paint, or Hold for Paint and Width",
   "key.sprayart.undo": "Undo Last Stroke",
   "message.sprayart.banned": "You are banned from painting here",
   "paint.sprayart.glitter": "%s Glitter",

@@ -48,10 +48,16 @@ Luminel draws at most 256 lights a frame, so one light serves the canvases of a 
 
 Built:
 
-- One spray can with the 16 dye colors. Its label shows the color. Holding V opens a wheel of the colors, where
-  scrolling sets one of five widths, and a tap goes on to the next color. Picking a painted block takes its color. Hold
-  use to spray a wall within 4.5 blocks: farther away the spot is wider and thinner. A mist in the can's color flies to
-  the wall, and the can hisses. Everyone nearby sees and hears it.
+- One spray can with plain paint, glitter and neon. Its label shows the color. Hold use to spray a wall within 4.5
+  blocks: farther away the spot is wider and thinner. A mist in the can's color flies to the wall, and the can hisses.
+  Everyone nearby sees and hears it.
+- Holding V opens a wheel with eight colors of one kind of paint. A flick of the mouse turns a jet of paint to one,
+  however far it goes, and letting go takes it. The keys 1 to 3, or a click on one of the three cans below, show the
+  wheel of another kind, where the same direction is about the same color. Letting go without a flick takes the last
+  color of that kind, which the can remembers. A tap on V goes back to the paint before. Scrolling sets one of five
+  widths, as the jet shows. The wheel fits an interface 240 pixels high, the lowest there is.
+- Picking a painted block takes its paint, also one that is not on the wheels. Planned: a screen to put other colors
+  on them.
 - Paint sits on full, sturdy faces of blocks that occlude. Glass comes later, as paint is drawn before it.
 - More of the same paint builds up. Other paint takes a texel over by chance, the likelier the thicker it lands, and
   never makes it thinner. Edges are speckled and thin paint covers in the end. Nothing blends, as a byte can't hold two
