@@ -126,7 +126,7 @@ function filesIn(folder) {
 
 /** Check the classes, and every resource written or generated for this format, in the final remapped jar. */
 function auditContents(name, paths, loader, format) {
-  const classes = ["SprayArt", "BuildInfo", "mc/SprayCan",
+  const classes = ["SprayArt", "BuildInfo", "mc/SprayCan", "paint/ChunkPaint",
     "compat/Compat", "compat/VersionFit",
     "compat/luminel/client/LuminelIntegration", ...loaderClasses(loader)];
   const required = [...classes.map((path) => `dev/sprayart/${path}.class`), "dev/sprayart/build.properties",
