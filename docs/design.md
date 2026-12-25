@@ -42,11 +42,14 @@ fails on a required dependency or a bundled Luminel class. The lowest version th
 from Luminel's guide: 1.2.5 on 26.1.x, 1.2.6 on 26.4 (a crash fix), 1.6.0 on 26.4.1 with NeoForge. Every node is
 booted and playtested with and without it.
 The one use: neon paint casts its color as light. Without Luminel it is only drawn at full brightness.
-The canvases in a square of 2 x 2 blocks on a wall share a light. Four times the neon makes it twice as bright, so
-a small tag glows and a mural doesn't dazzle. The square and the reach never change with the amount of neon, or all
-lights would jump. The nearest 48 within 48 blocks shine, out of the 256 that Luminel draws a frame, with the lowest
-priority, and dimmer toward the farthest of them. They are worked out again, once in 5 ticks at most, only when neon changed or the camera moved 4 blocks. New
-canvases are searched for neon 60 a tick.
+The canvases in a square of 2 x 2 blocks on a wall share a light. Four times the neon makes it twice as bright, so a
+small tag glows and a mural doesn't dazzle. The square and the reach never change with the amount of neon, or all lights
+would jump. The nearest 48 within 48 blocks shine, out of the 256 that Luminel draws a frame, with the lowest priority,
+and dimmer toward the farthest of them. They are worked out again, once in 5 ticks at most, only when neon changed or
+the camera moved 4 blocks. New canvases are searched for neon 60 a tick.
+Measured before a wall of 1,280 canvases full of neon, on 1.21.1 with NeoForge and Luminel 1.6.0 on an M1 Max: 0.8 ms of
+GPU time a frame without lights, 2.6 to 3.3 ms with one and 2.6 to 3.1 ms with 48. So it is Luminel's pass that costs,
+and a place with any other lamp has paid for it already. Without Luminel the neon costs 0.05 ms.
 
 ## Gameplay, first version
 
