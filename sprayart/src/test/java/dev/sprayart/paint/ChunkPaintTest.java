@@ -8,7 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -55,6 +58,24 @@ final class ChunkPaintTest {
         }
         paint.rest();
         assertEquals(saved, HexFormat.of().formatHex(paint.save()));
+    }
+
+    @Test
+    void onePaintersPaintIsTakenOff() {
+        ChunkPaint paint = painted(1);
+        int key = paint.keys().iterator().next();
+        spray(paint, key, BEN, new Spot(200, 90, 60, 4, false, 7, 1));
+        int bens = paint.painters(key).get(BEN);
+        assertEquals(List.of(ANNA, BEN), List.copyOf(paint.painters(key).keySet()), "most first");
+        Patch patch = new Patch(ANNA, new Track());
+        assertTrue(paint.clear(key, ANNA, patch));
+        assertEquals(Map.of(BEN, bens), paint.painters(key));
+        assertFalse(paint.clear(key, ANNA, new Patch(ANNA, new Track())));
+        assertTrue(paint.undo(key, patch));
+        assertEquals(Set.of(ANNA, BEN), paint.painters(key).keySet());
+        assertTrue(paint.clear(key, null, new Patch(ANNA, new Track())));
+        assertEquals(0, paint.count());
+        assertEquals(Map.of(), paint.painters(key));
     }
 
     /** The game may save between a stroke and the end of its tick, when the change is sent. */

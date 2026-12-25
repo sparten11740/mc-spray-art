@@ -1,6 +1,7 @@
 package dev.sprayart.server;
 
 import dev.sprayart.SprayArt;
+import dev.sprayart.mc.Aim;
 import dev.sprayart.mc.CanColor;
 import dev.sprayart.mc.PaintStorage;
 import dev.sprayart.mc.SprayTool;
@@ -10,6 +11,8 @@ import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.Histories;
 import dev.sprayart.paint.PaintColor;
 import dev.sprayart.paint.Patch;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,15 +26,21 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.storage.LevelResource;
 
 /** All that happens to paint on a running server. Only the server's thread may use it. */
 public final class Graffiti {
+    /** Beside the world's own files. */
+    private static final String BANS = "sprayart-banned.txt";
+    /** Who cleans where no player asked for it. */
+    private static final UUID NOBODY = new UUID(0, 0);
     /** The server of this process. A client has one after another, one for each world it opens. */
     private static Graffiti running;
     private final MinecraftServer server;
     private final Map<UUID, Sprayer> sprayers = new HashMap<>();
     private final Histories<Place> histories = new Histories<>();
     private final PaintSync sync = new PaintSync();
+    private final Bans bans;
 
     /** A canvas on this server. */
     record Place(ResourceKey<Level> level, int chunkX, int chunkZ, int key) {
@@ -39,6 +48,16 @@ public final class Graffiti {
 
     private Graffiti(MinecraftServer server) {
         this.server = server;
+        bans = readBans(server.getWorldPath(LevelResource.ROOT).resolve(BANS));
+    }
+
+    private static Bans readBans(Path file) {
+        try {
+            return Bans.read(file);
+        } catch (IOException e) {
+            SprayArt.LOG.error("Could not read who may not paint, so everyone may", e);
+            return new Bans(file);
+        }
     }
 
     public static Graffiti of(MinecraftServer server) {
@@ -144,6 +163,48 @@ public final class Graffiti {
             List.copyOf(paint.keys()).stream().filter(key -> !Walls.holds(chunk, painted.pos(key),
                 Direction.from3DDataValue(ChunkPaint.face(key)))).forEach(key -> remove(painted, key));
         }
+    }
+
+    Bans bans() {
+        return bans;
+    }
+
+    /** How many texels each painter has on the canvas that a player looks at, most first. */
+    Map<UUID, Integer> painters(ServerLevel level, Aim aim) {
+        ChunkPaint paint = PaintStorage.get().existing(level.getChunkAt(aim.block()));
+        return paint == null ? Map.of() : paint.painters(aim.key());
+    }
+
+    /**
+     * Takes paint off every block around a place whose chunk is loaded. It is a stroke of the player who asks, who can
+     * undo the newest part of it.
+     *
+     * @param painter whose paint goes, and everyone's where that is null
+     * @param cleaner null where it is no player
+     * @return how many canvases changed
+     */
+    int clean(ServerLevel level, BlockPos middle, int radius, UUID painter, ServerPlayer cleaner) {
+        UUID owner = cleaner == null ? NOBODY : cleaner.getUUID();
+        histories.begin(owner);
+        int changed = 0;
+        for (PaintedChunk painted : List.copyOf(sync.all())) {
+            ChunkPaint paint = painted.level == level ? PaintStorage.get().existing(painted.chunk) : null;
+            if (paint != null) {
+                changed += (int) List.copyOf(paint.keys()).stream().filter(key ->
+                    painted.pos(key).closerThan(middle, radius) && clean(painted, key, painter, owner)).count();
+                // All chunks together would unpack a lot by the end of the tick.
+                paint.rest();
+            }
+        }
+        histories.begin(owner);
+        histories.forget(NOBODY);
+        return changed;
+    }
+
+    private boolean clean(PaintedChunk painted, int key, UUID painter, UUID owner) {
+        Place place = new Place(painted.level.dimension(), painted.x, painted.z, key);
+        return change(painted.level, painted.chunk, key,
+            paint -> histories.record(owner, place, patch -> paint.clear(key, painter, patch)));
     }
 
     Histories<Place> histories() {

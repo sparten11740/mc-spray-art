@@ -7,3 +7,4 @@
 - A pressure washer and an eraser to take paint off.
 - Undo for your last strokes.
 - Paint goes when its block is broken or replaced, and stays on copper that ages.
+- `/sprayart` for operators: who painted a wall, taking paint off an area, and banning a player from painting.

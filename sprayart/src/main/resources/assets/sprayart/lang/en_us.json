@@ -1,4 +1,15 @@
 {
+  "commands.sprayart.ban": "%s can no longer paint",
+  "commands.sprayart.ban.already": "Nothing changed. %s was already banned from painting",
+  "commands.sprayart.clean": "Block faces cleaned: %s",
+  "commands.sprayart.clean.none": "There is no such paint within %s blocks",
+  "commands.sprayart.pardon": "%s can paint again",
+  "commands.sprayart.pardon.already": "Nothing changed. %s was not banned from painting",
+  "commands.sprayart.unsaved": "This could not be saved, so it holds only until the server stops",
+  "commands.sprayart.who": "Painted by %s",
+  "commands.sprayart.who.none": "There is no paint where you look",
+  "commands.sprayart.who.share": "%s (%s%%)",
+  "commands.sprayart.who.unknown": "someone unknown",
   "item.sprayart.eraser": "Eraser",
   "item.sprayart.pressure_washer": "Pressure Washer",
   "item.sprayart.spray_can": "Spray Can",
@@ -6,5 +17,6 @@
   "key.category.sprayart.spray_can": "Spray Art",
   "key.sprayart.color": "Next Color, or Hold for Color and Width",
   "key.sprayart.undo": "Undo Last Stroke",
+  "message.sprayart.banned": "You are banned from painting here",
   "subtitles.sprayart.spray": "Spray can hisses"
 }

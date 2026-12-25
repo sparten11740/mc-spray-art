@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -52,6 +53,9 @@ public final class Sprayer {
     }
 
     void spray(ServerPlayer player, SprayTool tool) {
+        if (isBanned(player)) {
+            return;
+        }
         Aim aim = Aim.of(player, tool.reach()).orElse(null);
         if (aim == null) {
             last = null;
@@ -70,9 +74,25 @@ public final class Sprayer {
 
     /** The newest stroke, on every canvas where the player may still paint. The rest of it is given up. */
     void undo(ServerPlayer player) {
+        if (isBanned(player)) {
+            return;
+        }
         last = null;
         ServerLevel level = (ServerLevel) player.level();
         graffiti.histories().undo(player.getUUID(), (place, patch) -> undo(player, level, place, patch));
+    }
+
+    /** Tells one who is. */
+    private boolean isBanned(ServerPlayer player) {
+        boolean banned = graffiti.bans().contains(player.getUUID());
+        if (banned) {
+            Component why = Component.translatable("message.sprayart.banned");
+            //? if >=26.1 {
+            /*player.sendOverlayMessage(why);
+            *///?} else
+            player.displayClientMessage(why, true);
+        }
+        return banned;
     }
 
     private void undo(ServerPlayer player, ServerLevel level, Place place, Patch patch) {

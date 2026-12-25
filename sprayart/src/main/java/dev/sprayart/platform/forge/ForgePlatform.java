@@ -5,6 +5,7 @@ import dev.sprayart.mc.BytesPayload;
 import dev.sprayart.mc.ClientLink;
 import dev.sprayart.mc.Platform;
 import dev.sprayart.server.Graffiti;
+import dev.sprayart.server.PaintCommands;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.ChunkEvent;
@@ -49,12 +51,17 @@ public final class ForgePlatform implements Platform {
             .consumerMainThread((message, context) -> heard(context.get().getSender(), message.bytes)).add();
         MinecraftForge.EVENT_BUS.addListener(ForgePlatform::tick);
         MinecraftForge.EVENT_BUS.addListener(ForgePlatform::loaded);
+        MinecraftForge.EVENT_BUS.addListener(ForgePlatform::commands);
     }
 
     private static void heard(ServerPlayer player, byte[] message) {
         if (player != null) {
             Graffiti.of(player.server).heard(player, message);
         }
+    }
+
+    private static void commands(RegisterCommandsEvent event) {
+        PaintCommands.register(event.getDispatcher());
     }
 
     private static void tick(TickEvent.ServerTickEvent event) {

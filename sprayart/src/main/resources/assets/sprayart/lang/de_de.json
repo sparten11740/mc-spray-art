@@ -1,4 +1,15 @@
 {
+  "commands.sprayart.ban": "%s kann nicht mehr sprühen",
+  "commands.sprayart.ban.already": "Nichts hat sich geändert. %s durfte schon nicht mehr sprühen",
+  "commands.sprayart.clean": "Gereinigte Blockseiten: %s",
+  "commands.sprayart.clean.none": "Im Umkreis von %s Blöcken gibt es keine solche Farbe",
+  "commands.sprayart.pardon": "%s kann wieder sprühen",
+  "commands.sprayart.pardon.already": "Nichts hat sich geändert. %s durfte bereits sprühen",
+  "commands.sprayart.unsaved": "Das ließ sich nicht speichern und gilt nur, bis der Server stoppt",
+  "commands.sprayart.who": "Gesprüht von %s",
+  "commands.sprayart.who.none": "Wo du hinschaust, ist keine Farbe",
+  "commands.sprayart.who.share": "%s (%s %%)",
+  "commands.sprayart.who.unknown": "jemand Unbekanntem",
   "item.sprayart.eraser": "Radierer",
   "item.sprayart.pressure_washer": "Hochdruckreiniger",
   "item.sprayart.spray_can": "Sprühdose",
@@ -6,5 +17,6 @@
   "key.category.sprayart.spray_can": "Spray Art",
   "key.sprayart.color": "Nächste Farbe, halten für Farbe und Breite",
   "key.sprayart.undo": "Letzten Strich zurücknehmen",
+  "message.sprayart.banned": "Du darfst hier nicht sprühen",
   "subtitles.sprayart.spray": "Sprühdose zischt"
 }

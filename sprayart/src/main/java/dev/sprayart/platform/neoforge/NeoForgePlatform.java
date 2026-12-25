@@ -4,6 +4,7 @@ import dev.sprayart.mc.BytesPayload;
 import dev.sprayart.mc.ClientLink;
 import dev.sprayart.mc.Platform;
 import dev.sprayart.server.Graffiti;
+import dev.sprayart.server.PaintCommands;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 //? if >=1.21.11
@@ -16,6 +17,7 @@ import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.NeoForge;
 //? if <1.21.11
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -30,6 +32,7 @@ final class NeoForgePlatform implements Platform {
     NeoForgePlatform(IEventBus modBus) {
         modBus.addListener(NeoForgePlatform::registerPayloads);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> Graffiti.of(event.getServer()).tick());
+        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> PaintCommands.register(event.getDispatcher()));
         NeoForge.EVENT_BUS.addListener((ChunkEvent.Load event) -> {
             if (event.getLevel() instanceof ServerLevel level && event.getChunk() instanceof LevelChunk chunk) {
                 Graffiti.of(level.getServer()).loaded(level, chunk);

@@ -2,6 +2,8 @@ package dev.sprayart.gametest;
 
 //? if <1.21
 /*import com.mojang.authlib.GameProfile;*/
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.sprayart.mc.CanColor;
 import dev.sprayart.mc.PaintStorage;
 import dev.sprayart.mc.PaintItem;
@@ -12,11 +14,13 @@ import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.PaintColor;
 import dev.sprayart.paint.Texel;
 import dev.sprayart.server.Graffiti;
+import dev.sprayart.server.PaintCommands;
 //? if <1.21
 /*import io.netty.channel.embedded.EmbeddedChannel;*/
 import java.util.Map;
 //? if <1.21
 /*import java.util.UUID;*/
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -32,6 +36,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WeatheringCopper;
+import net.minecraft.world.phys.Vec3;
 
 /** A player on a real server sprays a wall, takes it back, and paints nothing where they may not. */
 final class SprayChecks {
@@ -100,6 +105,7 @@ final class SprayChecks {
             heard(ToolMessage.Kind.UNDO, 0);
         }
         checkBlocks();
+        checkCommands();
         player.setGameMode(GameType.ADVENTURE);
         spray();
         require(texel() == Texel.BARE, "one who may not build may not paint");
@@ -129,6 +135,46 @@ final class SprayChecks {
         become(Blocks.AIR);
         become(Blocks.STONE);
         require(texel() == Texel.BARE, "paint goes with a broken block");
+    }
+
+    /** Operators learn whose paint it is, take it off, and keep a player from painting. */
+    private void checkCommands() {
+        spray();
+        require(painters() == 1, "the wall has one painter");
+        command("clean 4 @p");
+        require(texel() == Texel.BARE, "a player's paint is taken off");
+        heard(ToolMessage.Kind.UNDO, 0);
+        require(texel() != Texel.BARE, "the operator can undo that");
+        command("clean 4");
+        require(texel() == Texel.BARE, "everyone's paint is taken off");
+        command("ban @p");
+        spray();
+        require(texel() == Texel.BARE, "one who is banned paints nothing");
+        command("pardon @p");
+        spray();
+        require(texel() != Texel.BARE, "one who is pardoned paints again");
+        command("clean 4");
+    }
+
+    /** Runs a command of the mod as the server does, in the player's place. */
+    private void command(String command) {
+        level.getServer().getCommands().performPrefixedCommand(source(), "sprayart " + command);
+    }
+
+    /** How many painters the command finds. Only a dispatcher of our own hands back what it returns. */
+    private int painters() {
+        CommandDispatcher<CommandSourceStack> commands = new CommandDispatcher<>();
+        PaintCommands.register(commands);
+        try {
+            return commands.execute("sprayart who", source());
+        } catch (CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private CommandSourceStack source() {
+        return level.getServer().createCommandSourceStack().withLevel(level).withPosition(Vec3.atCenterOf(wall))
+            .withEntity(player).withSuppressedOutput();
     }
 
     /** Sets the wall and lets the tick end. */

@@ -68,6 +68,21 @@ public final class Canvas {
         return old != cell;
     }
 
+    /** Takes off what one painter painted, or everyone where that is null. Whether there was any. */
+    boolean clear(UUID painter, Patch patch) {
+        int number = painter == null ? Painters.UNKNOWN : Painters.number(painter);
+        boolean changed = false;
+        for (int at = 0; at < TEXELS; at++) {
+            int old = cells[at];
+            if (old != 0 && (painter == null || painter(old) == number)) {
+                set(at, 0);
+                patch.note(at, old, 0, false);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
     public boolean isBare() {
         return painted == 0;
     }

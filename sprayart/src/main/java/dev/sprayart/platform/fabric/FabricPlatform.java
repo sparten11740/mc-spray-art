@@ -3,6 +3,8 @@ package dev.sprayart.platform.fabric;
 import dev.sprayart.mc.BytesPayload;
 import dev.sprayart.mc.Platform;
 import dev.sprayart.server.Graffiti;
+import dev.sprayart.server.PaintCommands;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -27,6 +29,7 @@ final class FabricPlatform implements Platform {
             Graffiti.of(level.getServer()).loaded(level, chunk));
         *///?} else
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> Graffiti.of(level.getServer()).loaded(level, chunk));
+        CommandRegistrationCallback.EVENT.register((dispatcher, access, kind) -> PaintCommands.register(dispatcher));
         listen();
     }
 

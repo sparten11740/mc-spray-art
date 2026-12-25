@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -143,6 +144,29 @@ public final class ChunkPaint {
      */
     public boolean undo(int key, Patch patch) {
         return change(key, patch::undo);
+    }
+
+    /**
+     * Takes off what one painter painted on a canvas, or everyone where that is null. Whether there was any.
+     *
+     * @param patch notes what went, to be undone
+     */
+    public boolean clear(int key, UUID painter, Patch patch) {
+        return entries.containsKey(key) && change(key, canvas -> canvas.clear(painter, patch));
+    }
+
+    /** How many texels each painter has on a canvas, most first, and those of nobody known under null. */
+    public Map<UUID, Integer> painters(int key) {
+        Canvas canvas = get(key);
+        Map<UUID, Integer> texels = new HashMap<>();
+        if (canvas != null) {
+            Arrays.stream(canvas.cells()).filter(cell -> cell != 0)
+                .forEach(cell -> texels.merge(Painters.painter(Canvas.painter(cell)), 1, Integer::sum));
+        }
+        Map<UUID, Integer> sorted = new LinkedHashMap<>();
+        texels.entrySet().stream().sorted(Map.Entry.<UUID, Integer>comparingByValue().reversed())
+            .forEach(painter -> sorted.put(painter.getKey(), painter.getValue()));
+        return sorted;
     }
 
     private boolean change(int key, Predicate<Canvas> change) {
