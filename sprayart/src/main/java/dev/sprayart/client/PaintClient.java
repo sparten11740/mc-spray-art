@@ -37,6 +37,7 @@ public final class PaintClient {
     private final PaintAtlas atlas = new PaintAtlas();
     private final ClientPaint paint = new ClientPaint();
     private final PaintRenderer renderer = new PaintRenderer(paint, atlas);
+    private final Sprays sprays = new Sprays();
     private final Consumer<byte[]> toServer;
     private final KeyMapping undo = key("undo", InputConstants.KEY_Z);
     private final KeyMapping nextColor = key("next_color", InputConstants.KEY_V);
@@ -82,6 +83,7 @@ public final class PaintClient {
         enter(game.level);
         if (level != null) {
             renderer.tick(level, ticks++);
+            sprays.tick(level);
         }
         LocalPlayer player = game.player;
         ItemStack held = player == null ? null : SprayTool.held(player).orElse(null);
