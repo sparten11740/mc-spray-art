@@ -28,9 +28,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Open while its key is held. A flick of the mouse turns a jet of paint to one of eight colors, the mouse's wheel sets
- * the width, and letting go takes them. A can below for each kind of paint has a wheel of its own, by its key or a
- * click. Letting go without a flick takes the last color of the kind, and a tap goes back to the paint before.
+ * Open while its key is held. A flick of the mouse turns a jet of paint to one of eight colors, and letting go takes
+ * it. A key, a click or the mouse's wheel sets one of three sizes at once. A can below for each kind of paint has a
+ * wheel of its own, by its key or a click. Letting go without a flick takes the last color of the kind, and a tap goes
+ * back to the paint before.
  */
 final class ColorWheel extends Screen {
     private static final Dial DIAL = new Dial(Palette.SIZE);
@@ -41,6 +42,9 @@ final class ColorWheel extends Screen {
     private static final int ABOVE = 22;
     private static final int CANS_BELOW = 106;
     private static final int CANS_APART = 42;
+    /** The middle of the sizes right of the wheel's, with a gap to the cans, and below it for a tool without paint. */
+    private static final int SIZES_ASIDE = 96;
+    private static final int SIZES_BELOW = 60;
     /** How far the can of the kind that is shown stands out. */
     private static final int LIFT = 3;
     private static final int NAME_BELOW = 17;
@@ -90,6 +94,8 @@ final class ColorWheel extends Screen {
     /** When another kind was chosen, or long ago. */
     private long shaken = drawn - (long) (SHAKE * NANOS);
     private int step;
+    /** Whether another size was chosen. */
+    private boolean resized;
     private int ticks;
 
     ColorWheel(KeyMapping key, ItemStack tool, Consumer<Paint> takePaint, IntConsumer takeWidth) {
@@ -125,7 +131,7 @@ final class ColorWheel extends Screen {
         if (current == null) {
             return true;
         }
-        boolean tapped = ticks < TAP && !stick.points() && kind == current.finish();
+        boolean tapped = ticks < TAP && !resized && !stick.points() && kind == current.finish();
         Paint chosen = tapped ? before : shown();
         if (!chosen.equals(current)) {
             takePaint.accept(chosen);
@@ -148,16 +154,24 @@ final class ColorWheel extends Screen {
     }
 
     private boolean scrolled(double notches) {
-        int now = ToolWidth.within(step + (int) Math.signum(notches));
-        if (now != step) {
-            step = now;
-            takeWidth.accept(step);
-        }
+        resize(ToolWidth.within(step + (int) Math.signum(notches)));
         return true;
     }
 
-    /** Whether it was the key of a kind, whose wheel is shown then. */
+    private void resize(int now) {
+        if (now != step) {
+            step = now;
+            resized = true;
+            takeWidth.accept(step);
+        }
+    }
+
+    /** Whether it was the key for the next size, or of a kind, whose wheel is shown then. */
     private boolean pressed(int keyCode) {
+        if (keyCode == BrushSizes.KEY) {
+            resize((step + 1) % ToolWidth.STEPS);
+            return true;
+        }
         for (int index = 0; index < last.size(); index++) {
             if (keyCode == InputConstants.KEY_1 + index || keyCode == InputConstants.KEY_NUMPAD1 + index) {
                 show(KINDS.get(index));
@@ -167,8 +181,14 @@ final class ColorWheel extends Screen {
         return false;
     }
 
-    /** Whether a can was clicked. The way there was no flick. */
+    /** Whether a size or a can was clicked. The way there was no flick. */
     private boolean clicked(double x, double y) {
+        int size = BrushSizes.at(x - sizesX(), y - sizesY());
+        if (size >= 0) {
+            stick = new Stick(REACH);
+            resize(size);
+            return true;
+        }
         for (int index = 0; index < last.size(); index++) {
             double right = x - canX(index);
             double below = y - canY();
@@ -202,8 +222,17 @@ final class ColorWheel extends Screen {
         return height / 2 - ABOVE + CANS_BELOW;
     }
 
+    private int sizesX() {
+        return width / 2 + (current == null ? 0 : SIZES_ASIDE);
+    }
+
+    private int sizesY() {
+        return current == null ? height / 2 + SIZES_BELOW : canY();
+    }
+
     private void draw(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.fill(0, 0, width, height, DARK);
+        BrushSizes.draw(graphics, sizesX(), sizesY(), sizesY() + WheelTexture.CAN / 2 + 1, step);
         if (current == null) {
             for (Blot.Run run : WATERS.get(step).runs()) {
                 graphics.fill(width / 2 + run.left(), height / 2 + run.top(), width / 2 + run.right(),
@@ -230,7 +259,7 @@ final class ColorWheel extends Screen {
             boolean lit = KINDS.get(index) == kind;
             WheelTexture.can(graphics, lit ? shown : last.get(index), canX(index), canY() - (lit ? LIFT : 0),
                 lit ? 255 : 128);
-            KeyCap.draw(graphics, index, canX(index), canY() + WheelTexture.CAN / 2 + 1, lit);
+            KeyCap.draw(graphics, (char) ('1' + index), canX(index), canY() + WheelTexture.CAN / 2 + 1, lit);
         }
         graphics.drawCenteredString(font, PaintClient.name(shown, isEmpty(shown)), width / 2,
             middleY() + NAME_BELOW, WHITE);
@@ -305,7 +334,7 @@ final class ColorWheel extends Screen {
     //? if >=1.21.9 {
     /*@Override
     public boolean keyPressed(KeyEvent event) {
-        return pressed(event.key()) || super.keyPressed(event);
+        return !key.matches(event) && pressed(event.key()) || super.keyPressed(event);
     }
 
     @Override
@@ -325,7 +354,7 @@ final class ColorWheel extends Screen {
     *///?} else {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        return pressed(keyCode) || super.keyPressed(keyCode, scanCode, modifiers);
+        return !key.matches(keyCode, scanCode) && pressed(keyCode) || super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override

@@ -5,13 +5,13 @@ import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 
-/** How wide a tool is set to, as one of a few steps. */
+/** How wide a tool is set to: fine, as it is by itself, or wide. */
 public final class ToolWidth {
     /** Each step in percent of the tool's own width. */
-    private static final List<Integer> PERCENT = List.of(40, 65, 100, 150, 200);
+    private static final List<Integer> PERCENT = List.of(40, 100, 200);
     public static final int STEPS = PERCENT.size();
     /** The step of a new tool. */
-    private static final int MIDDLE = 2;
+    private static final int MIDDLE = 1;
     private static final String KEY = SprayArt.MOD_ID + ":width";
 
     private ToolWidth() {

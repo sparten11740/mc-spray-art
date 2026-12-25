@@ -106,6 +106,11 @@ function canPaint() {
   return /sprayart:paint\W+([a-z_.]+)/.exec(reply)?.[1];
 }
 
+/** The step of the can's width, from 0 on, as the server has it on the item. */
+function canWidth() {
+  return Number(/sprayart:width\W+(\d)/.exec(JSON.stringify(play("server data get entity @p SelectedItem")))?.[1]);
+}
+
 /** The middle of the screen while the wheel is open, in the pixels of the interface. */
 function middle() {
   return play("key down key.sprayart.color; wait 8t; screen full").size.map((side) => Math.floor(side / 2));
@@ -137,6 +142,14 @@ function checkWheel(red) {
   assert.equal(wheel("key press 1"), "matte.red", "A kind's last paint is taken without a flick");
   // Its can is the last of the three below the wheel.
   assert.equal(wheel(`scroll 2; click ${x + 42},${y + 84}`, ["Wide jet"]), "neon.orange");
+  assert.equal(canWidth(), 2, "Scrolling up makes it wide");
+  // Held no longer than a tap, which keeps the paint where the size was changed.
+  play("key down key.sprayart.color; wait 2t; key press c; wait 1t; key up key.sprayart.color; wait 5t");
+  assert.equal(canWidth(), 0, "After the widest comes the finest");
+  assert.equal(canPaint(), "neon.orange");
+  // The dot in the middle of the three, right of the cans.
+  wheel(`key press c; key press c; wait 1t; click ${x + 91},${y + 84}`, ["Sizes"]);
+  assert.equal(canWidth(), 1, "A click on a dot takes its size");
   play(`turn ${red.join(" ")}; wait 3t; key press key.pickItem; wait 5t`);
   assert.equal(canPaint(), "matte.red");
 }

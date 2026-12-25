@@ -8,7 +8,7 @@
 - Neon glows in the dark. With Luminel, it also lights up its surroundings.
 - In Survival, a can runs on dyes, loaded in a crafting grid. An amethyst shard makes glitter of them, and a glow ink
   sac neon.
-- Five widths, going back to the paint before with a tap, and picking paint off a wall.
+- Three brush sizes on the wheel, going back to the paint before with a tap, and picking paint off a wall.
 - A pressure washer and an eraser to take paint off. The washer also pushes things away and puts out fires.
 - Undo for your last strokes.
 - Paint goes when its block is broken or replaced, and stays on copper that ages.
