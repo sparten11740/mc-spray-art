@@ -1,7 +1,7 @@
 package dev.sprayart.client;
 
 import dev.sprayart.mc.Aim;
-import dev.sprayart.mc.CanColor;
+import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.Jet;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.paint.Paint;
@@ -49,7 +49,7 @@ final class Mist {
         Vec3 from = nozzle(player);
         if (SprayTool.isCan(stack)) {
             Vec3 way = player.pick(tool.reach(), 1, false).getLocation().subtract(from);
-            fly(level.getRandom(), from, way, MIST_A_TICK, CanColor.of(stack).rgb());
+            fly(level.getRandom(), from, way, MIST_A_TICK, CanPaint.of(stack).rgb());
             return;
         }
         Jet jet = Jet.of(player, tool.reach());

@@ -4,13 +4,15 @@ package dev.sprayart.gametest;
 /*import com.mojang.authlib.GameProfile;*/
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import dev.sprayart.mc.CanColor;
+import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.PaintStorage;
 import dev.sprayart.mc.PaintItem;
 import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.ChunkPaint;
+import dev.sprayart.paint.Finish;
+import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.PaintColor;
 import dev.sprayart.paint.Texel;
 import dev.sprayart.server.Graffiti;
@@ -43,6 +45,7 @@ import net.minecraft.world.phys.Vec3;
 /** A player on a real server sprays a wall, takes it back, and paints nothing where they may not. */
 final class SprayChecks {
     private static final int MIDDLE = Canvas.SIZE / 2;
+    private static final Paint LIME = new Paint(Finish.NEON, PaintColor.LIME);
     private final GameTestHelper helper;
     private final ServerLevel level;
     private final ServerPlayer player;
@@ -89,10 +92,9 @@ final class SprayChecks {
         ItemStack can = new ItemStack(PaintItem.SPRAY_CAN.item());
         player.setItemInHand(InteractionHand.MAIN_HAND, can);
         player.setGameMode(GameType.SURVIVAL);
-        heard(ToolMessage.Kind.COLOR, PaintColor.LIME.ordinal());
-        require(CanColor.of(can) == PaintColor.LIME, "the can takes the color its player picks");
+        checkPaints(can);
         spray();
-        require(Texel.paint(texel()) == PaintColor.LIME.ordinal(), "the wall has the can's color where they look");
+        require(Texel.paint(texel()) == LIME.index(), "the wall has the can's paint where they look");
         heard(ToolMessage.Kind.UNDO, 0);
         require(texel() == Texel.BARE, "undo takes the stroke back");
         int fine = painted(0);
@@ -104,7 +106,7 @@ final class SprayChecks {
             spray();
             require(texel() == Texel.BARE, cleaner + " takes paint off the wall");
             heard(ToolMessage.Kind.UNDO, 0);
-            require(Texel.paint(texel()) == PaintColor.LIME.ordinal(), "undo brings back what " + cleaner + " took");
+            require(Texel.paint(texel()) == LIME.index(), "undo brings back what " + cleaner + " took");
             player.setItemInHand(InteractionHand.MAIN_HAND, can);
             heard(ToolMessage.Kind.UNDO, 0);
         }
@@ -118,6 +120,21 @@ final class SprayChecks {
         level.setBlockAndUpdate(wall, Blocks.GLASS.defaultBlockState());
         spray();
         require(texel() == Texel.BARE, "glass takes no paint");
+    }
+
+    /** The can takes the paint its player picks, keeps those it had, and refuses what is none. */
+    private void checkPaints(ItemStack can) {
+        Paint red = CanPaint.of(can);
+        Paint glitter = new Paint(Finish.GLITTER, PaintColor.PINK);
+        heard(ToolMessage.Kind.PAINT, glitter.index());
+        heard(ToolMessage.Kind.PAINT, LIME.index());
+        require(CanPaint.of(can).equals(LIME), "the can takes the paint its player picks");
+        require(CanPaint.before(can).equals(glitter), "the can keeps the paint before");
+        require(CanPaint.last(can, Finish.GLITTER).equals(glitter), "the can keeps the last glitter");
+        require(CanPaint.last(can, Finish.MATTE).equals(red), "the can keeps the last plain paint");
+        // Neon has no gray.
+        heard(ToolMessage.Kind.PAINT, Finish.NEON.ordinal() * PaintColor.COUNT + PaintColor.GRAY.ordinal());
+        require(CanPaint.of(can).equals(LIME), "the can takes no paint that there is not");
     }
 
     /** Paint stays while its block does, copper that ages too, and goes with it. */

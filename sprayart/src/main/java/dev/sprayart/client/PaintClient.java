@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.sprayart.SprayArt;
 import dev.sprayart.mc.Aim;
-import dev.sprayart.mc.CanColor;
+import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.ClientLink;
 //? if >=1.21.9
 /*import dev.sprayart.mc.PaintItem;*/
@@ -13,6 +13,7 @@ import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.PaintMessage;
 import dev.sprayart.net.ToolMessage;
+import dev.sprayart.paint.Finish;
 import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.PaintColor;
 import dev.sprayart.paint.Texel;
@@ -30,6 +31,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 *///?} else
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -108,7 +110,7 @@ public final class PaintClient {
 
     /**
      * Runs at the start of every client tick, before the game looks at its own keys: to pick a painted block takes the
-     * color of the paint.
+     * same paint.
      */
     public void beforeTick() {
         Minecraft game = Minecraft.getInstance();
@@ -120,19 +122,23 @@ public final class PaintClient {
         // The key can't tell of a click without taking it from the game, and a quick one is up again by now.
         byte texel = Aim.of(player, PICK_REACH).map(paint::texel).orElse(Texel.BARE);
         if (texel != Texel.BARE && game.options.keyPickItem.consumeClick()) {
-            pick(player, can, Paint.of(Texel.paint(texel)).color());
+            pick(player, can, Paint.of(Texel.paint(texel)));
         }
     }
 
     /** Opens the wheel, or goes on to the next color where the key is up again already. Only cans have colors. */
     private void choose(LocalPlayer player, ItemStack tool) {
-        PaintColor now = SprayTool.isCan(tool) ? CanColor.of(tool) : null;
+        PaintColor now = SprayTool.isCan(tool) ? CanPaint.of(tool).color() : null;
         if (color.isDown()) {
-            open(new ColorWheel(color, now, ToolWidth.of(tool), chosen -> pick(player, tool, chosen),
+            open(new ColorWheel(color, now, ToolWidth.of(tool), chosen -> pick(player, tool, matte(chosen)),
                 step -> widen(tool, step)));
         } else if (now != null) {
-            pick(player, tool, ColorWheel.after(now));
+            pick(player, tool, matte(ColorWheel.after(now)));
         }
+    }
+
+    private static Paint matte(PaintColor color) {
+        return new Paint(Finish.MATTE, color);
     }
 
     private void widen(ItemStack tool, int step) {
@@ -148,15 +154,24 @@ public final class PaintClient {
     }
 
     /** Sets the can here at once, and the server's then. */
-    private void pick(LocalPlayer player, ItemStack can, PaintColor chosen) {
-        CanColor.set(can, chosen);
-        toServer.accept(new ToolMessage(ToolMessage.Kind.COLOR, chosen.ordinal()).encode());
-        Component name = Component.translatable("color.minecraft." + chosen.id())
-            .withStyle(style -> style.withColor(chosen.rgb()));
+    private void pick(LocalPlayer player, ItemStack can, Paint chosen) {
+        CanPaint.set(can, chosen);
+        toServer.accept(new ToolMessage(ToolMessage.Kind.PAINT, chosen.index()).encode());
+        Component name = name(chosen).withStyle(style -> style.withColor(chosen.rgb()));
         //? if >=26.1 {
         /*player.sendOverlayMessage(name);
         *///?} else
         player.displayClientMessage(name, true);
+    }
+
+    /** What a paint is called. Neon has names of its own, as it has colors. */
+    static MutableComponent name(Paint paint) {
+        MutableComponent color = Component.translatable("color.minecraft." + paint.color().id());
+        return switch (paint.finish()) {
+            case MATTE -> color;
+            case GLITTER -> Component.translatable("paint.sprayart.glitter", color);
+            case NEON -> Component.translatable("paint.sprayart.neon." + paint.color().id());
+        };
     }
 
     /**

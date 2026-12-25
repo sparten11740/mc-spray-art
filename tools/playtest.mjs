@@ -90,10 +90,10 @@ function checkPainting() {
   checkPush();
 }
 
-/** The can's color, as the server has it on the item. */
-function canColor() {
+/** The can's paint, as the server has it on the item. */
+function canPaint() {
   const reply = JSON.stringify(play("server data get entity @p SelectedItem"));
-  return /sprayart:color\W+([a-z_]+)/.exec(reply)?.[1];
+  return /sprayart:paint\W+([a-z_.]+)/.exec(reply)?.[1];
 }
 
 /** The wheel sets the color and the width, and picking paint off the wall, at the angles given, sets its color. */
@@ -101,9 +101,9 @@ function checkWheel(red) {
   const [x, y] = play("key down key.sprayart.color; wait 8t; screen full").size.map((side) => Math.floor(side / 2));
   play(`key down key.sprayart.color; wait 8t; scroll 2; cursor ${x + 40},${y}; wait 3t; screenshot 1280; `
     + "key up key.sprayart.color; wait 5t", ["Color wheel"]);
-  assert.equal(canColor(), "brown");
+  assert.equal(canPaint(), "matte.brown");
   play(`turn ${red.join(" ")}; wait 3t; key press key.pickItem; wait 5t`);
-  assert.equal(canColor(), "red");
+  assert.equal(canPaint(), "matte.red");
 }
 
 /** The washer's jet over the first letters, seen by the player and from the side, and the wall after it. */

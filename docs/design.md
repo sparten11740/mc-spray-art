@@ -124,7 +124,8 @@ own. The client has no cap on its paint yet.
 Built:
 
 - A client sends no strokes. The server knows who holds use with a can, and where they look, so it aims itself, once a
-  tick. All a client sends is undo, the color and the width, 2 bytes each.
+  tick. All a client sends is undo, the paint and the width, 2 bytes each. The server refuses paint that does not
+  exist, such as gray neon.
 - A stroke is a line between its points, not dots, so fast movement leaves no gaps. Curves drawn very fast get corners.
 - The server checks the held can, the loaded chunk, reach, line of sight and a paintable face. Permission is checked for
   every block a spot touches, not only the one aimed at, with the game's own checks and the loader's event for using an

@@ -2,14 +2,14 @@ package dev.sprayart.server;
 
 import dev.sprayart.SprayArt;
 import dev.sprayart.mc.Aim;
-import dev.sprayart.mc.CanColor;
+import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.PaintStorage;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.Histories;
-import dev.sprayart.paint.PaintColor;
+import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Patch;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -89,8 +89,8 @@ public final class Graffiti {
         }
         switch (message.kind()) {
             case UNDO -> sprayer(player).undo(player);
-            case COLOR -> SprayTool.held(player).filter(SprayTool::isCan)
-                .ifPresent(can -> CanColor.set(can, PaintColor.of(message.value())));
+            case PAINT -> SprayTool.held(player).filter(SprayTool::isCan)
+                .ifPresent(can -> CanPaint.set(can, Paint.of(message.value())));
             case WIDTH -> SprayTool.held(player).ifPresent(tool -> ToolWidth.set(tool, message.value()));
         }
     }

@@ -26,7 +26,12 @@ test("English names every key the code asks for", () => {
   const english = read("en_us.json");
   const sources = readdirSync(CODE, { recursive: true }).filter((file) => file.endsWith(".java"))
     .map((file) => readFileSync(join(CODE, file), "utf8")).join("\n");
-  const asked = [...sources.matchAll(/"((?:key|item|message)\.sprayart\.[a-z_.]+)"/g)].map((match) => match[1]);
+  const asked = [...sources.matchAll(/"((?:key|item|message|paint)\.sprayart\.[a-z_.]*[a-z_])"/g)]
+    .map((match) => match[1]);
   asked.push(...ITEMS.map((item) => `item.sprayart.${item}`));
+  // The colors with neon, each a constant with its dye's color and the neon one's.
+  const neons = [...sources.matchAll(/\b([A-Z_]+)\(0x[0-9A-F]{6}, 0x[0-9A-F]{6}\)/g)];
+  assert.equal(neons.length, 14);
+  asked.push(...neons.map((match) => `paint.sprayart.neon.${match[1].toLowerCase()}`));
   asked.forEach((key) => assert.ok(key in english, key));
 });

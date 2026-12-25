@@ -1,9 +1,9 @@
 package dev.sprayart.client;
 
 import dev.sprayart.SprayArt;
-import dev.sprayart.mc.CanColor;
+import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.SprayTool;
-import dev.sprayart.paint.PaintColor;
+import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Spot;
 import java.util.HashMap;
 import java.util.Map;
@@ -30,8 +30,8 @@ final class Sprays {
     private static final float RATTLE_VOLUME = 0.4f;
     private static final float PRESS_VOLUME = 0.3f;
     private final Map<Player, EntityBoundSoundInstance> rattles = new HashMap<>();
-    /** The color of the can each player nearby holds, or nothing for a player without one. */
-    private final Map<Player, Optional<PaintColor>> cans = new HashMap<>();
+    /** The paint of the can each player nearby holds, or nothing for a player without one. */
+    private final Map<Player, Optional<Paint>> cans = new HashMap<>();
     private final Map<Player, Hiss> hisses = new HashMap<>();
     private final ClientPaint paint;
 
@@ -59,10 +59,10 @@ final class Sprays {
         }
     }
 
-    /** A can rattles as it is taken in hand, and as it gets another color. */
+    /** A can rattles as it is taken in hand, and as it gets another paint. */
     private void shake(SoundManager sounds, Player player) {
-        Optional<PaintColor> can = SprayTool.held(player).filter(SprayTool::isCan).map(CanColor::of);
-        Optional<PaintColor> before = cans.put(player, can);
+        Optional<Paint> can = SprayTool.held(player).filter(SprayTool::isCan).map(CanPaint::of);
+        Optional<Paint> before = cans.put(player, can);
         // Who has only just come near has shaken theirs already.
         if (before != null && can.isPresent() && !can.equals(before)) {
             rattles.computeIfAbsent(player, shaker -> play(sounds, RATTLE, RATTLE_VOLUME, shaker));
