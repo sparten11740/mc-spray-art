@@ -2,7 +2,6 @@
 val luminelVersion = parent!!.property("luminel_api_version").toString()
 dependencies {
     add("compileOnly", "dev.luminel:luminel-api:$luminelVersion")
-    add("testImplementation", "dev.luminel:luminel-api-testkit:$luminelVersion")
 }
 
 // Pass absolute local jar paths only to the node being launched. Older loaders remap them for development.

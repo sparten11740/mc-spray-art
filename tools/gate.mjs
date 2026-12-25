@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 /** No commit: what git names the far side of a push that creates a ref, or the near side of one that deletes it. */
 const NO_COMMIT = /^0+$/;
 /** What the jars are booted for: the builds, the nodes' versions, the metadata templates, the loaders' halves,
- * the item and packet they register and the data a server reads. */
+ * the items and packets they register and the data a server reads. */
 const BOOTED_FOR = [/^settings\.gradle\.kts$/, /^build\.gradle\.kts$/, /^gradle\.properties$/, /^gradle\//,
   /^sprayart\/[^/]+\.gradle\.kts$/, /^sprayart\/gradle\.properties$/,
   /^sprayart\/versions\/[^/]+\/gradle\.properties$/,

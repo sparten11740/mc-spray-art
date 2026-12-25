@@ -51,7 +51,7 @@ val platformHalves = mapOf(
 val otherLoaders = (platformHalves.values.flatten().toSet() - platformHalves.getValue(loader))
     .map { "dev/sprayart/platform/$it/**" }
 val treeDir = parent!!.projectDir
-// Select recipes, item definitions and test structures matching the node's data format.
+// Select item models, item definitions and test structures matching the node's data format.
 val dataFormat = property("data_format").toString()
 val sourceSets = the<SourceSetContainer>()
 sourceSets.named("main") {
