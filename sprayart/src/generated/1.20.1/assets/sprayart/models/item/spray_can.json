@@ -3,5 +3,41 @@
   "textures": {
     "layer0": "sprayart:item/spray_can",
     "layer1": "sprayart:item/spray_can_label"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        72,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        1
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -28,
+        8
+      ],
+      "translation": [
+        -3.3,
+        2.9,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    }
   }
 }
