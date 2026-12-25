@@ -25,6 +25,17 @@ final class PaintTest {
     }
 
     @Test
+    void onlyGlitterHasSpecks() {
+        Paint glitter = new Paint(Finish.GLITTER, PaintColor.RED);
+        assertEquals(108, IntStream.range(0, Paint.DICE).filter(dice -> glitter.rgb(dice) != RED.rgb()).count());
+        assertEquals(0xFFFFFF, glitter.rgb(0));
+        assertEquals(0xD79692, glitter.rgb(50));
+        assertEquals(0x731E19, glitter.rgb(100));
+        assertEquals(RED.rgb(), glitter.rgb(255));
+        assertEquals(1, IntStream.range(0, Paint.DICE).map(RED::rgb).distinct().count());
+    }
+
+    @Test
     void neonHasColorsOfItsOwnButNoGrays() {
         assertEquals(0xFF3A1A, new Paint(Finish.NEON, PaintColor.RED).rgb());
         assertEquals(RED.rgb(), new Paint(Finish.GLITTER, PaintColor.RED).rgb());

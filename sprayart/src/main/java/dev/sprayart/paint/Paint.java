@@ -7,6 +7,9 @@ import java.util.stream.IntStream;
 public record Paint(Finish finish, PaintColor color) {
     /** Above every index. Not each below it is a paint. */
     public static final int COUNT = Finish.values().length * PaintColor.COUNT;
+    /** How many different dice there are for a texel. */
+    public static final int DICE = 256;
+    private static final int WHITE = 0xFFFFFF;
     private static final Paint[] ALL = IntStream.range(0, COUNT).mapToObj(Paint::make).toArray(Paint[]::new);
 
     public Paint {
@@ -51,5 +54,31 @@ public record Paint(Finish finish, PaintColor color) {
 
     public int rgb() {
         return finish.rgb(color);
+    }
+
+    /**
+     * Its color at one texel, as glitter has white, lighter and darker specks in it.
+     *
+     * @param dice below {@link #DICE}, by chance, but the same for a texel each time, or the specks would flicker
+     */
+    public int rgb(int dice) {
+        int percent = 100 * dice / DICE;
+        if (finish != Finish.GLITTER || percent >= 42) {
+            return rgb();
+        }
+        if (percent >= 30) {
+            return mix(rgb(), 0, 35);
+        }
+        return percent >= 12 ? mix(rgb(), WHITE, 50) : WHITE;
+    }
+
+    /** One color with so many percent of another in it. */
+    private static int mix(int rgb, int other, int percent) {
+        int mixed = 0;
+        for (int shift = 0; shift < 24; shift += 8) {
+            int from = rgb >> shift & 0xFF;
+            mixed |= from + ((other >> shift & 0xFF) - from) * percent / 100 << shift;
+        }
+        return mixed;
     }
 }

@@ -7,6 +7,7 @@ import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Texel;
 import java.util.BitSet;
+import java.util.SplittableRandom;
 import net.minecraft.resources.ResourceLocation;
 
 /** One texture with a tile for each canvas that is drawn, so that all of them are drawn at once. */
@@ -64,10 +65,13 @@ final class PaintAtlas {
             tile = new NativeImage(TILE, TILE, true);
         }
         Canvas paint = Canvas.unpack(canvas.look);
+        // Each canvas has specks of glitter in other places, and in the same ones each time it is written.
+        SplittableRandom random = new SplittableRandom(31 * canvas.pos.asLong() + canvas.face.ordinal());
         for (int at = 0; at < TILE * TILE; at++) {
             int x = at % TILE;
             int y = at / TILE;
-            int argb = paint == null ? 0 : argb(paint.get(x, y));
+            int dice = random.nextInt(Paint.DICE);
+            int argb = paint == null ? 0 : argb(paint.get(x, y), dice);
             //? if >=1.21.4 {
             /*tile.setPixel(x, y, argb);
             *///?} else
@@ -76,10 +80,10 @@ final class PaintAtlas {
         texture.write(tile, canvas.tile % ACROSS * TILE, canvas.tile / ACROSS * TILE);
     }
 
-    private static int argb(byte texel) {
+    private static int argb(byte texel, int dice) {
         if (texel == Texel.BARE) {
             return 0;
         }
-        return 255 * Texel.coverage(texel) / Texel.FULL << 24 | Paint.of(Texel.paint(texel)).rgb();
+        return 255 * Texel.coverage(texel) / Texel.FULL << 24 | Paint.of(Texel.paint(texel)).rgb(dice);
     }
 }

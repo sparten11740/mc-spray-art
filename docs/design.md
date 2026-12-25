@@ -153,7 +153,7 @@ rules turn spraying off, set who may clean what others painted, and limit the ca
 Built, the simplest that works on every version:
 
 - One texture of 2,048 x 2,048 on the graphics card, with 4,096 tiles, made with the first paint. A canvas that changed
-  uploads its own tile alone.
+  uploads its own tile alone. Glitter gets its white, lighter and darker specks there, in the same places each time.
 - Every frame, a square for each canvas within 128 blocks that faces the camera, all in one draw. It is drawn like the
   text on signs, which has an offset against flicker, light and fog on every version.
 - Light and whether a face is covered are looked up again every 5 ticks, a fifth of the chunks at a time.
@@ -165,7 +165,7 @@ Planned, as far as measurements ask for it:
 - More than 4,096 canvases: the nearest have a tile, by distance and never by view, so turning around evicts nothing.
 - Mip levels, against shimmer far away.
 - At most 64 uploads a frame, nearest first.
-- Neon texels at full light, without and with Luminel.
+- Neon texels at full light, without and with Luminel, and glitter that twinkles.
 - Shader packs: to be tried with Iris and Oculus.
 
 ## Budgets
