@@ -18,6 +18,7 @@
   "key.sprayart.color": "Vorherige Farbe, halten für Farbe und Größe",
   "key.sprayart.undo": "Letzten Strich zurücknehmen",
   "message.sprayart.banned": "Du darfst hier nicht sprühen",
+  "message.sprayart.dry": "Der Tank ist leer. Benutze den Hochdruckreiniger an stehendem Wasser oder einem vollen Kessel",
   "message.sprayart.empty": "Diese Farbe ist leer. Fülle die Dose in einem Crafting-Feld mit Farbstoff auf",
   "message.sprayart.none": "In der Dose ist kein %s",
   "message.sprayart.undo": "Keiner deiner letzten Striche ist in der Nähe",
