@@ -123,7 +123,7 @@ const LETTER_PAINTS = [
 function canPaint() {
   const reply = JSON.stringify(play("server data get entity @p SelectedItem"));
   assert(reply.includes("sprayart:spray_can"), `There is no can in the hand: ${reply}`);
-  return /sprayart:paint\W+([a-z_.]+)/.exec(reply)?.[1] ?? "matte.red";
+  return /sprayart:paint\W+([a-z0-9_.]+)/.exec(reply)?.[1] ?? "matte.red";
 }
 
 /** The step of the can's width, from 0 on, as the server has it on the item. */
@@ -342,6 +342,33 @@ function checkPalette() {
   assert.equal(wheel(`cursor ${x},${y - 40}`, ["Wheel with magenta"]), "matte.magenta");
 }
 
+/** A bench fills the can in hand with a color typed in, and in Survival only for its dyes. Neon goes with ink. */
+function checkBench() {
+  play("server gamemode survival @p; ?server clear @p; server setblock 0 -60 3 sprayart:color_mixing_bench; "
+    + "server tp @p 0.5 -60 0.8 0 32; server item replace entity @p weapon.mainhand with sprayart:spray_can; "
+    + "server give @p red_dye; server give @p yellow_dye; wait 10t");
+  picture("Bench");
+  play("use; wait 5t; key press key.keyboard.3; wait 5t");
+  picture("Bench without all of its price");
+  play("server give @p blue_dye; server give @p glow_ink_sac; wait 5t");
+  const { size, rows } = play("screen full");
+  const click = (label) => {
+    const [x, y, width, height] = rows.find((row) => row.label === label).bounds;
+    return `click ${x + Math.floor(width / 2)},${y + Math.floor(height / 2)}; wait 2t; `;
+  };
+  const [x, y] = size.map((side) => Math.floor(side / 2));
+  play(`${click("Color as Six Digits")}type 12a5b7; wait 5t; click ${x - 86},${y - 52}; wait 2t`);
+  picture("Color typed in at the bench");
+  play(`${click("Fill")}wait 10t`);
+  picture("Filled at the bench");
+  assert.equal(canPaint(), "neon.12a5b7");
+  play("close; wait 5t; server gamemode creative @p; server setblock 0 -60 3 air; wait 5t");
+  play("?server fill -6 -60 4 6 -56 4 stone_bricks; server tp @p 0.5 -60 1.8 0 0; wait 10t; "
+    + "turn -20 0; key down key.use; turn 20 0 15t; key up key.use; wait 10t");
+  picture("A wall in a mixed color");
+  play("server fill -6 -60 4 6 -56 4 air; wait 5t");
+}
+
 /** The settings, found from the list of mods, change the look at once and are kept. The next run starts with it. */
 function checkSettings() {
   const kept = join(run, "config/sprayart.json");
@@ -471,6 +498,7 @@ try {
   scene("a washer's tank", checkTank);
   scene("stained hands", checkHands);
   scene("the paints on the wheel", checkPalette);
+  scene("a bench", checkBench);
   if (loaderOf(node) !== "fabric") scene("the settings", checkSettings);
   play(`leave; delete world ${world}`);
   assert.deepEqual(failed, [], "Some scenes failed, as told above");
