@@ -10,6 +10,7 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 /** What Forge sets up on a client alone. */
 public final class ForgeClient {
@@ -21,6 +22,7 @@ public final class ForgeClient {
         modBus.addListener((RegisterKeyMappingsEvent event) -> client.keys().forEach(event::register));
         modBus.addListener((RegisterColorHandlersEvent.Item event) ->
             event.register(CanPaint::tint, PaintItem.SPRAY_CAN.item()));
+        modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(PaintClient::showUse));
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> tick(client, event));
         MinecraftForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> draw(client, event));
     }

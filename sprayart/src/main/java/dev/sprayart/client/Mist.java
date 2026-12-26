@@ -37,6 +37,13 @@ final class Mist {
     private static final int FALL = 12;
     private static final double FALLING = 0.12;
 
+    /** Where nozzles are, in blocks aside, up and ahead: from the eyes, or in another's hand from the feet. */
+    private static final Vec3 CAN = new Vec3(0.37, -0.22, 0.7);
+    private static final Vec3 WASHER = new Vec3(0.43, -0.25, 1.14);
+    private static final Vec3 HIP = new Vec3(0.29, 0.93, 1.03);
+    /** How much nearer a washer's nozzle is for each block to the wall, or its jet would start behind a close one. */
+    private static final double CLOSEST = 0.7;
+
     private Mist() {
     }
 
@@ -46,13 +53,15 @@ final class Mist {
         if (!(stack.getItem() instanceof SprayTool tool) || tool.tool() == Spot.Tool.ERASER) {
             return;
         }
-        Vec3 from = nozzle(player);
         if (SprayTool.isCan(stack)) {
+            Vec3 from = inView(player, CAN);
             Vec3 way = player.pick(tool.reach(), 1, false).getLocation().subtract(from);
             fly(level.getRandom(), from, way, MIST_A_TICK, CanPaint.of(stack).rgb());
             return;
         }
         Jet jet = Jet.of(player, tool.reach());
+        double near = Math.min(1, jet.length() * CLOSEST);
+        Vec3 from = isOwnView(player) ? inView(player, WASHER.scale(near)) : atHip(player);
         fly(level.getRandom(), from, jet.to().subtract(from), JET_A_TICK, WATER);
         if (jet.entity() != null) {
             splash(level, jet.to(), jet.direction().scale(-0.1));
@@ -103,13 +112,26 @@ final class Mist {
         return new DustParticleOptions(new Vector3f(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255).div(255), DROPLET);
     }
 
-    /** About where the can is, in one's own view or in another's hand. */
-    private static Vec3 nozzle(Player player) {
-        Vec3 ahead = player.getViewVector(1);
-        Vec3 up = player.getUpVector(1);
+    private static boolean isOwnView(Player player) {
+        Minecraft game = Minecraft.getInstance();
+        return player == game.getCameraEntity() && game.options.getCameraType().isFirstPerson();
+    }
+
+    /** A place seen from a player's eyes. */
+    private static Vec3 inView(Player player, Vec3 place) {
+        return from(player, player.getEyePosition(), player.getViewVector(1), player.getUpVector(1), place);
+    }
+
+    /** Where a washer's nozzle is that others see, which the body turns and the head doesn't. */
+    private static Vec3 atHip(Player player) {
+        return from(player, player.position(), Vec3.directionFromRotation(0, player.yBodyRot), new Vec3(0, 1, 0), HIP);
+    }
+
+    /** @param place how far aside, on the side of the hand in use, up and ahead */
+    private static Vec3 from(Player player, Vec3 origin, Vec3 ahead, Vec3 up, Vec3 place) {
         boolean mainHand = player.getUsedItemHand() == InteractionHand.MAIN_HAND;
         boolean rightHand = mainHand == (player.getMainArm() == HumanoidArm.RIGHT);
-        Vec3 aside = ahead.cross(up).scale(rightHand ? 0.37 : -0.37);
-        return player.getEyePosition().add(ahead.scale(0.7)).add(aside).add(up.scale(-0.22));
+        return origin.add(ahead.cross(up).scale(rightHand ? place.x : -place.x)).add(up.scale(place.y))
+            .add(ahead.scale(place.z));
     }
 }

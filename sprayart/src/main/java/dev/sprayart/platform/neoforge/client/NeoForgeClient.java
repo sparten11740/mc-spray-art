@@ -16,6 +16,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 *///?} else {
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.PaintItem;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 //?}
@@ -38,6 +39,7 @@ public final class NeoForgeClient {
         *///?} else {
         modBus.addListener((RegisterColorHandlersEvent.Item event) ->
             event.register(CanPaint::tint, PaintItem.SPRAY_CAN.item()));
+        modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(PaintClient::showUse));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> draw(client, event));
         //?}
     }

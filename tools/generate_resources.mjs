@@ -18,6 +18,13 @@ const UPRIGHT = {
   thirdperson_righthand: { rotation: [72, 0, 0], translation: [0, 2, 1], scale: [0.45, 0.45, 0.45] },
   firstperson_righthand: { rotation: [0, -28, 8], translation: [-3.3, 2.9, 0], scale: [0.4, 0.4, 0.4] },
 };
+/** The washer in use points ahead, its trigger below: toward what one looks at, and in another's hand at the hip. */
+const AHEAD = {
+  thirdperson_righthand: { rotation: [72, 95, -38], translation: [-0.4, 4, 0.4], scale: [0.85, 0.85, 0.85] },
+  thirdperson_lefthand: { rotation: [72, -85, 38], translation: [-0.4, 4, 0.4], scale: [0.85, 0.85, 0.85] },
+  firstperson_righthand: { rotation: [0, 107, -34], translation: [0, 3, 0], scale: [0.68, 0.68, 0.68] },
+  firstperson_lefthand: { rotation: [0, -73, 34], translation: [0, 3, 0], scale: [0.68, 0.68, 0.68] },
+};
 
 function write(format, path, data) {
   const file = join(GENERATED, format, path);
@@ -67,15 +74,31 @@ function recipes(format) {
   });
 }
 
+/** The washer's model, and the one for while it is in use. */
+function washer(format) {
+  const model = `${mod}:item/pressure_washer`;
+  const held = { parent: "minecraft:item/handheld", textures: { layer0: model } };
+  const defined = format === "1.21.4" || format === "26.1";
+  // Before items had definitions, a model names another for where a property that the code sets is 1.
+  const overrides = [{ predicate: { [`${mod}:in_use`]: 1 }, model: `${model}_in_use` }];
+  write(format, `assets/${mod}/models/item/pressure_washer.json`, defined ? held : { ...held, overrides });
+  write(format, `assets/${mod}/models/item/pressure_washer_in_use.json`, { ...held, display: AHEAD });
+  if (defined) {
+    const shown = (name) => ({ type: "minecraft:model", model: name });
+    write(format, `assets/${mod}/items/pressure_washer.json`, { model: { type: "minecraft:condition",
+      property: "minecraft:using_item", on_true: shown(`${model}_in_use`), on_false: shown(model) } });
+  }
+}
+
 rmSync(GENERATED, { recursive: true, force: true });
 for (const format of FORMATS) {
-  for (const item of ITEMS) {
+  washer(format);
+  for (const item of ITEMS.filter((name) => name !== "pressure_washer")) {
     const model = `${mod}:item/${item}`;
     const can = item === "spray_can";
     const label = can ? { layer1: `${model}_label` } : {};
-    const parent = item === "pressure_washer" ? "handheld" : "generated";
     write(format, `assets/${mod}/models/item/${item}.json`,
-      { parent: `minecraft:item/${parent}`, textures: { layer0: model, ...label }, ...(can && { display: UPRIGHT }) });
+      { parent: "minecraft:item/generated", textures: { layer0: model, ...label }, ...(can && { display: UPRIGHT }) });
     if (format === "1.21.4" || format === "26.1") {
       const tints = can ? { tints: TINTS } : {};
       write(format, `assets/${mod}/items/${item}.json`, { model: { type: "minecraft:model", model, ...tints } });

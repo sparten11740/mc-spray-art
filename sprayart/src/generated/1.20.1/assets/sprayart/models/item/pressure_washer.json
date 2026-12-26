@@ -2,5 +2,13 @@
   "parent": "minecraft:item/handheld",
   "textures": {
     "layer0": "sprayart:item/pressure_washer"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "sprayart:in_use": 1
+      },
+      "model": "sprayart:item/pressure_washer_in_use"
+    }
+  ]
 }

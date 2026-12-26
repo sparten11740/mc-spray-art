@@ -49,6 +49,7 @@ final class FabricClient {
             client.drawNow(context.matrices(), context.worldState().cameraRenderState.pos));
         *///?} else {
         ColorProviderRegistry.ITEM.register(CanPaint::tint, PaintItem.SPRAY_CAN.item());
+        PaintClient.showUse();
         WorldRenderEvents.AFTER_ENTITIES.register(context ->
             client.drawNow(context.matrixStack(), context.camera().getPosition()));
         //?}

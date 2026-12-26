@@ -9,8 +9,7 @@ import dev.sprayart.mc.CanLoad;
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.ClientLink;
 import dev.sprayart.mc.Overlay;
-//? if >=1.21.9
-/*import dev.sprayart.mc.PaintItem;*/
+import dev.sprayart.mc.PaintItem;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.PaintMessage;
@@ -30,6 +29,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 /*import net.minecraft.client.renderer.rendertype.RenderType;
 *///?} else
 import net.minecraft.client.renderer.RenderType;
+//? if <1.21.4
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
@@ -63,6 +64,14 @@ public final class PaintClient {
     private static KeyMapping key(String name, int key) {
         return new KeyMapping("key.sprayart." + name, key, CATEGORY);
     }
+
+    //? if <1.21.4 {
+    /** Tells the washer's model when it is in use, once there are items. Later the game knows by itself. */
+    public static void showUse() {
+        ItemProperties.register(PaintItem.PRESSURE_WASHER.item(), PaintItem.id("in_use"),
+            (stack, level, user, seed) -> user != null && user.isUsingItem() && user.getUseItem() == stack ? 1 : 0);
+    }
+    //?}
 
     /** The keys, for the loader to register. */
     public List<KeyMapping> keys() {
