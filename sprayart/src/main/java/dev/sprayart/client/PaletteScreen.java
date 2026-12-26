@@ -78,6 +78,10 @@ final class PaletteScreen extends WorldScreen {
 
     /** Four small squares in the colors of the wheel's first paints. */
     static void icon(GuiGraphics graphics, List<Paint> paints, int middleX, int middleY) {
+        Batch.draw(graphics, () -> squares(graphics, paints, middleX, middleY));
+    }
+
+    private static void squares(GuiGraphics graphics, List<Paint> paints, int middleX, int middleY) {
         for (int index = 0; index < 4; index++) {
             int left = middleX + (index % 2 == 0 ? -ICON + 1 : 1);
             int top = middleY + (index < 2 ? -ICON + 1 : 1);

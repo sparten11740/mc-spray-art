@@ -23,10 +23,14 @@ final class BrushSizes {
 
     /** @param keyX the middle of the key's cap */
     static void draw(GuiGraphics graphics, int middleX, int middleY, int keyX, int chosen) {
+        Batch.draw(graphics, () -> dots(graphics, middleX, middleY, chosen));
+        KeyCap.draw(graphics, CAP, keyX, middleY, true);
+    }
+
+    private static void dots(GuiGraphics graphics, int middleX, int middleY, int chosen) {
         for (int step = 0; step < ToolWidth.STEPS; step++) {
             dot(graphics, middleX, middleY + MIDDLES[step], RADII[step], step == chosen ? LIT : UNLIT);
         }
-        KeyCap.draw(graphics, CAP, keyX, middleY, true);
     }
 
     private static void dot(GuiGraphics graphics, int x, int y, int radius, int argb) {
