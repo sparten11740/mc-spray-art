@@ -5,6 +5,8 @@ import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.Face;
 import dev.sprayart.paint.Spot;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,7 +43,8 @@ public record Aim(BlockPos block, Direction side, Brush.Point point, Vec3 at, do
             ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)));
     }
 
-    private static Optional<Aim> of(Player player, BlockHitResult hit) {
+    /** Where a hit is that the game found. */
+    static Optional<Aim> of(Player player, BlockHitResult hit) {
         Level level = player.level();
         BlockPos block = hit.getBlockPos().immutable();
         BlockState state = level.getBlockState(block);
@@ -92,9 +95,22 @@ public record Aim(BlockPos block, Direction side, Brush.Point point, Vec3 at, do
         return Math.max(block + EDGE, Math.min(block + 1 - EDGE, at));
     }
 
+    /** The sides of the block whose paint is seen here: on some blocks not only that of this one. */
+    public List<Direction> sides(BlockGetter level) {
+        List<Direction> sides = new ArrayList<>();
+        Spot middle = Spot.cleaning(Spot.Tool.ERASER, 128, 128, 1, 1, 0);
+        Walls.kind(level.getBlockState(block)).clean(side, middle, (each, spot) -> sides.add(each));
+        return sides;
+    }
+
+    /** The key in its chunk of the canvas on a side of the block. */
+    public int key(Direction of) {
+        return ChunkPaint.key(block.getX() & 15, block.getY(), block.getZ() & 15, of.get3DDataValue());
+    }
+
     /** The canvas's key in its chunk. */
     public int key() {
-        return ChunkPaint.key(block.getX() & 15, block.getY(), block.getZ() & 15, side.get3DDataValue());
+        return key(side);
     }
 
     /** What the canvas has where the player looks. */

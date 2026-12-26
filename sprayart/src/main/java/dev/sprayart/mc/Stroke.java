@@ -6,6 +6,7 @@ import dev.sprayart.paint.Spot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
@@ -83,10 +84,10 @@ public final class Stroke {
         }
     }
 
-    /** Whether a player may use their tool on a side of a block that is loaded, by the game's own rules. */
-    public static boolean isAllowed(Player player, BlockPos pos, Direction side) {
+    /** Whether a player may use a tool on a side of a block that is loaded, by the game's own rules. */
+    public static boolean isAllowed(Player player, ItemStack tool, BlockPos pos, Direction side) {
         return player.mayBuild() && player.level().mayInteract(player, pos)
-            && player.mayUseItemAt(pos, side, player.getUseItem());
+            && player.mayUseItemAt(pos, side, tool);
     }
 
     /** The sides of all blocks that face as the one the player aims at. */

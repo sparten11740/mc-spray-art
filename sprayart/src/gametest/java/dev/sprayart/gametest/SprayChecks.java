@@ -275,7 +275,11 @@ final class SprayChecks {
         require(texel() != Texel.BARE, "undo brings back what a sponge took");
         useOnWall();
         useOnWall();
-        require(!level.getBlockState(wall.north()).isAir(), "a sponge is placed on a bare wall");
+        require(level.getBlockState(wall.north()).isAir(), "a sponge is not placed while the key is held");
+        player.setShiftKeyDown(true);
+        useOnWall();
+        player.setShiftKeyDown(false);
+        require(!level.getBlockState(wall.north()).isAir(), "who sneaks places a sponge");
         level.setBlockAndUpdate(wall.north(), Blocks.AIR.defaultBlockState());
         player.setItemInHand(InteractionHand.MAIN_HAND, can);
     }

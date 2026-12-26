@@ -77,7 +77,7 @@ final class Guesses {
     }
 
     private void guess(LocalPlayer player, BlockPos pos, Direction side, Spot spot) {
-        if (Stroke.isAllowed(player, pos, side)) {
+        if (Stroke.isAllowed(player, player.getUseItem(), pos, side)) {
             paint.guess(pos, side, spot, now, atlas);
         }
     }

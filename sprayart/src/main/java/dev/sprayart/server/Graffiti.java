@@ -25,6 +25,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -247,9 +248,15 @@ public final class Graffiti {
         return changed;
     }
 
-    /** Takes all paint off a side of a block, where the player may, in a stroke of its own. Whether there was any. */
-    public boolean wipe(ServerPlayer player, Aim aim) {
-        return sprayer(player).wipe(player, aim);
+    /** Whether any paint is seen there, on whichever side it is. */
+    public static boolean isPainted(ServerLevel level, Aim aim) {
+        LevelChunk chunk = level.getChunkAt(aim.block());
+        return aim.sides(level).stream().anyMatch(side -> hasPaint(chunk, aim.key(side)));
+    }
+
+    /** Takes all paint off that is seen on a side of a block, in a stroke of its own. Whether the player may. */
+    public boolean wipe(ServerPlayer player, ItemStack sponge, Aim aim) {
+        return sprayer(player).wipe(player, sponge, aim);
     }
 
     private boolean clean(PaintedChunk painted, int key, UUID painter, UUID owner) {

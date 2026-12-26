@@ -24,6 +24,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -180,18 +181,28 @@ public final class Sprayer {
         return spot.tool() != Spot.Tool.CAN || Graffiti.hasRoom(chunk, key);
     }
 
-    /** Takes all paint off a side of a block, where the player may, in a stroke of its own. Whether there was any. */
-    boolean wipe(ServerPlayer player, Aim aim) {
+    /**
+     * Takes all paint off that is seen on a side of a block, in a stroke of its own. The mods that protect land have
+     * had their say by then, as for any click on a block.
+     *
+     * @return whether the player may
+     */
+    boolean wipe(ServerPlayer player, ItemStack sponge, Aim aim) {
         BlockHit block = new BlockHit((ServerLevel) player.level(), aim.block(), aim.side());
-        LevelChunk chunk = block.level.getChunkAt(block.pos);
-        boolean painted = Graffiti.hasPaint(chunk, aim.key());
-        if (painted && !isBanned(player) && mayPaint(player, block)) {
-            awards.begin(player);
-            graffiti.histories().begin(player.getUUID());
-            change(player, block, chunk, Spot.Tool.ERASER, (paint, patch) -> paint.clear(aim.key(), null, patch));
-            graffiti.histories().begin(player.getUUID());
+        if (isBanned(player) || !Stroke.isAllowed(player, sponge, block.pos, block.side)) {
+            return false;
         }
-        return painted;
+        LevelChunk chunk = block.level.getChunkAt(block.pos);
+        awards.begin(player);
+        graffiti.histories().begin(player.getUUID());
+        for (Direction side : aim.sides(block.level)) {
+            if (Graffiti.hasPaint(chunk, aim.key(side))) {
+                change(player, new BlockHit(block.level, block.pos, side), chunk, Spot.Tool.ERASER,
+                    (paint, patch) -> paint.clear(aim.key(side), null, patch));
+            }
+        }
+        graffiti.histories().begin(player.getUUID());
+        return true;
     }
 
     /**
@@ -219,7 +230,7 @@ public final class Sprayer {
 
     /** Whether the player may use a tool there, by the game and by the mods that protect land. */
     private boolean mayUse(ServerPlayer player, BlockHit block) {
-        return Stroke.isAllowed(player, block.pos, block.side) && isAllowed(player, block);
+        return Stroke.isAllowed(player, player.getUseItem(), block.pos, block.side) && isAllowed(player, block);
     }
 
     private boolean isAllowed(ServerPlayer player, BlockHit block) {

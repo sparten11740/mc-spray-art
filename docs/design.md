@@ -101,7 +101,8 @@ Built:
   third of the tank a level, where the player may use it. In Creative it needs no water. What a tool uses up is a
   `mc/Supply`, so the tool itself doesn't know whether it is paint or water.
 - A wet sponge wipes all paint off the side of a block it is used on, in place of being placed there. That is a stroke,
-  to be undone like any other. Who sneaks places it.
+  to be undone like any other. Who sneaks places it. It is not placed either while the key that wiped is still held. On
+  plants it wipes all sides, as their leaves show the paint of each.
 - The jet stops at the first creature, dropped item, boat or minecart it hits and speeds it up to 0.7 blocks a tick,
   0.3 at the end of its reach, and less with knockback resistance. It puts out fires, candles, campfires and burning
   creatures, and hurts blazes and endermen as a splash of water does. All of that, but for putting out creatures, needs
@@ -131,7 +132,8 @@ Planned, in this order:
 
 - A server setting for whether the washer pushes players.
 - Aiming at a face that can't be painted shows so. Sneaking sprays on a block that opens when used.
-- Advancements. Stencils and drips come later.
+
+Stencils and drips come later.
 
 ### When a block changes
 

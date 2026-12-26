@@ -98,7 +98,8 @@ public final class Tank implements Supply {
         if (levels == 0 || !(player instanceof ServerPlayer owner)) {
             return levels * LEVEL;
         }
-        if (!Stroke.isAllowed(owner, pos, hit.getDirection()) || !Platform.get().mayUse(owner, hand, hit)) {
+        if (!Stroke.isAllowed(owner, owner.getItemInHand(hand), pos, hit.getDirection())
+            || !Platform.get().mayUse(owner, hand, hit)) {
             // Their client has filled the washer already.
             owner.containerMenu.sendAllDataToRemote();
             return 0;
