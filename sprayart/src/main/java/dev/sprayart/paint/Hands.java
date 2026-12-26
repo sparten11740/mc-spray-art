@@ -1,6 +1,7 @@
 package dev.sprayart.paint;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -51,7 +52,11 @@ public record Hands(List<Smear> smears, long sprayed) {
             next.set(oldest, new Smear(next.get(oldest).paint, next.get(oldest).amount - 1));
         }
         next.removeIf(smear -> smear.amount == 0);
-        return new Hands(next.subList(Math.max(0, next.size() - MOST), next.size()), now);
+        if (next.size() > MOST) {
+            // The one with the least goes, and of several the oldest, so that a new color doesn't clean the hands.
+            next.remove(next.subList(0, MOST).stream().min(Comparator.comparingInt(Smear::amount)).orElseThrow());
+        }
+        return new Hands(next, now);
     }
 
     /** After water took as much as so many ticks of spraying put there, of each color its part. */

@@ -36,7 +36,17 @@ final class HandsTest {
     }
 
     @Test
-    void theOldestColorGoesFirst() {
+    void theColorWithTheLeastMakesRoom() {
+        Hands hands = sprayed(Hands.CLEAN, RED, 1100);
+        for (int color = 1; color <= Hands.MOST; color++) {
+            hands = sprayed(hands, Paint.of(RED.index() + color), 2);
+        }
+        assertEquals(new Hands.Smear(RED, 1100), hands.smears().get(0));
+        assertEquals(Hands.MOST, hands.smears().size());
+    }
+
+    @Test
+    void ofColorsWithAsMuchTheOldestGoesFirst() {
         Hands hands = Hands.CLEAN;
         for (int color = 0; color <= Hands.MOST; color++) {
             hands = sprayed(hands, Paint.of(color), 2);
