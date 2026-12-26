@@ -90,10 +90,11 @@ Built:
   creatures, and hurts blazes and endermen as a splash of water does. All of that, but for putting out creatures, needs
   the permission to use a tool there. Players are pushed only where PvP is on and their team allows it, and nothing is
   that a player steers.
-- Undo (Z) takes back a player's last strokes, one at a time, up to 20 strokes and 128 canvases. Each texel has its
-  strokes in a stack, and undo takes one out: it is as if that stroke had never been, whoever undoes first. A texel
-  that someone else changed since keeps their paint. Paint that a stroke hid under water stays hidden while that water
-  is there. Undo needs the same permission as painting. Leaving forgets it.
+- Undo (Z) takes back a player's last strokes, one at a time, up to 20 strokes and 128 canvases. It takes the newest
+  that has a part within 16 blocks of the player and leaves those farther away, as nobody sees what they undo there. A
+  message says when none is near. Each texel has its strokes in a stack, and undo takes one out: it is as if that stroke
+  had never been, whoever undoes first. A texel that someone else changed since keeps their paint. Paint that a stroke
+  hid under water stays hidden while that water is there. Undo needs the same permission as painting. Leaving forgets it.
 
 Planned, in this order:
 

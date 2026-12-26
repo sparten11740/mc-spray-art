@@ -3,6 +3,7 @@ package dev.sprayart.paint;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -61,16 +62,17 @@ public final class Histories<P> {
     }
 
     /**
-     * Undoes the player's newest stroke. Whether there was one.
+     * Undoes the newest of the player's strokes that has a canvas nearby, all of it. Whether there was one.
      *
+     * @param nearby tells which canvases are
      * @param undo undoes one canvas, or leaves it be, and then that part of the stroke stays for good
      */
-    public boolean undo(UUID player, BiConsumer<P, Patch> undo) {
+    public boolean undo(UUID player, Predicate<P> nearby, BiConsumer<P, Patch> undo) {
         Strokes<P> own = players.get(player);
-        if (own == null) {
+        Map<P, Patch> stroke = own == null ? null : own.takeNewest(nearby);
+        if (stroke == null) {
             return false;
         }
-        Map<P, Patch> stroke = own.all.removeLast();
         own.open = false;
         removeEmpty(player);
         stroke.forEach(undo);
@@ -151,5 +153,17 @@ public final class Histories<P> {
         private final Deque<Map<P, Patch>> all = new ArrayDeque<>();
         /** Whether the newest one goes on. */
         private boolean open;
+
+        /** Takes out the newest that has a canvas nearby, or gives null where none has. */
+        private Map<P, Patch> takeNewest(Predicate<P> nearby) {
+            for (Iterator<Map<P, Patch>> newest = all.descendingIterator(); newest.hasNext();) {
+                Map<P, Patch> stroke = newest.next();
+                if (stroke.keySet().stream().anyMatch(nearby)) {
+                    newest.remove();
+                    return stroke;
+                }
+            }
+            return null;
+        }
     }
 }

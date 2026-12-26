@@ -166,7 +166,7 @@ final class HistoriesModelTest {
     }
 
     private void undo(UUID player) {
-        histories.undo(player, paint::undo);
+        histories.undo(player, place -> true, paint::undo);
         current.remove(player);
         Deque<Object> own = strokes.get(player);
         if (own == null || own.isEmpty()) {

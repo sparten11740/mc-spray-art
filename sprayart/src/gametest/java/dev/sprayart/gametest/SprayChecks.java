@@ -111,6 +111,14 @@ final class SprayChecks {
         require(Texel.paint(texel()) == LIME.index(), "the wall has the can's paint where they look");
         heard(ToolMessage.Kind.UNDO, 0);
         require(texel() == Texel.BARE, "undo takes the stroke back");
+        spray();
+        Vec3 before = player.position();
+        player.setPos(before.x, before.y + 20, before.z);
+        heard(ToolMessage.Kind.UNDO, 0);
+        require(texel() != Texel.BARE, "undo leaves a stroke that is far away");
+        player.setPos(before.x, before.y, before.z);
+        heard(ToolMessage.Kind.UNDO, 0);
+        require(texel() == Texel.BARE, "undo takes it back from near");
         int fine = painted(0);
         int wide = painted(ToolWidth.STEPS - 1);
         require(0 < fine && fine < wide / 4, "the width counts, not " + fine + " and " + wide + " texels");

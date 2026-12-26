@@ -40,6 +40,36 @@ final class HistoriesTest {
     }
 
     @Test
+    void undoLeavesWhatIsFarAway() {
+        for (int at = 1; at <= 3; at++) {
+            histories.begin(ANNA);
+            sprayAt(ANNA, place(at), RED);
+        }
+        assertFalse(histories.undo(ANNA, key -> key == place(9), paint::undo));
+        assertEquals(3, paint.keys().size());
+        assertTrue(histories.undo(ANNA, key -> key == place(2), paint::undo));
+        assertEquals(Set.of(place(1), place(3)), paint.keys());
+        // The newest one is still to be undone, but goes on no more.
+        sprayAt(ANNA, place(4), RED);
+        undo(ANNA);
+        assertEquals(Set.of(place(1), place(3)), paint.keys());
+        undo(ANNA);
+        undo(ANNA);
+        assertTrue(paint.isEmpty());
+        assertEquals(0, histories.size());
+    }
+
+    /** A stroke that is partly near goes as a whole. */
+    @Test
+    void undoTakesAllOfAStroke() {
+        histories.begin(ANNA);
+        sprayAt(ANNA, place(1), RED);
+        sprayAt(ANNA, place(2), RED);
+        assertTrue(histories.undo(ANNA, key -> key == place(1), paint::undo));
+        assertTrue(paint.isEmpty());
+    }
+
+    @Test
     void undoLeavesWhatAnotherPaintedOverIt() {
         stroke(ANNA, RED);
         stroke(BEN, BLUE);
@@ -279,10 +309,10 @@ final class HistoriesTest {
         sprayAt(ANNA, place(0), RED);
         histories.begin(ANNA);
         sprayAt(ANNA, place(1), RED);
-        assertTrue(histories.undo(ANNA, (key, patch) -> { }));
+        assertTrue(histories.undo(ANNA, place -> true, (key, patch) -> { }));
         undo(ANNA);
         assertEquals(Set.of(place(1)), paint.keys());
-        assertFalse(histories.undo(ANNA, paint::undo));
+        assertFalse(histories.undo(ANNA, place -> true, paint::undo));
         assertEquals(0, histories.size());
     }
 
@@ -294,7 +324,7 @@ final class HistoriesTest {
             sprayAt(ANNA, place(at), RED);
             sprayAt(BEN, place(at), BLUE);
         }
-        histories.undo(ANNA, (key, patch) -> {
+        histories.undo(ANNA, place -> true, (key, patch) -> {
             if (key == place(1)) {
                 paint.remove(key);
                 histories.forgetPlace(key);
@@ -338,7 +368,7 @@ final class HistoriesTest {
     }
 
     private void undo(UUID painter) {
-        histories.undo(painter, paint::undo);
+        histories.undo(painter, place -> true, paint::undo);
         assertFalse(paint.isEmpty() && paint.count() > 0);
     }
 

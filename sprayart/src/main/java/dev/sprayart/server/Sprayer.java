@@ -33,6 +33,8 @@ public final class Sprayer {
     private static final int PUFFS_A_TICK = 16;
     /** A line longer than this, in 1/256 of a block, starts anew: the player looked elsewhere. */
     private static final int LONGEST_LINE = 3 * Spot.BLOCK;
+    /** How near a stroke must be to be undone, in blocks, so that nobody undoes one that they don't see. */
+    private static final double UNDO_REACH = 16;
     /** How long an answer of the mods that protect land holds, in ticks. */
     private static final int ANSWER_HOLDS = 20;
     private final Graffiti graffiti;
@@ -89,14 +91,22 @@ public final class Sprayer {
         return true;
     }
 
-    /** The newest stroke, on every canvas where the player may still paint. The rest of it is given up. */
+    /** The newest stroke nearby, on every canvas where the player may still paint. The rest of it is given up. */
     void undo(ServerPlayer player) {
         if (isBanned(player)) {
             return;
         }
         last = null;
         ServerLevel level = (ServerLevel) player.level();
-        graffiti.histories().undo(player.getUUID(), (place, patch) -> undo(player, level, place, patch));
+        if (!graffiti.histories().undo(player.getUUID(), place -> isNearby(player, level, place),
+            (place, patch) -> undo(player, level, place, patch))) {
+            Overlay.show(player, Component.translatable("message.sprayart.undo"));
+        }
+    }
+
+    private static boolean isNearby(ServerPlayer player, ServerLevel level, Place place) {
+        return place.level().equals(level.dimension())
+            && Vec3.atCenterOf(Graffiti.pos(place)).closerThan(player.getEyePosition(), UNDO_REACH);
     }
 
     /** Tells one who is. */
