@@ -27,7 +27,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 //? if >=1.21.11 {
 /*/^* Paint on a player's model, over the skin and below the armor. ^/
 public final class StainLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
-    /^* After the skin, which is at 0. ^/
+    /^* After the skin, which is at 0. Within one order the game draws the pictures in any. ^/
     private static final int ORDER = 1;
 
     public StainLayer(RenderLayerParent<AvatarRenderState, PlayerModel> player) {
@@ -40,16 +40,16 @@ public final class StainLayer extends RenderLayer<AvatarRenderState, PlayerModel
         ClientLevel level = Minecraft.getInstance().level;
         Entity player = level == null ? null : level.getEntity(state.id);
         if (player != null && !state.isInvisible) {
-            Coat.each(player.getUUID(), coat -> renderColoredCutoutModel(getParentModel(), coat.picture(), pose, out,
-                coat.light(light), state, coat.argb(), ORDER));
+            Coat.each(player.getUUID(), (coat, place) -> renderColoredCutoutModel(getParentModel(), coat.picture(),
+                pose, out, coat.light(light), state, coat.argb(), ORDER + place));
         }
     }
 
     /^* Paint on the arm that players see of their own. ^/
     public static void drawArm(PoseStack pose, SubmitNodeCollector out, int light, ModelPart arm) {
-        Coat.each(Minecraft.getInstance().player.getUUID(), coat -> out.order(ORDER).submitModelPart(arm, pose,
-            RenderTypes.entityTranslucent(coat.picture()), coat.light(light), OverlayTexture.NO_OVERLAY, null,
-            coat.argb()/^? if <26.3 {^/, null/^?}^/));
+        Coat.each(Minecraft.getInstance().player.getUUID(), (coat, place) -> out.order(ORDER + place)
+            .submitModelPart(arm, pose, RenderTypes.entityTranslucent(coat.picture()), coat.light(light),
+            OverlayTexture.NO_OVERLAY, null, coat.argb()/^? if <26.3 {^/, null/^?}^/));
     }
 *///?} else {
 /** Paint on a player's model, over the skin and below the armor. */
@@ -62,7 +62,7 @@ public final class StainLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
     public void render(PoseStack pose, MultiBufferSource out, int light, AbstractClientPlayer player, float swing,
         float swings, float partialTick, float age, float yaw, float pitch) {
         if (!player.isInvisible()) {
-            Coat.each(player.getUUID(), coat -> draw(coat, pose, out, light, player));
+            Coat.each(player.getUUID(), (coat, place) -> draw(coat, pose, out, light, player));
         }
     }
 
@@ -78,7 +78,7 @@ public final class StainLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
 
     /** Paint on the arm that players see of their own, and on its sleeve. */
     public static void drawArm(PoseStack pose, MultiBufferSource out, int light, UUID player, ModelPart... parts) {
-        Coat.each(player, coat -> {
+        Coat.each(player, (coat, place) -> {
             for (ModelPart part : parts) {
                 draw(coat, pose, out.getBuffer(RenderType.entityTranslucent(coat.picture())), light, part);
             }
