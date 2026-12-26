@@ -15,15 +15,14 @@ import net.minecraft.server.level.ServerPlayer;
 final class Audience {
     /** For how long they are told nothing new, in ticks, while it changes. */
     private static final int REST = 2;
-    /** How often it looks who came into the level, in ticks. */
-    private static final int LOOK_EVERY = 20;
     private ServerLevel level;
-    /** Who knows of it as it was last told. */
+    /** Who knows of it as it was last told, or did and left the level. */
     private final Set<UUID> knowing = new HashSet<>();
     /** Who ever heard of it, and is told when it is gone, also in another level. */
     private final Set<UUID> heard = new HashSet<>();
     private long told;
-    private long looked;
+    /** Whether someone came into a level since they were told. */
+    private boolean arrived;
 
     /**
      * Tells what is on a player to those who don't know it.
@@ -40,8 +39,8 @@ final class Audience {
             told = tick;
             knowing.clear();
         }
-        if (anew || tick - looked >= LOOK_EVERY) {
-            looked = tick;
+        if (anew || arrived) {
+            arrived = false;
             look(message.get().encode());
         }
         return anew;
@@ -50,18 +49,16 @@ final class Audience {
     /** A player came into a level, and knows nothing of those who are there. */
     void arrived(ServerPlayer viewer) {
         knowing.remove(viewer.getUUID());
+        arrived = true;
     }
 
     private void look(byte[] message) {
-        Set<UUID> there = new HashSet<>();
         for (ServerPlayer viewer : level.players()) {
-            there.add(viewer.getUUID());
             if (knowing.add(viewer.getUUID())) {
+                heard.add(viewer.getUUID());
                 Platform.get().sendPaint(viewer, message);
             }
         }
-        knowing.retainAll(there);
-        heard.addAll(there);
     }
 
     /** Tells all who ever heard of it that nothing is on the player any more. */
