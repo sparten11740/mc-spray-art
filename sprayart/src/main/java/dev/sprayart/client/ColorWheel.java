@@ -19,11 +19,6 @@ import java.util.stream.IntStream;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-//? if >=1.21.9 {
-/*import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-*///?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -33,7 +28,7 @@ import net.minecraft.world.item.ItemStack;
  * its own, by its key or a click. Cans and sizes are in a column on the right, clear of the hotbar. Letting go without
  * a flick takes the last color of the kind, and a tap goes back to the paint before.
  */
-final class ColorWheel extends Screen {
+final class ColorWheel extends WorldScreen {
     private static final Dial DIAL = new Dial(Palette.SIZE);
     private static final List<Finish> KINDS = List.of(Finish.values());
     /** Lengths in the pixels of the interface, which has 240 from top to bottom at least. */
@@ -77,7 +72,6 @@ final class ColorWheel extends Screen {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int OPAQUE = 0xFF000000;
     private static final int DARK = 0x800B0B0F;
-    private final KeyMapping key;
     /** What the can sprays now and did before, and its last paint of each kind. Null and empty for other tools. */
     private final Paint current;
     private final Paint before;
@@ -101,8 +95,7 @@ final class ColorWheel extends Screen {
     private int ticks;
 
     ColorWheel(KeyMapping key, ItemStack tool, Consumer<Paint> takePaint, IntConsumer takeWidth) {
-        super(Component.translatable(key.getName()));
-        this.key = key;
+        super(Component.translatable(key.getName()), key);
         this.takePaint = takePaint;
         this.takeWidth = takeWidth;
         step = ToolWidth.of(tool);
@@ -119,16 +112,12 @@ final class ColorWheel extends Screen {
     }
 
     @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-
-    @Override
     public void tick() {
         ticks++;
     }
 
-    private boolean letGo() {
+    @Override
+    boolean letGo() {
         onClose();
         if (current == null) {
             return true;
@@ -155,7 +144,8 @@ final class ColorWheel extends Screen {
         return !load.free() && load.load().left(paint) == 0;
     }
 
-    private boolean scrolled(double notches) {
+    @Override
+    boolean scrolled(double notches) {
         resize(ToolWidth.within(step + (int) Math.signum(notches)));
         return true;
     }
@@ -169,7 +159,8 @@ final class ColorWheel extends Screen {
     }
 
     /** Whether it was the key for the next size, or of a kind, whose wheel is shown then. */
-    private boolean pressed(int keyCode) {
+    @Override
+    boolean pressed(int keyCode) {
         if (keyCode == BrushSizes.KEY) {
             resize((step + 1) % ToolWidth.STEPS);
             return true;
@@ -184,7 +175,8 @@ final class ColorWheel extends Screen {
     }
 
     /** Whether a size or a can was clicked. The way there was no flick. */
-    private boolean clicked(double x, double y) {
+    @Override
+    boolean clicked(double x, double y) {
         double right = x - width / 2.0 - COLUMN;
         int size = BrushSizes.at(right, y - sizesY());
         if (size >= 0) {
@@ -229,7 +221,8 @@ final class ColorWheel extends Screen {
         return middleY() + (current == null ? 0 : SIZES);
     }
 
-    private void draw(GuiGraphics graphics, int mouseX, int mouseY) {
+    @Override
+    void draw(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.fill(0, 0, width, height, DARK);
         BrushSizes.draw(graphics, width / 2 + COLUMN, sizesY(), width / 2 + KEYS, step);
         if (current == null) {
@@ -295,92 +288,4 @@ final class ColorWheel extends Screen {
             graphics.fill(x, y, x + 1, y + 1, OPAQUE | paint.rgb(random.nextInt(Paint.DICE)));
         }
     }
-
-    //? if >=26.4 {
-    /*@Override
-    public void extractRenderState(GuiGraphics graphics) {
-        draw(graphics, graphics.mouseX(), graphics.mouseY());
-    }
-
-    // The world stays in plain view behind it.
-    @Override
-    public void extractBackground(GuiGraphics graphics) {
-    }
-    *///?} else if >=26.1 {
-    /*@Override
-    public void extractRenderState(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        draw(graphics, mouseX, mouseY);
-    }
-
-    // The world stays in plain view behind it.
-    @Override
-    public void extractBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-    }
-    *///?} else {
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        draw(graphics, mouseX, mouseY);
-    }
-    //?}
-
-    //? if >=1.21 && <26.1 {
-    /** The world stays in plain view behind it. */
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-    }
-    //?}
-
-    //? if >=1.21.9 {
-    /*@Override
-    public boolean keyPressed(KeyEvent event) {
-        return !key.matches(event) && pressed(event.key()) || super.keyPressed(event);
-    }
-
-    @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
-        return clicked(event.x(), event.y()) || super.mouseClicked(event, twice);
-    }
-
-    @Override
-    public boolean keyReleased(KeyEvent event) {
-        return key.matches(event) ? letGo() : super.keyReleased(event);
-    }
-
-    @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        return key.matchesMouse(event) ? letGo() : super.mouseReleased(event);
-    }
-    *///?} else {
-    @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        return !key.matches(keyCode, scanCode) && pressed(keyCode) || super.keyPressed(keyCode, scanCode, modifiers);
-    }
-
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        return clicked(mouseX, mouseY) || super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    @Override
-    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        return key.matches(keyCode, scanCode) ? letGo() : super.keyReleased(keyCode, scanCode, modifiers);
-    }
-
-    @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        return key.matchesMouse(button) ? letGo() : super.mouseReleased(mouseX, mouseY, button);
-    }
-    //?}
-
-    //? if >=1.21 {
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double across, double notches) {
-        return scrolled(notches);
-    }
-    //?} else {
-    /*@Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double notches) {
-        return scrolled(notches);
-    }
-    *///?}
 }
