@@ -67,6 +67,7 @@ public final class Sprayer {
 
     void begin(ServerPlayer player) {
         stroke.begin();
+        awards.begin(player);
         level = (ServerLevel) player.level();
         denied = false;
     }
@@ -185,6 +186,7 @@ public final class Sprayer {
         LevelChunk chunk = block.level.getChunkAt(block.pos);
         boolean painted = Graffiti.hasPaint(chunk, aim.key());
         if (painted && !isBanned(player) && mayPaint(player, block)) {
+            awards.begin(player);
             graffiti.histories().begin(player.getUUID());
             change(player, block, chunk, Spot.Tool.ERASER, (paint, patch) -> paint.clear(aim.key(), null, patch));
             graffiti.histories().begin(player.getUUID());

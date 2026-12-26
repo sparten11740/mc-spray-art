@@ -8,6 +8,10 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.BiPredicate;
+//? if >=1.21 {
+import net.minecraft.advancements.AdvancementHolder;
+//?} else
+/*import net.minecraft.advancements.Advancement;*/
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,7 +24,8 @@ import net.minecraft.tags.StructureTags;
 final class Awards {
     /** What each advancement asks for by its file. Only this code can tell that it was done. */
     private static final String DONE = "done";
-    private final Set<Award> missing = EnumSet.allOf(Award.class);
+    /** Those the player lacked as they began to use a tool. */
+    private final Set<Award> missing = EnumSet.noneOf(Award.class);
     /** What the player's stroke did in this tick to canvases that it painted, and to those that it left bare. */
     private final Set<Patch> painted = new HashSet<>();
     private final Set<Patch> bared = new HashSet<>();
@@ -70,6 +75,17 @@ final class Awards {
         return true;
     }
 
+    /** The player begins to use a tool. Someone may have taken an advancement from them, or given it. */
+    void begin(ServerPlayer player) {
+        missing.clear();
+        for (Award award : Award.values()) {
+            var file = file(player, award);
+            if (file != null && !player.getAdvancements().getOrStartProgress(file).isDone()) {
+                missing.add(award);
+            }
+        }
+    }
+
     /** Whether to look for it still. */
     boolean isMissing(Award award) {
         return missing.contains(award);
@@ -106,13 +122,20 @@ final class Awards {
     }
 
     private static void give(ServerPlayer player, Award award) {
-        var all = player.level().getServer().getAdvancements();
-        //? if >=1.21 {
-        var advancement = all.get(PaintItem.id(award.file()));
-        //?} else
-        /*var advancement = all.getAdvancement(PaintItem.id(award.file()));*/
-        if (advancement != null) {
-            player.getAdvancements().award(advancement, DONE);
+        var file = file(player, award);
+        if (file != null) {
+            player.getAdvancements().award(file, DONE);
         }
     }
+
+    /** Null where a data pack dropped it. */
+    //? if >=1.21 {
+    private static AdvancementHolder file(ServerPlayer player, Award award) {
+        return player.level().getServer().getAdvancements().get(PaintItem.id(award.file()));
+    }
+    //?} else {
+    /*private static Advancement file(ServerPlayer player, Award award) {
+        return player.level().getServer().getAdvancements().getAdvancement(PaintItem.id(award.file()));
+    }
+    *///?}
 }
