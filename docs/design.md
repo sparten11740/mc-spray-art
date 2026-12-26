@@ -65,8 +65,7 @@ Built:
   the size, fine, normal or wide. C goes to the next one, and scrolling or a click on a dot sets it too. The wheel fits
   an interface 240 pixels high, the lowest there is. In Survival the wheel shows what the can holds: a blot shrinks as
   its color is used up, and is a ring when it is empty, with no jet.
-- Picking a painted block takes its paint, also one that is not on the wheels. Planned: a screen to put other colors
-  on them.
+- Picking a painted block takes its paint, also one that is not on the wheels.
 - Paint sits on any block with a model, also of other mods: cubes, slabs, stairs, fences, leaves, plants. Each side of a
   block has one canvas, and its paint is on every part of the model that faces that way, as if sprayed from straight
   ahead. Leaves and plants take color between their holes, and their pattern shows through. An upright plant is sprayed
