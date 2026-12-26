@@ -1,6 +1,7 @@
 package dev.sprayart.paint;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -8,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.sprayart.paint.Dent.Eye;
 import dev.sprayart.paint.Dent.Window;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -86,6 +88,17 @@ final class DentTest {
     }
 
     @Test
+    void anotherGrooveInTheNextCanvasIsNotSeen() {
+        Dent whole = dent(GrooveTest.painted(0, Canvas.SIZE), null);
+        List<Boolean> own = new ArrayList<>();
+        List<Boolean> other = new ArrayList<>();
+        whole.draw(eye(whole, -2, 2, 0.5), new Window(), window -> own.add(whole.isOpenIn(window)));
+        whole.draw(eye(whole, -2, 2, 0.5), new Window(), window -> other.add(dent.isOpenIn(window)));
+        assertFalse(own.contains(false));
+        assertEquals(1, Collections.frequency(other, true), "it begins too far from the edges");
+    }
+
+    @Test
     void theNextCanvasIsOnTheSamePlane() {
         Face.Cell block = new Face.Cell(5, 6, 7);
         for (Face face : Face.values()) {
@@ -120,8 +133,8 @@ final class DentTest {
         assertNull(eye(dent, 30, 2, 0.5));
         assertNotNull(eye(dent, 20, 2, 0.5));
         assertEquals(0, eye(dent, 24.4, 1.5, 0.5).share(), 1e-3);
-        assertNull(dent.eye(Face.UP, 5, 2, 0.5, 4));
-        assertNull(dent.eye(Face.UP, 0.5, 2, 0.5, 0));
+        assertNull(eye(dent, 5, 2, 0.5).until(4));
+        assertNull(eye(dent, 0.5, 2, 0.5).until(0));
     }
 
     @Test
@@ -133,7 +146,7 @@ final class DentTest {
         double[] half = {0, 1, 0, 0, 1, 1, 0.5, 1, 1, 0.5, 1, 0};
         Groove groove = new Groove(two(), 1);
         Dent left = groove.dent(relief(half));
-        double right = seen(left, new Eye(0.5, 0.5, 0)).stream().mapToDouble(Part::right).max().orElseThrow();
+        double right = seen(left, new Eye(0.5, 0.5, 0, 1)).stream().mapToDouble(Part::right).max().orElseThrow();
         assertEquals(0.5, right, 1e-9);
         assertEquals(Texel.of(14, Texel.FULL), groove.floor(left).paint().get(17, 16), "paint in the air is not seen");
         double[] slope = {0, 0.75, 0, 0, 1, 1, 1, 1, 1, 1, 0.75, 0};
@@ -159,7 +172,8 @@ final class DentTest {
     }
 
     private static Eye eye(Dent dent, double x, double y, double z) {
-        return dent.eye(Face.UP, x, y, z, Dent.FAR);
+        Eye eye = dent.eye(Face.UP, x, y, z);
+        return eye == null ? null : eye.until(Dent.FAR);
     }
 
     private static List<Part> seen(Dent dent, Eye eye) {

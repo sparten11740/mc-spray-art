@@ -14,6 +14,8 @@ import dev.sprayart.paint.Relief;
 import dev.sprayart.paint.Texel;
 import java.util.Arrays;
 import java.util.BitSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.SplittableRandom;
 import net.minecraft.resources.ResourceLocation;
 
@@ -34,17 +36,18 @@ final class PaintAtlas {
     private static final int MOST_A_FRAME = 64;
     private final BitSet used = new BitSet(TILES + 1);
     private int free = TILES;
-    /** The same for how deep paint lies, which takes about 90 microseconds more. */
-    private static final int MOST_DENTS = 8;
+    /** To write how deep the paint lies too takes as long as so many other canvases. */
+    private static final int DENT = 7;
     /** So many tiles are left to the canvases themselves, and none of these is taken for how deep paint lies. */
-    private static final int KEPT = TILES / 2;
+    private static final int KEPT = TILES / 8;
     /** The canvases written since the frame began. */
     private int written;
-    private int dents;
     /** Made with the first paint, as many worlds have none. */
     private AtlasTexture texture;
     private NativeImage tile;
     private NativeImage neonTile;
+    /** The canvases that have tiles for how deep their paint lies, the first of them for the longest. */
+    private final Set<ClientCanvas> deep = new LinkedHashSet<>();
     /** The white specks of the canvas that is being written. */
     private final int[] specks = new int[TILE * TILE];
     /** The chance that each pixel of its current row has, which decides its shade of glitter. */
@@ -60,38 +63,55 @@ final class PaintAtlas {
 
     void beginFrame() {
         written = 0;
-        dents = 0;
     }
 
     /**
      * Has the canvas on its tiles as it looks now, or in one of the next frames where many have changed. Whether it has
      * any, as the atlas may be full.
-     *
-     * @param near whether one sees from there how deep its paint lies
      */
-    boolean show(ClientCanvas canvas, boolean near) {
-        boolean old = canvas.stale || canvas.pixel != ClientSettings.pixel();
-        if (old && written < MOST_A_FRAME && free + canvas.tiles.count() > 0) {
+    boolean show(ClientCanvas canvas) {
+        if (canvas.tiles.count() == 0) {
+            makeRoom();
+        }
+        if (isOld(canvas) && written < MOST_A_FRAME && free + canvas.tiles.count() > 0) {
             written++;
             write(canvas);
-        } else if (near && !old && !canvas.dentKnown && dents < MOST_DENTS && free > KEPT) {
-            // Flat paint is there at once, and none waits for how deep that of others lies.
-            dents++;
-            Canvas paint = seen(canvas);
-            deepen(canvas, paint == null ? Effect.NONE : effect(canvas, paint));
         }
         return canvas.tiles.count() > 0;
     }
 
+    /** Paint that is not there at all comes before how deep other paint lies. */
+    private void makeRoom() {
+        while (free < 2 && !deep.isEmpty()) {
+            flatten(deep.iterator().next());
+        }
+    }
+
+    private static boolean isOld(ClientCanvas canvas) {
+        return canvas.stale || canvas.pixel != ClientSettings.pixel();
+    }
+
+    /** Whether its paint may lie deeper than the wall, and is only shown flat so far. */
+    boolean lacksDent(ClientCanvas canvas) {
+        return !canvas.dentKnown && !isOld(canvas) && free > KEPT;
+    }
+
+    /** Finds how deep its paint lies, which takes about 90 microseconds. */
+    void deepen(ClientCanvas canvas) {
+        Canvas paint = seen(canvas);
+        deepen(canvas, paint == null ? Effect.NONE : effect(canvas, paint));
+    }
+
     void free(ClientCanvas canvas) {
         free(canvas.tiles);
-        free(canvas.dentTiles);
+        flatten(canvas);
         canvas.stale = true;
     }
 
     /** Forgets how deep the paint of a canvas lies, until one comes near again. */
     void flatten(ClientCanvas canvas) {
         free(canvas.dentTiles);
+        deep.remove(canvas);
         canvas.dent = null;
         canvas.dentKnown = false;
     }
@@ -112,6 +132,7 @@ final class PaintAtlas {
     /** Forgets every tile. */
     void clear() {
         used.clear();
+        deep.clear();
         free = TILES;
     }
 
@@ -144,6 +165,7 @@ final class PaintAtlas {
         canvas.dentKnown = !effect.isDeep();
         // One that was deep stays so, or it would flicker as someone sprays there.
         if (canvas.dentTiles.count() > 0) {
+            written += DENT;
             deepen(canvas, effect);
         }
     }
@@ -159,7 +181,12 @@ final class PaintAtlas {
         canvas.dentKnown = true;
         Floor floor = canvas.dent == null ? null : effect.floor(canvas.dent);
         write(canvas, canvas.dentTiles, floor == null ? null : floor.paint(), floor);
-        canvas.dent = canvas.dentTiles.count() == 0 ? null : canvas.dent;
+        if (canvas.dentTiles.count() > 0) {
+            deep.add(canvas);
+        } else {
+            deep.remove(canvas);
+            canvas.dent = null;
+        }
     }
 
     /**

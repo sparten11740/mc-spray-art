@@ -80,7 +80,8 @@ Built:
   the canvas in the atlas and no shader. The floor moves no farther than 4 texels, or paint far off would be all walls,
   and from 24 blocks on the groove is flat. Paint too thin to press the snow down is on top of it. As the floor is moved,
   paint on paint in a groove is seen up to those 4 texels nearer than where one aims, and past a ridge of snow thinner
-  than that, the paint behind it is seen.
+  than that, the paint behind it is seen. The limit goes by the canvas, so a line across the edge of a block may jump by a
+  texel or two. Depth is extra: paint that has no room in the atlas takes that of the grooves.
 - What sticks out of its block, as the head of another mod's snowman may, takes the paint near that edge as in a mirror.
   It can't be aimed at, as it is outside of the block's outline.
 - Known gaps: where a leaf has paint of two sides, the newer is on top only until the chunk is sent again. A model is

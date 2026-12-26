@@ -56,6 +56,10 @@ final class PaintRenderer {
     private static final double LIFT = 0.002;
     /** The same for the openings of a dent. As they hide the flat look, a rim of that would show if it were more. */
     private static final double DENT_LIFT = 0.0005;
+    /** The same where the paint of the next canvas hides this one's, as the order alone does not decide everywhere. */
+    private static final double NEXT_LIFT = 0.00075;
+    /** A canvas and those around it. */
+    private static final int AROUND = 9;
     /** In seconds. The clock starts over, as large numbers are coarse. */
     private static final double HOUR = 3600;
     /** Paint no farther within its block than this, in blocks, has the light from before it. */
@@ -66,7 +70,9 @@ final class PaintRenderer {
      */
     private static final int MOST_PIECES = 16_384;
     /** So many openings of dents are drawn in a frame at most, about 2 ms of work. The dents after that look flat. */
-    private static final int MOST_OPENINGS = 16_384;
+    private static final int MOST_OPENINGS = 8192;
+    /** For so many canvases it is found in a frame how deep their paint lies, less than 1 ms of work. */
+    private static final int MOST_DENTS = 8;
     /** Farther away than this, in blocks, no dent is kept. A little more than where one is seen first. */
     private static final double FORGET = Dent.FAR + 4;
     /** Chunks whose middle is closer than this, in blocks, come before the others. */
@@ -82,6 +88,11 @@ final class PaintRenderer {
     /** How many openings there are, by whole blocks from the camera. */
     private final int[] openings = new int[(int) Dent.FAR + 1];
     private final Window window = new Window();
+    /** The canvases that are only shown flat so far. */
+    private final List<ClientCanvas> flat = new ArrayList<>();
+    /** The canvases around the one that is drawn now, and whether each was looked up. */
+    private final ClientCanvas[] around = new ClientCanvas[AROUND];
+    private final boolean[] looked = new boolean[AROUND];
 
     PaintRenderer(ClientPaint paint, PaintAtlas atlas) {
         this.paint = paint;
@@ -162,6 +173,7 @@ final class PaintRenderer {
         prepare(camera, NEAR, FAR);
         // What is behind is drawn first, as paint may let some of it through.
         Collections.rotate(seen, -near);
+        addDents(camera);
         prepareDents(camera);
         if (paint.isGuessing()) {
             // The player's own paint is on top, for as long as it is new.
@@ -186,28 +198,42 @@ final class PaintRenderer {
             if (canvas.dentTiles.count() > 0 && away > FORGET * FORGET) {
                 atlas.flatten(canvas);
             }
-            boolean near = away < Dent.FAR * Dent.FAR;
-            if (pieces < MOST_PIECES && canvas.shown && isSeen(canvas, camera) && atlas.show(canvas, near)) {
+            if (pieces < MOST_PIECES && canvas.shown && isSeen(canvas, camera) && atlas.show(canvas)) {
                 seen.add(canvas);
                 pieces += canvas.tiles.count() * (canvas.surface == null ? 1 : canvas.surface.relief().pieces().size());
             }
         }
     }
 
+    /** Has the nearest canvases first lie as deep as they do. All were there flat at once. */
+    private void addDents(Vec3 camera) {
+        flat.clear();
+        for (ClientCanvas canvas : seen) {
+            if (atlas.lacksDent(canvas) && canvas.pos.distToCenterSqr(camera) < Dent.FAR * Dent.FAR) {
+                flat.add(canvas);
+            }
+        }
+        if (flat.size() > MOST_DENTS) {
+            flat.sort(Comparator.comparingDouble(canvas -> canvas.pos.distToCenterSqr(camera)));
+        }
+        flat.stream().limit(MOST_DENTS).filter(atlas::lacksDent).forEach(atlas::deepen);
+    }
+
     /** Finds which dents are drawn as such: the nearest, as far as so many openings go. */
     private void prepareDents(Vec3 camera) {
         Arrays.fill(openings, 0);
         for (ClientCanvas canvas : seen) {
-            int away = (int) Math.sqrt(canvas.pos.distToCenterSqr(camera));
-            openings[Math.min(openings.length - 1, away)] += canvas.dent == null ? 0
-                : canvas.dentTiles.count() * canvas.dent.size();
+            canvas.eye = canvas.dent == null ? null : eye(canvas, camera);
+            if (canvas.eye != null) {
+                openings[(int) canvas.eye.away()] += canvas.dentTiles.count() * canvas.dent.size();
+            }
         }
         int far = 0;
         for (int all = openings[0]; far < Dent.FAR && all <= MOST_OPENINGS; all += openings[far]) {
             far++;
         }
         for (ClientCanvas canvas : seen) {
-            canvas.eye = canvas.dent == null ? null : eye(canvas, camera, far);
+            canvas.eye = canvas.eye == null ? null : canvas.eye.until(far);
         }
     }
 
@@ -273,11 +299,11 @@ final class PaintRenderer {
     }
 
     /** Where the camera is before paint that lies deeper than the wall, or null where that looks flat from. */
-    private static Eye eye(ClientCanvas canvas, Vec3 camera, double far) {
+    private static Eye eye(ClientCanvas canvas, Vec3 camera) {
         Vec3 offset = canvas.surface == null ? Vec3.ZERO : canvas.surface.offset();
         BlockPos pos = canvas.pos;
         return canvas.dent.eye(canvas.face, camera.x - pos.getX() - offset.x, camera.y - pos.getY() - offset.y,
-            camera.z - pos.getZ() - offset.z, far);
+            camera.z - pos.getZ() - offset.z);
     }
 
     /**
@@ -285,16 +311,27 @@ final class PaintRenderer {
      * where that has none, this one's goes on.
      */
     private void dent(Frame frame, ClientCanvas canvas, int shade) {
+        Arrays.fill(looked, false);
         canvas.dent.draw(canvas.eye, window, part -> dent(frame, canvas, part, shade));
     }
 
     private void dent(Frame frame, ClientCanvas canvas, Window part, int shade) {
         dent(frame, canvas, canvas, part, shade);
-        boolean own = part.nextAcross() == 0 && part.nextDown() == 0;
-        ClientCanvas next = own ? null : paint.beside(canvas, part.nextAcross(), part.nextDown());
-        if (next != null && next.dent != null && Math.abs(next.dent.plane() - canvas.dent.plane()) < FLUSH) {
+        ClientCanvas next = next(canvas, part);
+        if (next != canvas && next != null && next.shown && next.dent != null
+            && Math.abs(next.dent.plane() - canvas.dent.plane()) < FLUSH && next.dent.isOpenIn(part)) {
             dent(frame, canvas, next, part, shade);
         }
+    }
+
+    /** The canvas whose floor is seen in a part of an opening, or null where there is none. */
+    private ClientCanvas next(ClientCanvas canvas, Window part) {
+        int at = 3 * (part.nextDown() + 1) + part.nextAcross() + 1;
+        if (!looked[at]) {
+            looked[at] = true;
+            around[at] = at == AROUND / 2 ? canvas : paint.beside(canvas, part.nextAcross(), part.nextDown());
+        }
+        return around[at];
     }
 
     /** @param of the canvas whose paint is seen there */
@@ -311,10 +348,11 @@ final class PaintRenderer {
         int light) {
         float left = (float) (tile % PaintAtlas.ACROSS) / PaintAtlas.ACROSS;
         float top = (float) (tile / PaintAtlas.ACROSS) / PaintAtlas.ACROSS;
+        double out = (own ? DENT_LIFT : NEXT_LIFT) - canvas.dent.plane();
         for (int corner = 0; corner < CORNERS; corner++) {
             int across = across(canvas, corner);
             int down = down(corner);
-            corner(frame, canvas, part.across(across), part.down(down), DENT_LIFT - canvas.dent.plane(),
+            corner(frame, canvas, part.across(across), part.down(down), out,
                 left + (float) part.floorAcross(across, own) / PaintAtlas.ACROSS,
                 top + (float) part.floorDown(down, own) / PaintAtlas.ACROSS, shade, light);
         }

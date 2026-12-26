@@ -38,8 +38,15 @@ public final class Dent {
      *
      * @param across where it is before the canvas, in blocks from its left, as is down from its top
      * @param share how far the floor is moved for each block that the eye is off to the side
+     * @param away how far it is from the middle of the canvas, in blocks
      */
-    public record Eye(double across, double down, double share) {
+    public record Eye(double across, double down, double share, double away) {
+        /** The same where a dent gets flatter toward some distance, in blocks, or null from there on. */
+        public Eye until(double far) {
+            double near = Math.min(1, (1 - away / far) / FADE);
+            return near > 0 ? new Eye(across, down, near * share, away) : null;
+        }
+
         /** What is seen at a place on the canvas, across it or down. It may be past the edge. */
         private double seen(double at, double eye) {
             return at + share * (at - eye);
@@ -173,19 +180,30 @@ public final class Dent {
         return plane;
     }
 
-    /**
-     * An eye at x, y and z within the block or around it, or null where it is behind the wall or too far away.
-     *
-     * @param far how far away that is, in blocks
-     */
-    public Eye eye(Face face, double x, double y, double z, double far) {
+    /** An eye at x, y and z within the block or around it, or null where it is behind the wall or too far away. */
+    public Eye eye(Face face, double x, double y, double z) {
         double across = face.fromLeft(x, y, z);
         double down = face.fromTop(x, y, z);
         double before = plane - face.within(x, y, z);
         double aside = Math.hypot(across - 0.5, down - 0.5);
-        double near = Math.min(1, (1 - Math.hypot(aside, before) / far) / FADE);
-        return before <= 0 || !(near > 0) ? null
-            : new Eye(across, down, near * Math.min(DEPTH / before, MOST / (aside + 0.5)));
+        double away = Math.hypot(aside, before);
+        return before <= 0 || away >= FAR ? null
+            : new Eye(across, down, Math.min(DEPTH / before, MOST / (aside + 0.5)), away);
+    }
+
+    /** Whether any of what another canvas sees of this one is in an opening. If not, that is not of the same groove. */
+    public boolean isOpenIn(Window window) {
+        int right = (int) Math.ceil(window.floorAcross(1, false) * Canvas.SIZE);
+        int bottom = (int) Math.ceil(window.floorDown(1, false) * Canvas.SIZE);
+        boolean any = false;
+        for (int y = (int) (window.floorDown(0, false) * Canvas.SIZE); y < bottom && !any; y++) {
+            int x = (int) (window.floorAcross(0, false) * Canvas.SIZE);
+            while (x < right && !open[y * Canvas.SIZE + x]) {
+                x++;
+            }
+            any = x < right;
+        }
+        return any;
     }
 
     /** Goes through all that the eye sees in the openings, with the same window for each part. */
