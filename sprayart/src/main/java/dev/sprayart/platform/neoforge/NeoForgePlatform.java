@@ -27,9 +27,6 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** What the server's half needs of NeoForge. */
 final class NeoForgePlatform implements Platform {
-    /** Changes with the messages. A client and a server of different ones don't talk. */
-    private static final String PROTOCOL = "5";
-
     NeoForgePlatform(IEventBus modBus) {
         modBus.addListener(NeoForgePlatform::registerPayloads);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> Graffiti.of(event.getServer()).tick());
@@ -43,7 +40,7 @@ final class NeoForgePlatform implements Platform {
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar(PROTOCOL).optional()
+        event.registrar(BytesPayload.PROTOCOL).optional()
             .playToClient(BytesPayload.Paint.TYPE, BytesPayload.Paint.CODEC,
                 (payload, context) -> ClientLink.received(payload.bytes()))
             .playToServer(BytesPayload.Tool.TYPE, BytesPayload.Tool.CODEC, (payload, context) -> {

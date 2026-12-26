@@ -14,6 +14,8 @@ public final class BytesPayload {
     /** Above any message of ours, and well below what the game takes from a server. */
     public static final int MOST_TO_CLIENT = 512 * 1024;
     public static final int MOST_TO_SERVER = 64;
+    /** What the server and the client must have alike. It changes with the form of any message. */
+    public static final String PROTOCOL = "5";
     /** What a server sends. */
     public static final ResourceLocation PAINT = id("paint");
     /** What a client sends. */
@@ -22,11 +24,16 @@ public final class BytesPayload {
     private BytesPayload() {
     }
 
+    /** Fabric doesn't compare numbers, so its messages have theirs in the name, and other ones aren't sent at all. */
     private static ResourceLocation id(String path) {
-        //? if <1.21 {
-        /*return new ResourceLocation(SprayArt.MOD_ID, path);
+        //? if fabric {
+        /*String name = path + "/" + PROTOCOL;
         *///?} else
-        return ResourceLocation.fromNamespaceAndPath(SprayArt.MOD_ID, path);
+        String name = path;
+        //? if <1.21 {
+        /*return new ResourceLocation(SprayArt.MOD_ID, name);
+        *///?} else
+        return ResourceLocation.fromNamespaceAndPath(SprayArt.MOD_ID, name);
     }
 
     //? if >=1.21 {
