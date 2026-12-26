@@ -73,17 +73,18 @@ public final class Tank implements Supply {
 
     @Override
     public boolean refill(Player player, InteractionHand hand) {
+        Level level = player.level();
         ItemStack washer = player.getItemInHand(hand);
         int room = player.getAbilities().instabuild ? 0 : FULL - of(washer);
         Vec3 eye = player.getEyePosition();
-        BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(Aim.look(player).scale(REACH)),
+        BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(Aim.look(player).scale(REACH)),
             ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
         int water = room == 0 || hit.getType() != HitResult.Type.BLOCK ? 0
-            : there(player.level(), hit.getBlockPos(), room);
+            : there(level, hit.getBlockPos(), room);
         // The server alone fills it, so that no washer has water it did not get.
-        // A mod that is asked may put something else in the hand.
+        // A mod that is asked may put something else in the hand, or send the player to another level.
         if (water > 0 && player instanceof ServerPlayer owner && mayTake(owner, hand, hit)
-            && owner.getItemInHand(hand) == washer) {
+            && owner.getItemInHand(hand) == washer && owner.level() == level) {
             pour(owner, washer, hit.getBlockPos());
         }
         // Who may not fill it did not mean to spray either.
