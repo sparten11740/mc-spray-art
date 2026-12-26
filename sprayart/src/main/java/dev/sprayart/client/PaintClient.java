@@ -178,7 +178,8 @@ public final class PaintClient {
             // The name of the paint chosen last would show behind the wheel.
             Overlay.show(player, Component.empty());
             open(new ColorWheel(color, tool, chosen -> pick(player, tool, chosen), step -> widen(tool, step),
-                () -> open(new PaletteScreen(color, tool, (place, paint) -> place(tool, place, paint)))));
+                (kind, byKey) -> open(new PaletteScreen(color, tool, kind, byKey,
+                    (place, paint) -> place(tool, place, paint)))));
         } else if (SprayTool.isCan(tool)) {
             pick(player, tool, CanPaint.before(tool));
         }

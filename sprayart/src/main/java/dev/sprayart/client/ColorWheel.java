@@ -81,7 +81,7 @@ final class ColorWheel extends WorldScreen {
     private final WheelTexture.Shown load;
     private final Consumer<Paint> takePaint;
     private final IntConsumer takeWidth;
-    private final Runnable edit;
+    private final Edit edit;
     private Stick stick = new Stick(REACH);
     /** The kind on the wheel. */
     private Finish kind;
@@ -97,8 +97,16 @@ final class ColorWheel extends WorldScreen {
     private boolean resized;
     private int ticks;
 
-    /** @param edit opens the choice of the wheel's paints, which there is in Creative */
-    ColorWheel(KeyMapping key, ItemStack tool, Consumer<Paint> takePaint, IntConsumer takeWidth, Runnable edit) {
+    /** Opens the choice of the wheel's paints, which there is in Creative. */
+    interface Edit {
+        /**
+         * @param kind the one on the wheel
+         * @param byKey whether its key was pressed, and may still be down
+         */
+        void open(Finish kind, boolean byKey);
+    }
+
+    ColorWheel(KeyMapping key, ItemStack tool, Consumer<Paint> takePaint, IntConsumer takeWidth, Edit edit) {
         super(Component.translatable(key.getName()), key);
         this.takePaint = takePaint;
         this.takeWidth = takeWidth;
@@ -171,7 +179,7 @@ final class ColorWheel extends WorldScreen {
             return true;
         }
         if (keyCode == PaletteScreen.KEY && mayEdit()) {
-            edit.run();
+            edit.open(kind, true);
             return true;
         }
         for (int index = 0; index < last.size(); index++) {
@@ -198,7 +206,7 @@ final class ColorWheel extends WorldScreen {
             return true;
         }
         if (mayEdit() && Math.abs(right) <= CANS_APART / 2.0 && Math.abs(y - middleY() - EDIT) <= PaletteScreen.ICON) {
-            edit.run();
+            edit.open(kind, false);
             return true;
         }
         for (int index = 0; index < last.size(); index++) {

@@ -54,19 +54,21 @@ final class PaletteScreen extends WorldScreen {
     private Finish kind;
     /** Where on the wheel the next paint goes. */
     private int place;
+    private boolean held;
 
     /** Has a paint take a place on the can's wheel. */
     interface Placing {
         void place(int place, Paint paint);
     }
 
-    PaletteScreen(KeyMapping key, ItemStack can, Placing placing) {
+    /** @param held whether the key that closes it may still be down from opening it */
+    PaletteScreen(KeyMapping key, ItemStack can, Finish kind, boolean held, Placing placing) {
         super(Component.translatable("screen.sprayart.palette"), key);
         this.placing = placing;
-        Paint now = CanPaint.of(can);
-        kind = now.finish();
+        this.kind = kind;
+        this.held = held;
         take(CanLoad.of(can));
-        place = Math.max(0, load.paints(kind).indexOf(now));
+        place = Math.max(0, load.paints(kind).indexOf(CanPaint.of(can)));
     }
 
     private void take(Load now) {
@@ -127,9 +129,17 @@ final class PaletteScreen extends WorldScreen {
     }
 
     @Override
+    void released(int keyCode) {
+        held &= keyCode != KEY;
+    }
+
+    @Override
     boolean pressed(int keyCode) {
         if (keyCode == KEY) {
-            onClose();
+            // A key that is held is pressed again and again.
+            if (!held) {
+                onClose();
+            }
             return true;
         }
         for (Finish finish : Finish.values()) {

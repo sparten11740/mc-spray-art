@@ -33,6 +33,10 @@ abstract class WorldScreen extends Screen {
         return false;
     }
 
+    /** Another key was let go. */
+    void released(int keyCode) {
+    }
+
     /** The key that opened it was let go. Whether that does anything. */
     boolean letGo() {
         return false;
@@ -93,6 +97,7 @@ abstract class WorldScreen extends Screen {
 
     @Override
     public boolean keyReleased(KeyEvent event) {
+        released(event.key());
         return key.matches(event) && letGo() || super.keyReleased(event);
     }
 
@@ -113,6 +118,7 @@ abstract class WorldScreen extends Screen {
 
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        released(keyCode);
         return key.matches(keyCode, scanCode) && letGo() || super.keyReleased(keyCode, scanCode, modifiers);
     }
 
