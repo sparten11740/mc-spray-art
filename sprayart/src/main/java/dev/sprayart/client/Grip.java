@@ -5,7 +5,9 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /** How others see a player hold a tool in use: with a straight arm, toward what the player looks at. */
@@ -26,6 +28,16 @@ public final class Grip {
             arm.yRot = head.yRot;
             arm.zRot = 0;
         }
+    }
+
+    /**
+     * Whether an item is the one that its user holds use with. What a tool uses up gives the player a new stack. Until
+     * the next tick the game counts only the old one as in use, and shows that in one's own view, but the new one in
+     * the view of others.
+     */
+    public static boolean isInUse(LivingEntity user, ItemStack stack) {
+        return user != null && user.isUsingItem()
+            && (user.getUseItem() == stack || user.getItemInHand(user.getUsedItemHand()) == stack);
     }
 
     /** @param place how far from the shoulder: aside, on the side of the arm in use, up and ahead */

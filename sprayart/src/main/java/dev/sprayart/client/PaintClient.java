@@ -74,11 +74,11 @@ public final class PaintClient {
     }
 
     //? if <1.21.4 {
-    /** Tells the models of tools when they are in use, once there are items. Later the game knows by itself. */
+    /** Tells the models of tools when they are in use, once there are items. Later the game does by itself. */
     public static void showUse() {
-        for (PaintItem tool : new PaintItem[] {PaintItem.SPRAY_CAN, PaintItem.PRESSURE_WASHER}) {
-            ItemProperties.register(tool.item(), PaintItem.id("in_use"), (stack, level, user, seed) ->
-                user != null && user.isUsingItem() && user.getUseItem() == stack ? 1 : 0);
+        for (PaintItem tool : PaintItem.ALL) {
+            ItemProperties.register(tool.item(), PaintItem.id("in_use"),
+                (stack, level, user, seed) -> Grip.isInUse(user, stack) ? 1 : 0);
         }
     }
     //?}

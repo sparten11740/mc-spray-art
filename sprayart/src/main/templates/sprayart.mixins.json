@@ -9,7 +9,7 @@
   ],
   "client": [
     "client.HudMixin",
-    "client.HumanoidModelMixin",
+    "client.HumanoidModelMixin",${item_mixin}
     "client.PlayerRendererMixin",
     "client.SpriteContentsAccessor"
   ],

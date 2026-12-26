@@ -99,7 +99,9 @@ val (metadataFile, loaderMetadata) = when (loader) {
 // What the mixins' config takes. Only Forge's refmap has a name of our choice: Loom adds its own, and NeoForge needs
 // none.
 val refmap = if (loader == "forge") "\n  \"refmap\": \"$modId.refmap.json\"," else ""
-val mixinConfig = own("java_version") + mapOf("mixin_refmap" to refmap)
+// Before 1.21.4 there are no item definitions, and so not what this one goes into.
+val itemMixin = if (dataFormat in setOf("1.20.1", "1.21.1")) "" else "\n    \"client.IsUsingItemMixin\","
+val mixinConfig = own("java_version") + mapOf("mixin_refmap" to refmap, "item_mixin" to itemMixin)
 val generateModMetadata = tasks.register<ProcessResources>("generateModMetadata") {
     val properties = modMetadata + loaderMetadata + mixinConfig
     inputs.properties(properties)
