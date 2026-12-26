@@ -140,7 +140,8 @@ final class ShapeChecks {
             at.player.setItemInHand(InteractionHand.MAIN_HAND, SprayChecks.ready(cleaner));
             at.heard(ToolMessage.Kind.WIDTH, ToolWidth.STEPS - 1);
             stand(true);
-            at.spray();
+            // Water thins paint partly by chance, and a few ticks of it may leave a speck.
+            IntStream.range(0, WASHES).forEach(wash -> at.spray());
             require(texels(Direction.NORTH) == 0, cleaner + " cleans a fern from another side");
             at.player.setItemInHand(InteractionHand.MAIN_HAND, can);
         }
