@@ -2,7 +2,7 @@
   "parent": "sprayart:fresh_paint",
   "display": {
     "icon": {
-      "id": "sprayart:pressure_washer"
+      "id": "minecraft:wet_sponge"
     },
     "title": {
       "translate": "advancements.sprayart.clean_slate.title"

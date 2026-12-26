@@ -6,6 +6,7 @@ import dev.sprayart.server.Graffiti;
 import dev.sprayart.server.PaintCommands;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 //? if >=1.21 {
@@ -24,6 +25,7 @@ import net.minecraft.world.phys.BlockHitResult;
 final class FabricPlatform implements Platform {
     FabricPlatform() {
         ServerTickEvents.END_SERVER_TICK.register(server -> Graffiti.of(server).tick());
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> Graffiti.of(server).stop());
         //? if >=26.1 {
         /*ServerChunkEvents.CHUNK_LOAD.register((level, chunk, made) ->
             Graffiti.of(level.getServer()).loaded(level, chunk));

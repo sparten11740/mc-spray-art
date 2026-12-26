@@ -1,0 +1,19 @@
+{
+  "parent": "sprayart:fresh_paint",
+  "display": {
+    "icon": {
+      "item": "sprayart:pressure_washer"
+    },
+    "title": {
+      "translate": "advancements.sprayart.gotcha.title"
+    },
+    "description": {
+      "translate": "advancements.sprayart.gotcha.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

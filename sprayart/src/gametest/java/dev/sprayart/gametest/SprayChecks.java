@@ -377,8 +377,24 @@ final class SprayChecks {
         spray();
         require(has("going_over"), "painting over another's paint earns an advancement");
         require(!has("local_artist"), "there is no village here");
+        checkHands(other);
         become(Blocks.AIR);
         become(Blocks.STONE);
+    }
+
+    /** Both sprayed before. */
+    private void checkHands(ServerPlayer other) {
+        Graffiti graffiti = Graffiti.of(level.getServer());
+        ItemStack can = player.getMainHandItem();
+        require(graffiti.hasStainedHands(player) && graffiti.hasStainedHands(other), "spraying stains hands");
+        other.setPos(Vec3.atBottomCenterOf(wall.north().below()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, washer());
+        spray();
+        require(!graffiti.hasStainedHands(other), "a washer cleans another's hands");
+        require(graffiti.hasStainedHands(player), "and not those that hold it");
+        require(has("gotcha") && has("caught_red_handed"), "stained hands earn two advancements");
+        player.setItemInHand(InteractionHand.MAIN_HAND, can);
+        other.setPos(other.position().add(0, 10, 0));
     }
 
     private boolean has(String award) {

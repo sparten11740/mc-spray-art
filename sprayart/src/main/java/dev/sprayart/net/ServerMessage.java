@@ -5,12 +5,13 @@ import java.util.Arrays;
 import java.util.function.Function;
 
 /** What the server tells a client. The first byte says of which kind it is. */
-public sealed interface ServerMessage permits PaintMessage, DoneMessage, StainMessage {
+public sealed interface ServerMessage permits PaintMessage, DoneMessage, StainMessage, HandsMessage {
     /** The kinds there are, by their first byte. */
     enum Kind {
         PAINT(PaintMessage::decode),
         DONE(DoneMessage::decode),
-        STAIN(StainMessage::decode);
+        STAIN(StainMessage::decode),
+        HANDS(HandsMessage::decode);
 
         private final Function<byte[], ServerMessage> decoder;
 

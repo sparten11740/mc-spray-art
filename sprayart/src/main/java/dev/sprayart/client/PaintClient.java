@@ -13,6 +13,7 @@ import dev.sprayart.mc.PaintItem;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.DoneMessage;
+import dev.sprayart.net.HandsMessage;
 import dev.sprayart.net.PaintMessage;
 import dev.sprayart.net.ServerMessage;
 import dev.sprayart.net.StainMessage;
@@ -99,6 +100,8 @@ public final class PaintClient {
             guesses.done(done);
         } else if (message instanceof StainMessage stain) {
             StainedPlayers.tell(stain);
+        } else if (message instanceof HandsMessage hands) {
+            StainedHands.tell(hands);
         }
     }
 
@@ -109,6 +112,7 @@ public final class PaintClient {
             paint.clear();
             atlas.clear();
             StainedPlayers.clear();
+            StainedHands.clear();
             guesses.clear();
             if (now != null) {
                 StainLook.ready();

@@ -7,6 +7,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,12 +24,26 @@ final class Awards {
     /** What the player's stroke did in this tick to canvases that it painted, and to those that it left bare. */
     private final Set<Patch> painted = new HashSet<>();
     private final Set<Patch> bared = new HashSet<>();
+    /** What they did in this tick that has nothing to do with a canvas. */
+    private final Set<Award> earned = EnumSet.noneOf(Award.class);
     /** Where they painted last in this tick, or null. */
     private BlockPos place;
 
     /** Each has a file of its name. */
-    private enum Award {
-        FRESH_PAINT, GOING_OVER, LOCAL_ARTIST, CLEAN_SLATE;
+    enum Award {
+        FRESH_PAINT((done, player) -> !done.painted.isEmpty()),
+        GOING_OVER((done, player) -> done.painted.stream().anyMatch(Patch::isOnOthers)),
+        LOCAL_ARTIST((done, player) -> done.place != null && isInVillage((ServerLevel) player.level(), done.place)),
+        CLEAN_SLATE((done, player) -> done.bared.stream().anyMatch(Patch::isOnOthers)),
+        CAUGHT_RED_HANDED((done, player) -> false),
+        GOTCHA((done, player) -> false);
+
+        /** Whether what the player did to paint in this tick earns it. Others are earned by themselves. */
+        private final BiPredicate<Awards, ServerPlayer> test;
+
+        Award(BiPredicate<Awards, ServerPlayer> test) {
+            this.test = test;
+        }
 
         String file() {
             return name().toLowerCase(Locale.ROOT);
@@ -55,28 +70,30 @@ final class Awards {
         return true;
     }
 
+    /** Whether to look for it still. */
+    boolean isMissing(Award award) {
+        return missing.contains(award);
+    }
+
+    void earn(Award award) {
+        earned.add(award);
+    }
+
     /** Ends a tick. */
     void give(ServerPlayer player) {
-        if (painted.isEmpty() && bared.isEmpty()) {
+        if (painted.isEmpty() && bared.isEmpty() && earned.isEmpty()) {
             return;
         }
         for (Award award : Set.copyOf(missing)) {
-            if (isEarned(player, award)) {
+            if (earned.contains(award) || award.test.test(this, player)) {
                 missing.remove(award);
                 give(player, award);
             }
         }
         painted.clear();
         bared.clear();
-    }
-
-    private boolean isEarned(ServerPlayer player, Award award) {
-        return switch (award) {
-            case FRESH_PAINT -> !painted.isEmpty();
-            case GOING_OVER -> painted.stream().anyMatch(Patch::isOnOthers);
-            case LOCAL_ARTIST -> !painted.isEmpty() && isInVillage((ServerLevel) player.level(), place);
-            case CLEAN_SLATE -> bared.stream().anyMatch(Patch::isOnOthers);
-        };
+        earned.clear();
+        place = null;
     }
 
     /** In one of its houses, or on its streets. */

@@ -10,6 +10,7 @@ import dev.sprayart.mc.Stroke;
 import dev.sprayart.mc.Walls;
 import dev.sprayart.net.DoneMessage;
 import dev.sprayart.paint.ChunkPaint;
+import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Patch;
 import dev.sprayart.paint.Spot;
 import dev.sprayart.server.Graffiti.Place;
@@ -37,6 +38,8 @@ public final class Sprayer {
     private static final double UNDO_REACH = 16;
     /** How long an answer of the mods that protect land holds, in ticks. */
     private static final int ANSWER_HOLDS = 20;
+    /** How near another player must be to see paint on hands, in blocks. */
+    private static final double CAUGHT_WITHIN = 5;
     private static final int NONE = -1;
     private final Graffiti graffiti;
     private final Map<BlockHit, Answer> answers = new HashMap<>();
@@ -82,8 +85,8 @@ public final class Sprayer {
         Jet jet = tool.jet(player);
         if (tool.tool() == Spot.Tool.WATER) {
             splash(player, level, jet, tool.reach());
-        } else if (jet.entity() instanceof ServerPlayer other) {
-            graffiti.stains().spray(player, other, CanPaint.of(player.getUseItem()));
+        } else if (tool.tool() == Spot.Tool.CAN) {
+            smear(player, jet, CanPaint.of(player.getUseItem()));
         }
         long now = level.getGameTime();
         answers.values().removeIf(answer -> answer.until <= now);
@@ -102,10 +105,27 @@ public final class Sprayer {
 
     /** Ends a tick, once its paint was sent. A mod may have kept the player from using the tool at all. */
     void answer(ServerPlayer player) {
+        if (awards.isMissing(Awards.Award.CAUGHT_RED_HANDED) && isCaught(player)) {
+            awards.earn(Awards.Award.CAUGHT_RED_HANDED);
+        }
         awards.give(player);
         if (ticked >= 0) {
             Platform.get().sendPaint(player, new DoneMessage(ticked, denied || !player.isUsingItem()).encode());
             ticked = NONE;
+        }
+    }
+
+    /** Whether someone is near enough to see the paint on the player's hands. It looks once a second. */
+    private boolean isCaught(ServerPlayer player) {
+        return player.tickCount % 20 == 0 && graffiti.smudges().isOn(player) && player.level().players().stream()
+            .anyMatch(other -> other != player && !other.isSpectator() && other.closerThan(player, CAUGHT_WITHIN));
+    }
+
+    /** What paint does before it gets to the wall. */
+    private void smear(ServerPlayer player, Jet jet, Paint paint) {
+        graffiti.smudges().spray(player, paint);
+        if (jet.entity() instanceof ServerPlayer other) {
+            graffiti.stains().spray(player, other, paint);
         }
     }
 
@@ -118,6 +138,9 @@ public final class Sprayer {
         }
         if (jet.entity() instanceof ServerPlayer other) {
             graffiti.stains().wash(other);
+            if (graffiti.smudges().wash(other)) {
+                awards.earn(Awards.Award.GOTCHA);
+            }
         }
     }
 

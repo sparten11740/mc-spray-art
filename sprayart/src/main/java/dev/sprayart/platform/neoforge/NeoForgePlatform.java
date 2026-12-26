@@ -20,6 +20,7 @@ import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -32,6 +33,7 @@ final class NeoForgePlatform implements Platform {
     NeoForgePlatform(IEventBus modBus) {
         modBus.addListener(NeoForgePlatform::registerPayloads);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> Graffiti.of(event.getServer()).tick());
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> Graffiti.of(event.getServer()).stop());
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> PaintCommands.register(event.getDispatcher()));
         NeoForge.EVENT_BUS.addListener((ChunkEvent.Load event) -> {
             if (event.getLevel() instanceof ServerLevel level && event.getChunk() instanceof LevelChunk chunk) {

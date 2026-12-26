@@ -15,7 +15,8 @@ import net.minecraft.resources.ResourceLocation;
  */
 record Coat(ResourceLocation picture, Paint paint, int glow) {
     /** All that puts paint on a player, from the lowest coat to the highest. */
-    private static final List<Function<UUID, List<Coat>>> SOURCES = List.of(StainedPlayers::coats);
+    private static final List<Function<UUID, List<Coat>>> SOURCES =
+        List.of(StainedHands::coats, StainedPlayers::coats);
     private static final int FROM_BLOCKS = 0xFFFF;
 
     static void each(UUID player, Consumer<Coat> draw) {

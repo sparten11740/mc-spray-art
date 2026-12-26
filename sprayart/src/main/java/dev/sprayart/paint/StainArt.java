@@ -16,6 +16,16 @@ public final class StainArt {
     /** Speckles hang together in blobs of so many pixels. */
     private static final int BLOB = 3;
     private static final int DARKEST = 205;
+    /** Where the arms and their sleeves are on a skin: the corner of the box that each is folded from. */
+    private static final int[][] ARMS = {{40, 16}, {40, 32}, {32, 48}, {48, 48}};
+    /** In such a box, the palm is so far from the left. */
+    private static final int PALM = 8;
+    private static final int PALM_SIDE = 4;
+    /** The sides of the arm go around it, and their lowest rows are the hand. Those above it are the wrist. */
+    private static final int AROUND = 16;
+    private static final int HAND = 13;
+    private static final int HAND_LENGTH = 3;
+    private static final int WRIST = 2;
 
     private StainArt() {
     }
@@ -33,6 +43,27 @@ public final class StainArt {
             pixels[at] = pixel(at % SKIN, at / SKIN, share);
         }
         return pixels;
+    }
+
+    /** The paint on the hands of a skin, all over them in the last step, and less above the wrist. */
+    public static int[] hands(int step) {
+        double share = (step + 1.0) / STEPS;
+        int[] pixels = new int[SKIN * SKIN];
+        for (int[] arm : ARMS) {
+            smear(pixels, arm[0] + PALM, arm[1], PALM_SIDE, PALM_SIDE, share);
+            smear(pixels, arm[0], arm[1] + HAND, AROUND, HAND_LENGTH, share);
+            smear(pixels, arm[0], arm[1] + HAND - WRIST, AROUND, WRIST, share / 3);
+        }
+        return pixels;
+    }
+
+    private static void smear(int[] pixels, int left, int top, int width, int height, double share) {
+        for (int at = 0; at < width * height; at++) {
+            int x = left + at % width;
+            int y = top + at / width;
+            // Of a hand that is covered, no pixel stays bare.
+            pixels[y * SKIN + x] = pixel(x, y, share >= 1 ? 2 : share);
+        }
     }
 
     /** The paint around the view, in rows. */

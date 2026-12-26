@@ -13,13 +13,17 @@ import net.minecraft.resources.ResourceLocation;
 /** The pictures of paint on players, and the edge of the view of one who was sprayed. */
 public final class StainLook {
     private static final ResourceLocation VIEW = PaintAtlas.id("stain/view");
-    private static final List<ResourceLocation> SKINS = IntStream.range(0, StainArt.STEPS)
-        .mapToObj(step -> PaintAtlas.id("stain/skin" + step)).toList();
+    private static final List<ResourceLocation> SKINS = steps("stain/skin");
+    private static final List<ResourceLocation> HANDS = steps("stain/hands");
     /** How much one sees of the paint at the edge, up to 255. */
     private static final int SEEN = 165;
     private static boolean ready;
 
     private StainLook() {
+    }
+
+    private static List<ResourceLocation> steps(String name) {
+        return IntStream.range(0, StainArt.STEPS).mapToObj(step -> PaintAtlas.id(name + step)).toList();
     }
 
     /** Has the pictures on the graphics card before a frame needs one, as they take a few milliseconds. */
@@ -28,6 +32,7 @@ public final class StainLook {
             ready = true;
             for (int step = 0; step < StainArt.STEPS; step++) {
                 put(SKINS.get(step), StainArt.SKIN, StainArt.skin(step));
+                put(HANDS.get(step), StainArt.SKIN, StainArt.hands(step));
             }
             put(VIEW, StainArt.VIEW, StainArt.view());
         }
@@ -45,6 +50,10 @@ public final class StainLook {
     /** What is laid over a player's skin. */
     static ResourceLocation skin(Stain stain) {
         return SKINS.get(StainArt.step(stain));
+    }
+
+    static ResourceLocation hands(int step) {
+        return HANDS.get(step);
     }
 
     /** Draws the edge below everything else on the screen. The middle stays clear. */

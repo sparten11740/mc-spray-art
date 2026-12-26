@@ -1,0 +1,19 @@
+{
+  "parent": "sprayart:fresh_paint",
+  "display": {
+    "icon": {
+      "id": "minecraft:red_dye"
+    },
+    "title": {
+      "translate": "advancements.sprayart.caught_red_handed.title"
+    },
+    "description": {
+      "translate": "advancements.sprayart.caught_red_handed.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

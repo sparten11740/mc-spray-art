@@ -84,7 +84,9 @@ const ADVANCEMENTS = Object.entries({
   fresh_paint: `${mod}:spray_can`,
   going_over: "minecraft:magenta_dye",
   local_artist: "minecraft:bell",
-  clean_slate: `${mod}:pressure_washer`,
+  clean_slate: "minecraft:wet_sponge",
+  caught_red_handed: "minecraft:red_dye",
+  gotcha: `${mod}:pressure_washer`,
 });
 
 function advancements(format) {

@@ -1,19 +1,3 @@
 # Backlog
 
 What is agreed and not built yet. [The design](design.md) says how the mod works today.
-
-## Stained hands
-
-- Spraying stains the hands in the colors used: a few specks at first, all over after a big piece. Neon glows faintly.
-- The player sees it in first person, and everyone nearby with the mod sees it on the player.
-- It fades about 5 minutes after the last spray. Leaving the game doesn't clean them.
-- Water, a water cauldron, rain (slower) and someone else's pressure washer wash it off.
-
-## Advancements
-
-None of them needs to know who built a block, which the game doesn't save.
-
-| Name | For |
-| --- | --- |
-| Caught Red-Handed | Getting close to another player with stained hands |
-| Gotcha | Hosing down someone who has stained hands |

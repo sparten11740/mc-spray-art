@@ -34,6 +34,7 @@ import net.minecraft.world.level.storage.LevelResource;
 public final class Graffiti {
     /** Beside the world's own files. */
     private static final String BANS = "sprayart-banned.txt";
+    private static final String HANDS = "sprayart-hands.txt";
     /** Who cleans where no player asked for it. */
     private static final UUID NOBODY = new UUID(0, 0);
     /** The server of this process. A client has one after another, one for each world it opens. */
@@ -43,6 +44,7 @@ public final class Graffiti {
     private final Histories<Place> histories = new Histories<>();
     private final PaintSync sync = new PaintSync();
     private final Stains stains = new Stains();
+    private final Smudges smudges;
     private final Bans bans;
 
     /** A canvas on this server. */
@@ -51,7 +53,9 @@ public final class Graffiti {
 
     private Graffiti(MinecraftServer server) {
         this.server = server;
-        bans = readBans(server.getWorldPath(LevelResource.ROOT).resolve(BANS));
+        Path folder = server.getWorldPath(LevelResource.ROOT);
+        bans = readBans(folder.resolve(BANS));
+        smudges = Smudges.read(folder.resolve(HANDS));
     }
 
     private static Bans readBans(Path file) {
@@ -169,7 +173,13 @@ public final class Graffiti {
         }
         sync.tick(server);
         stains.tick(server);
+        smudges.tick(server);
         sprayers.forEach((id, sprayer) -> sprayer.answer(server.getPlayerList().getPlayer(id)));
+    }
+
+    /** The server stops, and the world is saved. */
+    public void stop() {
+        smudges.save();
     }
 
     /** A chunk was loaded, perhaps with paint in it. */
@@ -190,6 +200,15 @@ public final class Graffiti {
     /** The paint on a player, or null. */
     public Stain stain(ServerPlayer player) {
         return stains.on(player);
+    }
+
+    Smudges smudges() {
+        return smudges;
+    }
+
+    /** Whether spraying left paint on a player's hands. */
+    public boolean hasStainedHands(ServerPlayer player) {
+        return smudges.isOn(player);
     }
 
     Bans bans() {

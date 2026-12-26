@@ -5,8 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.sprayart.paint.Hands;
 import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Stain;
+import dev.sprayart.paint.StainArt;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -15,12 +18,16 @@ import org.junit.jupiter.api.Test;
 final class ServerMessageTest {
     private static final byte DONE = 1;
     private static final byte STAIN = 2;
+    private static final byte HANDS = 3;
+    private static final Hands.Look HAND = new Hands.Look(Paint.of(3), 7);
 
     @Test
     void everyMessageReadsBack() {
         Stain stain = new Stain(Paint.of(3), Stain.LONGEST, 300);
         for (ServerMessage message : List.of(new DoneMessage(0, false), new DoneMessage(DoneMessage.TICKS - 1, true),
-            new StainMessage(new UUID(-5, 7), stain), new StainMessage(new UUID(1, 2), stain.washed()))) {
+            new StainMessage(new UUID(-5, 7), stain), new StainMessage(new UUID(1, 2), stain.washed()),
+            new HandsMessage(new UUID(3, 4), List.of()),
+            new HandsMessage(new UUID(3, 4), List.of(HAND, new Hands.Look(Paint.of(0), 0))))) {
             assertEquals(message, ServerMessage.decode(message.encode()));
         }
     }
@@ -34,8 +41,14 @@ final class ServerMessageTest {
         tooLong[18] = 0x7F;
         byte[] noEdge = stain.clone();
         noEdge[20] = 2;
-        for (byte[] bytes : new byte[][] {{}, {-1}, {3}, {DONE}, {DONE, 1, 1}, {STAIN}, noPaint, tooLong,
-            noEdge}) {
+        byte[] hands = new HandsMessage(new UUID(1, 2), List.of(new Hands.Look(Paint.of(0), 0))).encode();
+        byte[] noStep = hands.clone();
+        noStep[18] = StainArt.STEPS;
+        byte[] noColor = hands.clone();
+        noColor[17] = -1;
+        for (byte[] bytes : new byte[][] {{}, {-1}, {HANDS + 1}, {DONE}, {DONE, 1, 1}, {STAIN}, noPaint, tooLong,
+            noEdge, {HANDS}, Arrays.copyOf(hands, 18), Arrays.copyOf(hands, 19 + 2 * Hands.MOST), noStep,
+            noColor}) {
             assertThrows(IllegalArgumentException.class, () -> ServerMessage.decode(bytes));
         }
     }

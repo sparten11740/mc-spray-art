@@ -36,7 +36,7 @@ final class StainedPlayers {
 
     /** Neon glows on a player too. */
     static List<Coat> coats(UUID player) {
-        Stain stain = STAINS.get(player);
+        Stain stain = on(player);
         return stain == null ? List.of() : List.of(new Coat(StainLook.skin(stain), stain.paint(),
             stain.paint().finish() == Finish.NEON ? BRIGHT : 0));
     }

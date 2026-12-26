@@ -18,6 +18,7 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
@@ -50,6 +51,7 @@ public final class ForgePlatform implements Platform {
             .decoder(buffer -> new Tool(buffer.readByteArray(BytesPayload.MOST_TO_SERVER)))
             .consumerMainThread((message, context) -> heard(context.get().getSender(), message.bytes)).add();
         MinecraftForge.EVENT_BUS.addListener(ForgePlatform::tick);
+        MinecraftForge.EVENT_BUS.addListener(ForgePlatform::stopping);
         MinecraftForge.EVENT_BUS.addListener(ForgePlatform::loaded);
         MinecraftForge.EVENT_BUS.addListener(ForgePlatform::commands);
     }
@@ -68,6 +70,10 @@ public final class ForgePlatform implements Platform {
         if (event.phase == TickEvent.Phase.END) {
             Graffiti.of(event.getServer()).tick();
         }
+    }
+
+    private static void stopping(ServerStoppingEvent event) {
+        Graffiti.of(event.getServer()).stop();
     }
 
     private static void loaded(ChunkEvent.Load event) {
