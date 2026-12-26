@@ -9,6 +9,7 @@ import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.LoadCanRecipe;
 import dev.sprayart.mc.PaintStorage;
 import dev.sprayart.mc.PaintItem;
+import dev.sprayart.mc.Tank;
 import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.Canvas;
@@ -52,6 +53,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -125,7 +127,7 @@ final class SprayChecks {
         require(0 < fine && fine < wide / 4, "the width counts, not " + fine + " and " + wide + " texels");
         for (PaintItem cleaner : new PaintItem[] {PaintItem.ERASER, PaintItem.PRESSURE_WASHER}) {
             spray();
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(cleaner.item()));
+            player.setItemInHand(InteractionHand.MAIN_HAND, ready(cleaner));
             spray();
             require(texel() == Texel.BARE, cleaner + " takes paint off the wall");
             heard(ToolMessage.Kind.UNDO, 0);
@@ -135,6 +137,7 @@ final class SprayChecks {
         }
         checkBlocks();
         checkCommands();
+        checkTank();
         checkWater();
         checkOther();
         player.setGameMode(GameType.ADVENTURE);
@@ -244,11 +247,57 @@ final class SprayChecks {
         command("clean 4");
     }
 
+    /** One that cleans, a washer with a full tank. */
+    static ItemStack ready(PaintItem cleaner) {
+        ItemStack tool = new ItemStack(cleaner.item());
+        if (cleaner == PaintItem.PRESSURE_WASHER) {
+            Tank.set(tool, Tank.FULL);
+        }
+        return tool;
+    }
+
+    static ItemStack washer() {
+        return ready(PaintItem.PRESSURE_WASHER);
+    }
+
+    /** A new washer is empty. Still water fills it, and so does a cauldron, level by level. */
+    private void checkTank() {
+        ItemStack can = player.getMainHandItem();
+        ItemStack washer = new ItemStack(PaintItem.PRESSURE_WASHER.item());
+        player.setItemInHand(InteractionHand.MAIN_HAND, washer);
+        press(washer);
+        require(!player.isUsingItem(), "nothing comes out of an empty washer");
+        level.setBlockAndUpdate(wall, Blocks.WATER.defaultBlockState());
+        press(washer);
+        require(Tank.of(washer) == Tank.FULL && !player.isUsingItem(), "still water fills a washer");
+        press(washer);
+        require(player.isUsingItem(), "a full washer sprays, also at water");
+        washer.onUseTick(level, player, player.getUseItemRemainingTicks());
+        player.releaseUsingItem();
+        require(Tank.of(washer) == Tank.FULL - 1, "a washer uses its water up");
+        Tank.set(washer, Tank.LEVEL - 1);
+        level.setBlockAndUpdate(wall, Blocks.WATER_CAULDRON.defaultBlockState()
+            .setValue(LayeredCauldronBlock.LEVEL, LayeredCauldronBlock.MAX_FILL_LEVEL));
+        press(washer);
+        require(Tank.of(washer) == Tank.FULL - 1, "a washer takes what it has room for from a cauldron");
+        require(level.getBlockState(wall).getValue(LayeredCauldronBlock.LEVEL) == 1, "the rest stays in there");
+        Tank.set(washer, 0);
+        press(washer);
+        require(Tank.of(washer) == Tank.LEVEL && level.getBlockState(wall).is(Blocks.CAULDRON),
+            "a washer empties a cauldron");
+        level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+        player.setItemInHand(InteractionHand.MAIN_HAND, can);
+    }
+
+    private void press(ItemStack tool) {
+        tool.use(level, player, InteractionHand.MAIN_HAND);
+    }
+
     /** A washer's water pushes what is before the wall, puts it out, and gets no farther. Then it puts out a fire. */
     private void checkWater() {
         ItemStack can = player.getMainHandItem();
         spray();
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PaintItem.PRESSURE_WASHER.item()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, washer());
         BlockPos before = wall.north();
         Entity pig = helper.spawn(EntityType.PIG, BlockPos.ZERO);
         pig.setPos(Vec3.atBottomCenterOf(before));
@@ -294,7 +343,7 @@ final class SprayChecks {
         spray();
         require(graffiti.stain(other).left() > stain.left(), "paint on a player builds up");
         require(graffiti.stain(other).edge() == player.canHarmPlayer(other), "PvP decides on the edge of the view");
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PaintItem.PRESSURE_WASHER.item()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, washer());
         spray();
         require(graffiti.stain(other) == null, "water takes paint off a player");
         player.setItemInHand(InteractionHand.MAIN_HAND, can);

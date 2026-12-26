@@ -18,6 +18,7 @@
   "key.sprayart.color": "Previous Paint, or Hold for Paint and Size",
   "key.sprayart.undo": "Undo Last Stroke",
   "message.sprayart.banned": "You are banned from painting here",
+  "message.sprayart.dry": "The tank is empty. Use the washer on still water or a filled cauldron",
   "message.sprayart.empty": "This paint is used up. Refill the can with dye in a crafting grid",
   "message.sprayart.none": "There is no %s in the can",
   "message.sprayart.undo": "None of your recent strokes are nearby",

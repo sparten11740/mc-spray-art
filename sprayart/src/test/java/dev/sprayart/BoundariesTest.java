@@ -14,9 +14,9 @@ final class BoundariesTest {
     private static final Pattern LOADER = Pattern.compile("net\\.(fabricmc|minecraftforge|neoforged)\\.");
     private static final Pattern CLIENT = Pattern.compile("(net\\.minecraft\\.client|com\\.mojang\\.blaze3d)\\.");
     private static final Pattern LUMINEL = Pattern.compile("dev\\.luminel\\.");
-    /** Any class of blocks, all of the game's blocks and their tags, and the kinds behind {@code BlockKind}. */
+    /** Any class of blocks, all of the game's blocks and their tags, and what in mc/block/ is not for others. */
     private static final Pattern KIND = Pattern.compile("net\\.minecraft\\.(world\\.level\\.block\\."
-        + "(?!Block;|RenderShape;|state\\.|entity\\.)|tags\\.BlockTags)|mc\\.block\\.(?!BlockKinds?;)\\w+");
+        + "(?!Block;|RenderShape;|state\\.|entity\\.)|tags\\.BlockTags)|mc\\.block\\.(?!(BlockKinds?|Wells);)\\w+");
     /** Water puts out what burns, and any block will do to tell that the game has loaded its models anew. */
     private static final Set<String> KINDS_ELSEWHERE = Set.of("main/java/dev/sprayart/server/Water.java",
         "main/java/dev/sprayart/client/Models.java");

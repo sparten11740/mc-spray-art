@@ -137,7 +137,7 @@ final class ShapeChecks {
             stand(false);
             at.spray();
             require(texels(Direction.NORTH) > 0, "a fern takes paint");
-            at.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(cleaner.item()));
+            at.player.setItemInHand(InteractionHand.MAIN_HAND, SprayChecks.ready(cleaner));
             at.heard(ToolMessage.Kind.WIDTH, ToolWidth.STEPS - 1);
             stand(true);
             at.spray();
@@ -179,7 +179,7 @@ final class ShapeChecks {
         at.spray();
         int painted = texels(Direction.NORTH);
         at.level.setBlockAndUpdate(before, Blocks.FERN.defaultBlockState());
-        at.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PaintItem.PRESSURE_WASHER.item()));
+        at.player.setItemInHand(InteractionHand.MAIN_HAND, SprayChecks.washer());
         // One tick only thins it.
         IntStream.range(0, WASHES).forEach(wash -> at.spray());
         int left = texels(Direction.NORTH);

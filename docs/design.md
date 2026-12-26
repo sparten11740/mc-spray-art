@@ -97,6 +97,9 @@ Built:
 - A pressure washer for large pieces: a jet of water, wider than a can's spot and from 8 blocks away (guess), that thins
   paint until the wall is bare. Paint falls in drops where it is taken off. The jet is a stroke like the can's, with the
   same checks, undo and sync.
+- The washer has a tank for 60 seconds, empty when new. Use on still water fills it, and on a cauldron too, which gives a
+  third of the tank a level, where the player may use it. In Creative it needs no water. What a tool uses up is a
+  `mc/Supply`, so the tool itself doesn't know whether it is paint or water.
 - The jet stops at the first creature, dropped item, boat or minecart it hits and speeds it up to 0.7 blocks a tick,
   0.3 at the end of its reach, and less with knockback resistance. It puts out fires, candles, campfires and burning
   creatures, and hurts blazes and endermen as a splash of water does. All of that, but for putting out creatures, needs
@@ -115,7 +118,6 @@ Built:
 
 Planned, in this order:
 
-- The washer gets a tank, refilled at water or a water cauldron.
 - A server setting for whether the washer pushes players.
 - A wet sponge wipes one painted face instead of being placed.
 - Aiming at a face that can't be painted shows so. Sneaking sprays on a block that opens when used.
