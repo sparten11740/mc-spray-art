@@ -33,6 +33,11 @@ public final class Walls {
         return kind(state).holdsPaint();
     }
 
+    /** Whether the paint on a side of a block stays as another takes its place, or it changes. */
+    public static boolean keeps(BlockState before, BlockState after, Direction side) {
+        return keeps(after) && BlockKinds.keeps(before, after, side);
+    }
+
     /** What spray hits of a block: all that is seen of it where it holds paint, or else what one bumps into. */
     static VoxelShape target(BlockState state, BlockGetter level, BlockPos pos) {
         return holds(state) ? state.getShape(level, pos) : state.getCollisionShape(level, pos);

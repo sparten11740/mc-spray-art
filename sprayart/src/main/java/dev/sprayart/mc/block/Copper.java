@@ -15,7 +15,7 @@ final class Copper implements BlockKind {
 
     @Override
     public boolean keeps(BlockState before, BlockState after, Direction side) {
-        return fresh(before.getBlock()) == fresh(after.getBlock()) && !Slabs.isCovered(before, after, side);
+        return fresh(before.getBlock()) == fresh(after.getBlock());
     }
 
     /** As it was placed, without wax. Any other block as it is. */

@@ -148,7 +148,7 @@ public final class Graffiti {
     /** Leaves paint on the sides that are the same as before. */
     private void keep(PaintedChunk painted, BlockPos pos, BlockState before, BlockState after) {
         for (Direction side : Direction.values()) {
-            if (!Walls.keeps(after) || !Walls.kind(before).keeps(before, after, side)) {
+            if (!Walls.keeps(before, after, side)) {
                 remove(painted, ChunkPaint.key(pos.getX() & 15, pos.getY(), pos.getZ() & 15, side.get3DDataValue()));
             }
         }

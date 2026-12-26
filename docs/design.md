@@ -239,7 +239,8 @@ Built, the simplest that works on every version:
 - What is special about a kind of block is a class in `mc/block/`, behind `BlockKind`: whether it holds paint, what
   changes of the block the paint outlasts, which side is sprayed and which are cleaned, whether it is clear, and an
   `Effect` on the look of each texel. Aiming, saving and drawing know only the interface, which `BoundariesTest` checks.
-  A new kind is a new class and its place in `BlockKinds`.
+  A new kind is a new class and its place in `BlockKinds`. A way to cover a side that blocks of any kind may have, as with
+  a second slab, is a `Covering` beside them.
 - A player may have all paint shown in pixels as large as those of the game's blocks, 16 across, in the mod's settings.
   Each merges 2 x 2 texels as they are written to the atlas: the paint there is most of, with a hard edge, or none where
   they are covered by less than two fifths. The world keeps the fine paint, others see it as they like, and drawing costs
