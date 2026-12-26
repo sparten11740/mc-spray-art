@@ -3,6 +3,7 @@ package dev.sprayart.mc.block;
 import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.Effect;
 import dev.sprayart.paint.Spot;
+import java.util.List;
 import java.util.function.BiConsumer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
@@ -36,6 +37,11 @@ public interface BlockKind {
     /** The side whose canvas is sprayed, and where on it, for one who hits its outline. */
     default BlockHitResult sprayed(BlockHitResult hit, Player player) {
         return hit;
+    }
+
+    /** The sides of the block whose paint is seen on one of them. */
+    default List<Direction> sides(Direction side) {
+        return List.of(side);
     }
 
     /**

@@ -2,6 +2,7 @@ package dev.sprayart.mc.block;
 
 import dev.sprayart.mc.Aim;
 import dev.sprayart.paint.Spot;
+import java.util.List;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 class Upright implements BlockKind {
     /** The least part of a look that goes ahead, as one straight down never gets there. */
     private static final double STEEP = 1e-3;
+    private static final List<Direction> AROUND = Direction.Plane.HORIZONTAL.stream().toList();
 
     @Override
     public boolean has(Block block) {
@@ -36,18 +38,19 @@ class Upright implements BlockKind {
         return new BlockHitResult(hit.getLocation().add(look.scale(way)), side, pos, false);
     }
 
+    /** All around, as leaves show the paint of each. What is on top is meant for the ground beside the plant. */
+    @Override
+    public List<Direction> sides(Direction side) {
+        return side.getAxis().isVertical() ? List.of(side) : AROUND;
+    }
+
     /**
      * A leaf has the paint of two sides, and one can't tell which. It has the same place on both, and from behind on
      * the other two. Of these the one across is cleaned as well, as its paint would show at the rim.
      */
     @Override
     public void clean(Direction side, Spot spot, BiConsumer<Direction, Spot> canvas) {
-        if (side.getAxis().isVertical()) {
-            // It is meant for the ground beside the plant.
-            BlockKind.super.clean(side, spot, canvas);
-            return;
-        }
-        for (Direction each : Direction.Plane.HORIZONTAL) {
+        for (Direction each : sides(side)) {
             canvas.accept(each, each == side.getOpposite() ? spot.mirrored() : spot);
         }
     }
