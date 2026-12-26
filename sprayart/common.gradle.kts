@@ -31,6 +31,8 @@ dependencies {
 val played = layout.buildDirectory.file("gametest/played").get().asFile
 extra["gameTestProperties"] = mapOf(
     "sprayart.played" to played.path,
+    // A mixin whose target is gone does nothing in a player's game, so that the rest of the mod goes on. Here it fails.
+    "mixin.debug.countInjections" to "true",
 )
 // A GameTest run fails unless its tests left word that they played: a game that never started, or stopped as its mods
 // loaded, ends its run without playing a test, and some loaders call that a success.
