@@ -12,8 +12,11 @@ export const TREE = join(ROOT, "sprayart");
 export const LOADED_ON = "Spray Art loaded on";
 export const LOADER_NAMES = { neoforge: "NeoForge", fabric: "Fabric", forge: "Forge" };
 
-/** Every item, as the code registers it. */
+/** Every item that is no block, as the code registers it. */
 export const ITEMS = ["spray_can", "eraser", "pressure_washer"];
+
+/** Every block, as the code registers it. Each is an item as well. */
+export const BLOCKS = ["color_mixing_bench"];
 
 /** Every node, by name, in order: each folder in sprayart/versions with its gradle.properties, not a leftover. */
 export function nodes() {

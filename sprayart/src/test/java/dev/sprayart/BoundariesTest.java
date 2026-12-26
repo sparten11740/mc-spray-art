@@ -17,8 +17,12 @@ final class BoundariesTest {
     /** Any class of blocks, all of the game's blocks and their tags, and what in mc/block/ is not for others. */
     private static final Pattern KIND = Pattern.compile("net\\.minecraft\\.(world\\.level\\.block\\."
         + "(?!Block;|RenderShape;|state\\.|entity\\.)|tags\\.BlockTags)|mc\\.block\\.(?!(BlockKinds?|Wells);)\\w+");
-    /** Water puts out what burns, and any block will do to tell that the game has loaded its models anew. */
-    private static final Set<String> KINDS_ELSEWHERE = Set.of("main/java/dev/sprayart/server/Water.java",
+    /**
+     * Water puts out what burns, any block will do to tell that the game has loaded its models anew, and the bench is a
+     * block of the mod's own.
+     */
+    private static final Set<String> KINDS_ELSEWHERE = Set.of("main/java/dev/sprayart/mc/MixingBench.java",
+        "main/java/dev/sprayart/server/Water.java",
         "main/java/dev/sprayart/client/Models.java");
     private static final Path SRC = Path.of(System.getProperty("sprayart.project"), "src");
 

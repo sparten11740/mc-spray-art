@@ -8,6 +8,8 @@ import dev.sprayart.mc.CanLoad;
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.LoadCanRecipe;
 import dev.sprayart.mc.PaintStorage;
+import dev.sprayart.mc.Mixing;
+import dev.sprayart.mc.MixingBench;
 import dev.sprayart.mc.PaintItem;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.Tank;
@@ -49,6 +51,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -59,6 +63,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -143,6 +148,7 @@ final class SprayChecks {
         checkBlocks();
         checkCommands();
         checkSponge();
+        checkBench();
         checkTank();
         checkWater();
         checkOther();
@@ -155,7 +161,7 @@ final class SprayChecks {
 
     /** A can is empty when new, and a dye lasts for 30 seconds. Gives back one with plenty of the tests' paint. */
     private ItemStack checkSurvival(ItemStack empty) {
-        for (String recipe : List.of("spray_can", "pressure_washer", "eraser", LoadCanRecipe.PATH)) {
+        for (String recipe : List.of("spray_can", "pressure_washer", "eraser", MixingBench.PATH, LoadCanRecipe.PATH)) {
             require(hasRecipe(PaintItem.id(recipe)), "there is a recipe " + recipe);
         }
         empty.use(level, player, InteractionHand.MAIN_HAND);
@@ -186,8 +192,15 @@ final class SprayChecks {
     private static ItemStack dye(DyeColor color) {
         //? if >=26.2 {
         /*return new ItemStack(Items.DYE.pick(color));
-        *///?} else
-        return new ItemStack(color == DyeColor.LIME ? Items.LIME_DYE : Items.GRAY_DYE);
+        *///?} else {
+        return new ItemStack(switch (color) {
+            case LIME -> Items.LIME_DYE;
+            case RED -> Items.RED_DYE;
+            case YELLOW -> Items.YELLOW_DYE;
+            case BLUE -> Items.BLUE_DYE;
+            default -> Items.GRAY_DYE;
+        });
+        //?}
     }
 
     private boolean hasRecipe(ResourceLocation id) {
@@ -210,6 +223,36 @@ final class SprayChecks {
         // Neon has no gray.
         heard(ToolMessage.Kind.PAINT, Finish.NEON.ordinal() * PaintColor.COUNT + PaintColor.GRAY.ordinal());
         require(CanPaint.of(can).equals(LIME), "the can takes no paint that there is not");
+    }
+
+    /** A bench fills the can with any color, for its dyes, and the wall takes that color. */
+    private void checkBench() {
+        ItemStack before = player.getMainHandItem().copy();
+        ItemStack can = player.getMainHandItem();
+        Paint teal = Paint.mixed(Finish.NEON, 0x12A5B7);
+        ToolMessage asked = ToolMessage.mix(3, teal);
+        List<ItemStack> price = List.of(dye(DyeColor.RED), dye(DyeColor.YELLOW), dye(DyeColor.BLUE),
+            new ItemStack(Items.GLOW_INK_SAC));
+        price.forEach(player.getInventory()::add);
+        heard(asked.kind(), asked.value());
+        require(ItemStack.matches(before, can), "a can is filled at a bench alone");
+        BlockPos place = wall.east(2);
+        level.setBlockAndUpdate(place, ((BlockItem) MixingBench.item()).getBlock().defaultBlockState());
+        heard(asked.kind(), asked.value());
+        require(CanPaint.of(can).equals(teal), "a can is set to what it is filled with");
+        require(CanLoad.of(can).paints(Finish.NEON).indexOf(teal) == 3, "a mix takes the place that was asked for");
+        require(CanLoad.of(can).left(teal) == Mixing.PUFFS, "a mix is as much as its dyes");
+        require(Mixing.parts(player, Finish.NEON).stream().noneMatch(part -> part.isWith(player)), "a mix takes dyes");
+        heard(asked.kind(), asked.value());
+        require(CanLoad.of(can).left(teal) == Mixing.PUFFS, "there is no mix without dyes");
+        spray();
+        require(Texel.paint(texel()) == teal.index(), "a wall takes a mixed color");
+        heard(ToolMessage.Kind.UNDO, 0);
+        level.destroyBlock(place, true);
+        List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(place).inflate(1));
+        require(drops.stream().anyMatch(drop -> drop.getItem().is(MixingBench.item())), "a bench drops itself");
+        drops.forEach(ItemEntity::discard);
+        player.setItemInHand(InteractionHand.MAIN_HAND, before);
     }
 
     /** Paint gets as far as the can says, from farther away than the player could touch the wall. */

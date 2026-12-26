@@ -14,7 +14,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.resources.ResourceKey;
 *///?}
 
-/** The mod's items, in the order in which the creative inventory lists them. */
+/** The mod's tools, in the order in which the creative inventory lists them. */
 public enum PaintItem {
     SPRAY_CAN(new SprayTool.Nozzle(Spot.Tool.CAN, 6, 18, 80, 5, 2), new PaintFlow(), new CanLoad()),
     ERASER(new SprayTool.Nozzle(Spot.Tool.ERASER, 6, 22, 22, 5, 5), Flow.NOTHING, Supply.NONE),

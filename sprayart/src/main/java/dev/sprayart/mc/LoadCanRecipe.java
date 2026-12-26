@@ -78,7 +78,8 @@ public final class LoadCanRecipe extends CustomRecipe {
         return fits ? can : ItemStack.EMPTY;
     }
 
-    private static PaintColor dye(ItemStack stack) {
+    /** The color of a dye, or null for anything else. */
+    static PaintColor dye(ItemStack stack) {
         //? if >=26.1 {
         /*DyeColor dye = stack.get(DataComponents.DYE);
         *///?} else
@@ -86,7 +87,8 @@ public final class LoadCanRecipe extends CustomRecipe {
         return dye == null ? null : PaintColor.of(dye.getId());
     }
 
-    private static Finish finish(ItemStack stack) {
+    /** The kind of paint that an item makes of dyes, or null for one that doesn't. */
+    static Finish finish(ItemStack stack) {
         if (stack.is(Items.AMETHYST_SHARD)) {
             return Finish.GLITTER;
         }

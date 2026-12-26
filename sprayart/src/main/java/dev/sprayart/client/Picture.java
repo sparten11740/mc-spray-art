@@ -15,6 +15,15 @@ import net.minecraft.resources.ResourceLocation;
  * @param textureSide of the whole texture, which is square too
  */
 record Picture(ResourceLocation texture, int textureSide, int left, int top, int side) {
+    /** The picture of one of the game's items. */
+    static ResourceLocation item(String name) {
+        String path = "textures/item/" + name + ".png";
+        //? if <1.21 {
+        /*return new ResourceLocation(path);
+        *///?} else
+        return ResourceLocation.withDefaultNamespace(path);
+    }
+
     /** Draws it as large as it is, in a color, which white leaves as it is. */
     void draw(GuiGraphics graphics, int x, int y, int argb) {
         draw(graphics, x, y, side, side, argb);

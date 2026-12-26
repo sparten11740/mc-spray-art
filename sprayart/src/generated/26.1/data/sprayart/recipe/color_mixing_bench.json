@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RYB",
+    "PPP",
+    "P P"
+  ],
+  "key": {
+    "R": "minecraft:red_dye",
+    "Y": "minecraft:yellow_dye",
+    "B": "minecraft:blue_dye",
+    "P": "#minecraft:planks"
+  },
+  "category": "misc",
+  "result": {
+    "id": "sprayart:color_mixing_bench"
+  }
+}

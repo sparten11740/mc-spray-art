@@ -3,7 +3,7 @@
 // src/generated afresh, so nothing it no longer makes stays behind.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { ITEMS, TREE, treeProperties } from "./nodes.mjs";
+import { BLOCKS, ITEMS, TREE, treeProperties } from "./nodes.mjs";
 
 const { mod_id: mod } = treeProperties();
 const GENERATED = join(TREE, "src/generated");
@@ -56,7 +56,7 @@ function recipes(format) {
   const craft = (name, unlock, shape) => {
     const item = `${mod}:${name}`;
     write(format, `data/${mod}/${folder}/${name}.json`,
-      { ...shape, category: "equipment", result: old ? { item } : { id: item } });
+      { ...shape, category: BLOCKS.includes(name) ? "misc" : "equipment", result: old ? { item } : { id: item } });
     write(format, `data/${mod}/${unlocks}/recipes/tools/${name}.json`, {
       parent: "minecraft:recipes/root",
       criteria: {
@@ -85,6 +85,12 @@ function recipes(format) {
   craft("eraser", "sponge", {
     type: "minecraft:crafting_shapeless",
     ingredients: ["minecraft:sponge", "minecraft:slime_ball"].map(ingredient),
+  });
+  const dye = (color) => ingredient(`minecraft:${color}_dye`);
+  craft("color_mixing_bench", "yellow_dye", {
+    type: "minecraft:crafting_shaped",
+    pattern: ["RYB", "PPP", "P P"],
+    key: { R: dye("red"), Y: dye("yellow"), B: dye("blue"), P: ingredient("#minecraft:planks") },
   });
 }
 
@@ -133,11 +139,32 @@ function look(format, item) {
   }
 }
 
+/** A block's look, which is the same from two sides each, its item, what it drops and that an axe breaks it. */
+function block(format, name) {
+  const id = `${mod}:${name}`;
+  const model = `${mod}:block/${name}`;
+  const old = format === "1.20.1";
+  const [front, side, top] = ["front", "side", "top"].map((part) => `${model}_${part}`);
+  write(format, `assets/${mod}/blockstates/${name}.json`, { variants: { "": { model } } });
+  write(format, `assets/${mod}/models/block/${name}.json`, { parent: "minecraft:block/cube", textures: {
+    particle: front, north: front, south: front, east: side, west: side, up: top, down: "minecraft:block/spruce_planks",
+  } });
+  write(format, `assets/${mod}/models/item/${name}.json`, { parent: model });
+  if (isSince(format, "1.21.4")) {
+    write(format, `assets/${mod}/items/${name}.json`, { model: { type: "minecraft:model", model } });
+  }
+  write(format, `data/${mod}/${old ? "loot_tables" : "loot_table"}/blocks/${name}.json`, { type: "minecraft:block",
+    pools: [{ rolls: 1, entries: [{ type: "minecraft:item", name: id }],
+      conditions: [{ condition: "minecraft:survives_explosion" }] }] });
+  write(format, `data/minecraft/tags/${old ? "blocks" : "block"}/mineable/axe.json`, { values: [id] });
+}
+
 rmSync(GENERATED, { recursive: true, force: true });
 for (const format of FORMATS) {
   for (const item of ITEMS) {
     look(format, item);
   }
+  BLOCKS.forEach((name) => block(format, name));
   recipes(format);
   advancements(format);
   // Forge 1.20.1 loads a mod's files as a pack only with this beside them.

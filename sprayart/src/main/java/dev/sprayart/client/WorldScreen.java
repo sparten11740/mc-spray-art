@@ -37,6 +37,10 @@ abstract class WorldScreen extends Screen {
     void released(int keyCode) {
     }
 
+    /** A button of the mouse was let go. */
+    void dropped() {
+    }
+
     /** The key that opened it was let go. Whether that does anything. */
     boolean letGo() {
         return false;
@@ -103,6 +107,7 @@ abstract class WorldScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        dropped();
         return key.matchesMouse(event) && letGo() || super.mouseReleased(event);
     }
     *///?} else {
@@ -124,6 +129,7 @@ abstract class WorldScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        dropped();
         return key.matchesMouse(button) && letGo() || super.mouseReleased(mouseX, mouseY, button);
     }
     //?}

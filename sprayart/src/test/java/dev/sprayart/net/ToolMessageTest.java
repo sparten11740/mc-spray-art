@@ -21,7 +21,7 @@ final class ToolMessageTest {
             new ToolMessage(Kind.PAINT, NEON_LIME), new ToolMessage(Kind.WIDTH, 4),
             new ToolMessage(Kind.TICK, DoneMessage.TICKS - 1), new ToolMessage(Kind.LET_GO, 0),
             ToolMessage.place(7, Paint.of(NEON_LIME)), ToolMessage.place(7, MIXED),
-            new ToolMessage(Kind.PAINT, MIXED.index())}) {
+            new ToolMessage(Kind.PAINT, MIXED.index()), ToolMessage.mix(7, MIXED)}) {
             assertEquals(message, ToolMessage.decode(message.encode()));
         }
         ToolMessage placed = ToolMessage.place(7, Paint.of(NEON_LIME));

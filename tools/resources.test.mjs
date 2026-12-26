@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { ITEMS, TREE } from "./nodes.mjs";
+import { BLOCKS, ITEMS, TREE } from "./nodes.mjs";
 
 const LANG = join(TREE, "src/main/resources/assets/sprayart/lang");
 const CODE = join(TREE, "src/main/java");
@@ -27,9 +27,9 @@ test("English names every key the code asks for", () => {
   const english = read("en_us.json");
   const sources = readdirSync(CODE, { recursive: true }).filter((file) => file.endsWith(".java"))
     .map((file) => readFileSync(join(CODE, file), "utf8")).join("\n");
-  const asked = [...sources.matchAll(/"((?:key|item|message|paint)\.sprayart\.[a-z_.]*[a-z_])"/g)]
+  const asked = [...sources.matchAll(/"((?:key|item|message|paint|screen)\.sprayart\.[a-z_.]*[a-z_])"/g)]
     .map((match) => match[1]);
-  asked.push(...ITEMS.map((item) => `item.sprayart.${item}`));
+  asked.push(...ITEMS.map((item) => `item.sprayart.${item}`), ...BLOCKS.map((block) => `block.sprayart.${block}`));
   // The colors with neon, each a constant with its dye's color and the neon one's.
   const neons = [...sources.matchAll(/\b([A-Z_]+)\(0x[0-9A-F]{6}, 0x[0-9A-F]{6}\)/g)];
   assert.equal(neons.length, 14);

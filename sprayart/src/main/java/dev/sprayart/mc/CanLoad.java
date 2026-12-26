@@ -68,6 +68,13 @@ public final class CanLoad implements Supply {
         set(can, of(can).placed(place, paint));
     }
 
+    /** Puts a mixed paint in, at a place of the wheel that its player chose. Whether there was room. */
+    static boolean mix(ItemStack can, int place, Paint paint, int puffs) {
+        Optional<Load> mixed = of(can).mixed(place, paint, puffs);
+        mixed.ifPresent(load -> set(can, load));
+        return mixed.isPresent();
+    }
+
     /** Puts a dye's worth of a paint in, and sets a can to it that has run out. Whether there was room. */
     static boolean fill(ItemStack can, Paint paint) {
         Optional<Load> filled = of(can).filled(paint);

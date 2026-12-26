@@ -32,7 +32,9 @@ public record ToolMessage(Kind kind, int value) {
         /** To have a paint at a place of the can's wheel. */
         PLACE(Kind::isPlaced),
         /** To know that the key is up which had a sponge wipe. */
-        LET_GO(value -> value == 0);
+        LET_GO(value -> value == 0),
+        /** To have a mixed paint filled into a place of the can, at a bench. */
+        MIX(Kind::isPlaced);
 
         private final IntPredicate takes;
 
@@ -45,12 +47,20 @@ public record ToolMessage(Kind kind, int value) {
         }
 
         private boolean hasPaint() {
-            return this == PAINT || this == PLACE;
+            return this == PAINT || this == PLACE || this == MIX;
         }
     }
 
     public static ToolMessage place(int place, Paint paint) {
-        return new ToolMessage(Kind.PLACE, place * Paint.INDICES + paint.index());
+        return at(Kind.PLACE, place, paint);
+    }
+
+    public static ToolMessage mix(int place, Paint paint) {
+        return at(Kind.MIX, place, paint);
+    }
+
+    private static ToolMessage at(Kind kind, int place, Paint paint) {
+        return new ToolMessage(kind, place * Paint.INDICES + paint.index());
     }
 
     /** The paint in the value, for the kinds that have one. */
@@ -58,7 +68,7 @@ public record ToolMessage(Kind kind, int value) {
         return Paint.of(value % Paint.INDICES);
     }
 
-    /** The place in the value, for the kind that has one. */
+    /** The place in the value, for the kinds that have one. */
     public int place() {
         return value / Paint.INDICES;
     }

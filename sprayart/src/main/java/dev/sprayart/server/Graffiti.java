@@ -4,6 +4,7 @@ import dev.sprayart.SprayArt;
 import dev.sprayart.mc.Aim;
 import dev.sprayart.mc.CanLoad;
 import dev.sprayart.mc.CanPaint;
+import dev.sprayart.mc.Mixing;
 import dev.sprayart.mc.PaintStorage;
 import dev.sprayart.mc.Sponge;
 import dev.sprayart.mc.SprayTool;
@@ -116,6 +117,7 @@ public final class Graffiti {
             case WIDTH -> SprayTool.held(player).ifPresent(tool -> ToolWidth.set(tool, message.value()));
             case TICK -> sprayer(player).heard(message.value());
             case LET_GO -> Sponge.letGo(player);
+            case MIX -> Mixing.ask(player, message.place(), message.paint());
         }
     }
 

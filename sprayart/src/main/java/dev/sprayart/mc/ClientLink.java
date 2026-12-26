@@ -7,6 +7,7 @@ import java.util.function.Predicate;
 public final class ClientLink {
     private static Consumer<byte[]> receiver = bytes -> { };
     private static Predicate<Aim> painted = aim -> false;
+    private static Runnable bench = () -> { };
 
     private ClientLink() {
     }
@@ -19,6 +20,16 @@ public final class ClientLink {
     /** The client's half tells where paint is from here on. */
     public static void lookWith(Predicate<Aim> client) {
         painted = client;
+    }
+
+    /** The client's half opens the screen of a bench from here on. */
+    public static void mixWith(Runnable client) {
+        bench = client;
+    }
+
+    /** This client's player used a bench. */
+    static void openBench() {
+        bench.run();
     }
 
     /** Whether this client knows of paint there. */
