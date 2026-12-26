@@ -10,8 +10,11 @@ import java.util.UUID;
  */
 public final class Patch {
     private final UUID owner;
+    /** The owner's number. */
+    private final int own;
     private final Track track;
     private final BitSet touched = new BitSet();
+    private boolean onOthers;
     /** By texel, the cell without this stroke and those above. */
     private int[] before;
     /** By texel, the strokes right below and above that can be undone too. Null while there are none, as is common. */
@@ -22,14 +25,13 @@ public final class Patch {
 
     Patch(UUID owner, Track track) {
         this.owner = owner;
+        own = Painters.number(owner);
         this.track = track;
     }
 
     /** Whether any of what the stroke changed was painted by another player, as far as is known. */
     public boolean isOnOthers() {
-        int own = Painters.number(owner);
-        return touched.stream().map(at -> Canvas.painter(before[at]))
-            .anyMatch(painter -> painter != Painters.UNKNOWN && painter != own);
+        return onOthers;
     }
 
     /** Notes how the stroke changed a cell. */
@@ -39,6 +41,7 @@ public final class Patch {
         }
         if (track.top[at] != this) {
             before[at] = touched.get(at) ? lift(at, old) : old;
+            onOthers |= Canvas.painter(before[at]) != Painters.UNKNOWN && Canvas.painter(before[at]) != own;
             touched.set(at);
             setAbove(at, null);
             setBelow(at, track.top[at]);
