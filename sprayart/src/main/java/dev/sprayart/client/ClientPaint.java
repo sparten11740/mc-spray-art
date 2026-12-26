@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -26,6 +27,8 @@ final class ClientPaint {
     private final Map<Long, PaintedChunk> chunks = new HashMap<>();
     /** Those whose look has changed since they were searched for neon, the oldest first. */
     private final Set<ClientCanvas> unsearched = new LinkedHashSet<>();
+    /** Those whose block was never looked at, which are not shown before that. */
+    private final Set<ClientCanvas> unseen = new LinkedHashSet<>();
     /** Goes up as neon changes, or comes into view or out of it. */
     private long neonVersion;
 
@@ -92,6 +95,13 @@ final class ClientPaint {
         return chunks.values();
     }
 
+    /** Hands over so many new canvases, for a first look at their blocks. */
+    List<ClientCanvas> takeNew(int most) {
+        List<ClientCanvas> taken = unseen.stream().limit(most).toList();
+        taken.forEach(unseen::remove);
+        return taken;
+    }
+
     /** Never the same again after neon has changed. */
     long neonVersion() {
         return neonVersion;
@@ -154,6 +164,7 @@ final class ClientPaint {
     private void drop(ClientCanvas gone, PaintAtlas atlas) {
         atlas.free(gone);
         unsearched.remove(gone);
+        unseen.remove(gone);
         changed(gone);
     }
 
@@ -170,6 +181,9 @@ final class ClientPaint {
             new BlockPos((chunk.x << 4) + ChunkPaint.x(key), ChunkPaint.y(key), (chunk.z << 4) + ChunkPaint.z(key)),
             Face.of(ChunkPaint.face(key)));
         chunk.canvases.put(key, canvas);
+        if (known == null) {
+            unseen.add(canvas);
+        }
         canvas.look = look;
         moved(canvas);
     }
@@ -189,6 +203,7 @@ final class ClientPaint {
     void clear() {
         chunks.clear();
         unsearched.clear();
+        unseen.clear();
         neonVersion++;
     }
 }

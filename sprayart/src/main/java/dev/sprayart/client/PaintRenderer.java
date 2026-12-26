@@ -35,6 +35,8 @@ final class PaintRenderer {
     private static final double FAR = 128;
     /** A chunk's canvases are looked at again once in so many ticks. */
     private static final int LOOK_EVERY = 5;
+    /** So many new canvases are looked at in a frame, about 1 ms of work. More of a mural wait for their turn. */
+    private static final int MOST_NEW = 256;
     /** The most light there is, both from blocks and from the sky, and no shade. */
     private static final int BRIGHT = 0xF000F0;
     private static final int WHITE = 255;
@@ -127,7 +129,10 @@ final class PaintRenderer {
     }
 
     /** Finds what the camera may see and has it in the atlas. Whether there is any. */
-    boolean prepare(Vec3 camera) {
+    boolean prepare(ClientLevel level, Vec3 camera) {
+        // What was just sprayed is there at once.
+        paint.takeNew(MOST_NEW).stream().filter(canvas -> canvas.state == null)
+            .forEach(canvas -> look(level, canvas));
         seen.clear();
         pieces = 0;
         atlas.beginFrame();

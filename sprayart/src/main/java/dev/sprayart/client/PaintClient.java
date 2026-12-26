@@ -193,7 +193,7 @@ public final class PaintClient {
      * Readies what the camera sees of the paint, before anything of the frame is drawn from it. Whether there is any.
      */
     public boolean prepare(Vec3 camera) {
-        return level != null && renderer.prepare(camera);
+        return level != null && renderer.prepare(level, camera);
     }
 
     /** How the paint is drawn: after the solid blocks and before what is translucent. */
