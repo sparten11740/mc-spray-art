@@ -71,6 +71,12 @@ public final class Relief {
         return within;
     }
 
+    /** How far within the block all of it is, in blocks, or not a number where it isn't flat. */
+    double plane() {
+        boolean flat = !slanted && pieces.stream().allMatch(piece -> piece.nearest() > within - SAME);
+        return flat ? within : Double.NaN;
+    }
+
     /** Whether a part of it is turned away from the canvas, and so is seen from farther round than the canvas. */
     public boolean isSlanted() {
         return slanted;

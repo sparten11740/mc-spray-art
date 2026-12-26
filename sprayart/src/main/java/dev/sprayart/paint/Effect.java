@@ -12,8 +12,22 @@ public interface Effect {
      */
     int seen(int x, int y, int argb);
 
-    /** Whether it may also draw on the bare wall around the paint. */
-    default boolean marksWall() {
+    /** Whether paint may lie deeper than the wall. */
+    default boolean isDeep() {
         return false;
+    }
+
+    /**
+     * Where it does, or null if that is nowhere.
+     *
+     * @param relief what the paint is on, or null for a whole side of a cube
+     */
+    default Dent dent(Relief relief) {
+        return null;
+    }
+
+    /** What is seen in a dent that it has. */
+    default Floor floor(Dent dent) {
+        return null;
     }
 }

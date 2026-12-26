@@ -1,11 +1,12 @@
 package dev.sprayart.paint;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** Paint on snow is dark along its upper left edge and light along its lower right. */
+/** The floor of a groove is darker next to its walls, the most below the upper one, and hides the snow. */
 final class GrooveTest {
     private static final int GRAY = 0xFF808080;
     private static final byte RED = Texel.of(14, Texel.FULL);
@@ -15,14 +16,22 @@ final class GrooveTest {
         for (int pixel : new int[] {1, Canvas.PIXEL}) {
             Groove groove = new Groove(painted(8, 24), pixel);
             int middle = blue(groove.seen(16, 16, GRAY));
-            assertTrue(blue(groove.seen(8, 16, GRAY)) < middle);
-            assertTrue(blue(groove.seen(16, 8, GRAY)) < middle);
-            assertTrue(blue(groove.seen(23, 16, GRAY)) > middle);
-            assertTrue(blue(groove.seen(16, 23, GRAY)) > middle);
-            assertTrue(groove.seen(7, 16, 0) >>> 24 > 0, "the snow has a rim");
-            assertEquals(0, groove.seen(24, 16, 0));
-            assertEquals(0, groove.seen(2, 2, 0));
+            int above = blue(groove.seen(16, 8, GRAY));
+            int beside = blue(groove.seen(8, 16, GRAY));
+            int below = blue(groove.seen(16, 23, GRAY));
+            assertTrue(above < beside && beside < below && below < middle);
+            assertEquals(beside, blue(groove.seen(23, 16, GRAY)));
+            assertEquals(0, groove.seen(7, 16, 0), "the snow around it stays as it is");
         }
+    }
+
+    @Test
+    void thinPaintIsOnTheSnow() {
+        Canvas canvas = new Canvas();
+        canvas.set(0, Canvas.cell(Texel.of(14, 1), Painters.UNKNOWN));
+        Groove groove = new Groove(canvas, 1);
+        assertEquals(0x28, groove.seen(0, 0, 0x33808080) >>> 24, 1);
+        assertNull(groove.dent(null));
     }
 
     @Test
@@ -38,7 +47,7 @@ final class GrooveTest {
         return argb & 255;
     }
 
-    private static Canvas painted(int from, int to) {
+    static Canvas painted(int from, int to) {
         Canvas canvas = new Canvas();
         for (int at = 0; at < Canvas.TEXELS; at++) {
             int x = at % Canvas.SIZE;

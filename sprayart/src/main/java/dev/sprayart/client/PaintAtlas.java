@@ -3,8 +3,10 @@ package dev.sprayart.client;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.sprayart.SprayArt;
 import dev.sprayart.client.ClientPaint.ClientCanvas;
+import dev.sprayart.client.ClientPaint.Tiles;
 import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.Effect;
+import dev.sprayart.paint.Floor;
 import dev.sprayart.paint.Glint;
 import dev.sprayart.paint.Holes;
 import dev.sprayart.paint.Paint;
@@ -32,8 +34,13 @@ final class PaintAtlas {
     private static final int MOST_A_FRAME = 64;
     private final BitSet used = new BitSet(TILES + 1);
     private int free = TILES;
+    /** The same for how deep paint lies, which takes about 90 microseconds more. */
+    private static final int MOST_DENTS = 8;
+    /** So many tiles are left to the canvases themselves, and none of these is taken for how deep paint lies. */
+    private static final int KEPT = TILES / 2;
     /** The canvases written since the frame began. */
     private int written;
+    private int dents;
     /** Made with the first paint, as many worlds have none. */
     private AtlasTexture texture;
     private NativeImage tile;
@@ -53,29 +60,45 @@ final class PaintAtlas {
 
     void beginFrame() {
         written = 0;
+        dents = 0;
     }
 
     /**
      * Has the canvas on its tiles as it looks now, or in one of the next frames where many have changed. Whether it has
      * any, as the atlas may be full.
+     *
+     * @param near whether one sees from there how deep its paint lies
      */
-    boolean show(ClientCanvas canvas) {
+    boolean show(ClientCanvas canvas, boolean near) {
         boolean old = canvas.stale || canvas.pixel != ClientSettings.pixel();
-        if (old && written < MOST_A_FRAME && free + tiles(canvas) > 0) {
+        if (old && written < MOST_A_FRAME && free + canvas.tiles.count() > 0) {
             written++;
             write(canvas);
+        } else if (near && !old && !canvas.dentKnown && dents < MOST_DENTS && free > KEPT) {
+            // Flat paint is there at once, and none waits for how deep that of others lies.
+            dents++;
+            Canvas paint = seen(canvas);
+            deepen(canvas, paint == null ? Effect.NONE : effect(canvas, paint));
         }
-        return tiles(canvas) > 0;
-    }
-
-    private static int tiles(ClientCanvas canvas) {
-        return (canvas.tile < 0 ? 0 : 1) + (canvas.neonTile < 0 ? 0 : 1);
+        return canvas.tiles.count() > 0;
     }
 
     void free(ClientCanvas canvas) {
-        canvas.tile = free(canvas.tile);
-        canvas.neonTile = free(canvas.neonTile);
+        free(canvas.tiles);
+        free(canvas.dentTiles);
         canvas.stale = true;
+    }
+
+    /** Forgets how deep the paint of a canvas lies, until one comes near again. */
+    void flatten(ClientCanvas canvas) {
+        free(canvas.dentTiles);
+        canvas.dent = null;
+        canvas.dentKnown = false;
+    }
+
+    private void free(Tiles tiles) {
+        tiles.lit = free(tiles.lit);
+        tiles.neon = free(tiles.neon);
     }
 
     private int free(int old) {
@@ -114,22 +137,54 @@ final class PaintAtlas {
         }
         canvas.stale = false;
         canvas.pixel = ClientSettings.pixel();
-        Canvas paint = canvas.sketch.seen();
-        paint = paint != null && canvas.pixel > 1 ? paint.pixelated() : paint;
-        boolean neon = paint != null && paint.has(Texel::isNeon);
+        Canvas paint = seen(canvas);
         Effect effect = paint == null ? Effect.NONE : effect(canvas, paint);
-        boolean other = paint != null
-            && (effect.marksWall() || paint.has(texel -> texel != Texel.BARE && !Texel.isNeon(texel)));
-        // Where there is no room for two tiles, neon is on the one with the other paint, no brighter than that.
-        boolean apart = neon && (!other || free + tiles(canvas) > 1);
-        canvas.glints = paint == null ? new int[0] : fill(canvas, paint, effect, apart);
+        canvas.glints = write(canvas, canvas.tiles, paint, effect);
         canvas.glintDepths = Arrays.stream(canvas.glints).mapToDouble(texel -> starDepth(canvas, texel)).toArray();
+        canvas.dentKnown = !effect.isDeep();
+        // One that was deep stays so, or it would flicker as someone sprays there.
+        if (canvas.dentTiles.count() > 0) {
+            deepen(canvas, effect);
+        }
+    }
+
+    /** The paint as it is shown, or null for none. */
+    private static Canvas seen(ClientCanvas canvas) {
+        Canvas paint = canvas.sketch.seen();
+        return paint != null && canvas.pixel > 1 ? paint.pixelated() : paint;
+    }
+
+    private void deepen(ClientCanvas canvas, Effect effect) {
+        canvas.dent = effect.dent(canvas.surface == null ? null : canvas.surface.relief());
+        canvas.dentKnown = true;
+        Floor floor = canvas.dent == null ? null : effect.floor(canvas.dent);
+        write(canvas, canvas.dentTiles, floor == null ? null : floor.paint(), floor);
+        canvas.dent = canvas.dentTiles.count() == 0 ? null : canvas.dent;
+    }
+
+    /**
+     * Has one look of a canvas on tiles of its own.
+     *
+     * @param paint none of which is there where it is null
+     * @return the texels where glitter flashes
+     */
+    private int[] write(ClientCanvas canvas, Tiles tiles, Canvas paint, Effect effect) {
+        if (paint == null || free + tiles.count() == 0) {
+            free(tiles);
+            return new int[0];
+        }
+        boolean neon = paint.has(Texel::isNeon);
+        boolean other = paint.has(texel -> texel != Texel.BARE && !Texel.isNeon(texel));
+        // Where there is no room for two tiles, neon is on the one with the other paint, no brighter than that.
+        boolean apart = neon && (!other || free + tiles.count() > 1);
+        int[] glints = fill(canvas, paint, effect, apart);
         boolean lit = other || neon && !apart;
         // First what goes, as its tile may be the only one for what comes.
-        canvas.tile = lit ? canvas.tile : free(canvas.tile);
-        canvas.neonTile = apart ? canvas.neonTile : free(canvas.neonTile);
-        canvas.tile = lit ? put(tile, canvas.tile) : -1;
-        canvas.neonTile = apart ? put(neonTile, canvas.neonTile) : -1;
+        tiles.lit = lit ? tiles.lit : free(tiles.lit);
+        tiles.neon = apart ? tiles.neon : free(tiles.neon);
+        tiles.lit = lit ? put(tile, tiles.lit) : -1;
+        tiles.neon = apart ? put(neonTile, tiles.neon) : -1;
+        return glints;
     }
 
     /** What the block does to the look of the paint. */

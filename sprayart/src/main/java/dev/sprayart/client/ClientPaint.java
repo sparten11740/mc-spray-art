@@ -5,6 +5,7 @@ import dev.sprayart.mc.block.BlockKind;
 import dev.sprayart.net.PaintMessage;
 import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.ChunkPaint;
+import dev.sprayart.paint.Dent;
 import dev.sprayart.paint.Face;
 import dev.sprayart.paint.Glow;
 import dev.sprayart.paint.Relief;
@@ -52,6 +53,16 @@ final class ClientPaint {
         }
     }
 
+    /** Where a look is in the atlas, or -1: the paint in the light of its place, and neon, which has its own. */
+    static final class Tiles {
+        int lit = -1;
+        int neon = -1;
+
+        int count() {
+            return (lit < 0 ? 0 : 1) + (neon < 0 ? 0 : 1);
+        }
+    }
+
     /** One canvas: what is on it, where it is, and what its drawing needs to know. */
     static final class ClientCanvas {
         private final PaintedChunk chunk;
@@ -60,9 +71,12 @@ final class ClientPaint {
         final Face face;
         final Direction side;
         final Sketch sketch = new Sketch();
-        /** Its tiles of the atlas, or -1: for the paint in the light of its place, and for neon, which has its own. */
-        int tile = -1;
-        int neonTile = -1;
+        final Tiles tiles = new Tiles();
+        /** Where it lies deeper than the wall, as far as that is known, and the tiles for what is seen there. */
+        Dent dent;
+        final Tiles dentTiles = new Tiles();
+        /** Whether there is no more to know about that. */
+        boolean dentKnown;
         /** The texels where its glitter flashes, counted in rows, and how far within the block the stars are. */
         int[] glints = {};
         double[] glintDepths = {};
@@ -83,6 +97,8 @@ final class ClientPaint {
         BlockKind kind;
         /** Whether the camera is behind it in this frame. */
         boolean behind;
+        /** Where the camera is before a dent that is drawn in this frame, or null. */
+        Dent.Eye eye;
 
         ClientCanvas(PaintedChunk chunk, int key) {
             this.chunk = chunk;
@@ -105,6 +121,15 @@ final class ClientPaint {
 
     Collection<PaintedChunk> chunks() {
         return chunks.values();
+    }
+
+    /** The canvas that goes on so many farther across and down, on the same side of another block, or null. */
+    ClientCanvas beside(ClientCanvas canvas, int across, int down) {
+        BlockPos pos = canvas.pos;
+        Face.Cell next = canvas.face.beside(new Face.Cell(pos.getX(), pos.getY(), pos.getZ()), across, down);
+        PaintedChunk chunk = chunks.get(place(next.x() >> 4, next.z() >> 4));
+        return chunk == null ? null : chunk.canvases.get(ChunkPaint.key(next.x() & 15, next.y(), next.z() & 15,
+            canvas.face.ordinal()));
     }
 
     /** Hands over so many new canvases, for a first look at their blocks. */

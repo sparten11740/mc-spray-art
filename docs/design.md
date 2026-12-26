@@ -72,9 +72,15 @@ Built:
   on the side that faces the player, where they look through the middle of it. As each of its leaves has the paint of two
   sides, the eraser and the washer clean all four there. The washer's water also goes on to the wall behind a plant.
 - Special kinds of blocks: paint on glass, ice and slime is seen from behind too, and is drawn before the see-through
-  blocks, which tint it from there. Paint presses into snow, by shading alone. Spray goes past torches, rails, wires,
-  signs and the like onto the wall behind them. Chests, beds and others that the game draws as it does creatures hold
-  none.
+  blocks, which tint it from there. Spray goes past torches, rails, wires, signs and the like onto the wall behind them.
+  Chests, beds and others that the game draws as it does creatures hold none.
+- Paint presses into snow and lies in a groove, 3 texels deep. Nothing can be drawn behind the snow that the game has
+  drawn by then. So the groove's openings are drawn as windows, with what the eye sees through them: the floor, moved
+  toward the eye, or the far wall. Past the edge of a block that is the paint of the next one. It takes a second look of
+  the canvas in the atlas and no shader. The floor moves no farther than 4 texels, or paint far off would be all walls,
+  and from 24 blocks on the groove is flat. Paint too thin to press the snow down is on top of it. As the floor is moved,
+  paint on paint in a groove is seen up to those 4 texels nearer than where one aims, and past a ridge of snow thinner
+  than that, the paint behind it is seen.
 - What sticks out of its block, as the head of another mod's snowman may, takes the paint near that edge as in a mirror.
   It can't be aimed at, as it is outside of the block's outline.
 - Known gaps: where a leaf has paint of two sides, the newer is on top only until the chunk is sent again. A model is

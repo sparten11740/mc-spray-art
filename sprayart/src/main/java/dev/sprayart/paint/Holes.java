@@ -14,11 +14,6 @@ public final class Holes implements Effect {
     }
 
     @Override
-    public boolean marksWall() {
-        return look.marksWall();
-    }
-
-    @Override
     public int seen(int x, int y, int bare) {
         int argb = look.seen(x, y, bare);
         int shade = relief.shade(y * Canvas.SIZE + x);

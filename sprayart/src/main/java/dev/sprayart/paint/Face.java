@@ -65,6 +65,14 @@ public enum Face {
         return new Cell(at[0], at[1], at[2]);
     }
 
+    /** The block whose canvas is so many farther across and down than that of another. */
+    public Cell beside(Cell block, int across, int down) {
+        int[] at = {block.x, block.y, block.z};
+        at[acrossAxis] += acrossSign * across;
+        at[downAxis] += downSign * down;
+        return new Cell(at[0], at[1], at[2]);
+    }
+
     /**
      * A point of a block's canvas in the world: x, y or z, by the axis, from 0 to 1 within the block.
      *
