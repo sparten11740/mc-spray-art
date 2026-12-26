@@ -68,6 +68,8 @@ public final class Sprayer {
 
     void begin(ServerPlayer player) {
         stroke.begin();
+        // What they said may have been about another tool.
+        answers.clear();
         awards.begin(player);
         level = (ServerLevel) player.level();
         denied = false;
