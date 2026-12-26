@@ -81,12 +81,18 @@ public final class Tank implements Supply {
         int water = room == 0 || hit.getType() != HitResult.Type.BLOCK ? 0
             : there(player.level(), hit.getBlockPos(), room);
         // The server alone fills it, so that no washer has water it did not get.
-        if (water > 0 && player instanceof ServerPlayer owner && Platform.get().mayUse(owner, hand, hit)
-            && Stroke.isAllowed(owner, washer, hit.getBlockPos(), hit.getDirection())) {
+        if (water > 0 && player instanceof ServerPlayer owner && mayTake(owner, hand, hit)) {
             pour(owner, washer, hit.getBlockPos(), room);
         }
         // Who may not fill it did not mean to spray either.
         return water > 0;
+    }
+
+    /** Still water does not get less, so anyone may have some. */
+    private static boolean mayTake(ServerPlayer owner, InteractionHand hand, BlockHitResult hit) {
+        return Wells.levels(owner.level(), hit.getBlockPos()) == Wells.ENDLESS
+            || Stroke.isAllowed(owner, owner.getItemInHand(hand), hit.getBlockPos(), hit.getDirection())
+            && Platform.get().mayUse(owner, hand, hit);
     }
 
     /** How much water a block has for that much room. What has no room would be lost, so there is none of it. */
