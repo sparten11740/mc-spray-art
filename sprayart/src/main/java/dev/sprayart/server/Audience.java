@@ -33,7 +33,8 @@ final class Audience {
     boolean tell(ServerPlayer player, boolean isNews, Supplier<ServerMessage> message) {
         ServerLevel now = (ServerLevel) player.level();
         int tick = now.getServer().getTickCount();
-        boolean anew = now != level || isNews && tick - told >= REST;
+        // One who came is not told what the others don't know yet, or nothing would set them right.
+        boolean anew = now != level || isNews && (arrived || tick - told >= REST);
         if (anew) {
             level = now;
             told = tick;
