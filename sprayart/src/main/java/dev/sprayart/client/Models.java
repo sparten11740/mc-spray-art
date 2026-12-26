@@ -102,7 +102,7 @@ final class Models {
             return reliefs.computeIfAbsent(new Look(face, parts(quads)), look -> relief(face, quads));
         } catch (RuntimeException e) {
             if (broken.add(state.getBlock())) {
-                SprayArt.LOG.warn("No paint is seen on {}, as its model has an error", state, e);
+                SprayArt.LOG.warn("Paint is seen on {} only if it is a full cube, as its model has an error", state, e);
             }
             return Relief.EMPTY;
         }

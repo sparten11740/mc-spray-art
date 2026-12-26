@@ -191,6 +191,21 @@ final class PieceTest {
             Piece.of(Face.NORTH, square(Face.NORTH, 0, 1, 0, 1, -0.0002), WHOLE, SOLID, true).get(0))).isCube(false));
     }
 
+    /** A trim that leans out of the cube with one edge and goes into it with the other. */
+    @Test
+    void aCubeWithALeaningTrimIsNotOnlyACube() {
+        double[] trim = square(Face.NORTH, 0.2, 0.8, 0.2, 0.8, 0.05);
+        assertTrue(Relief.of(List.of(whole(), Piece.of(Face.NORTH, trim, WHOLE, SOLID, true).get(0))).isCube(false));
+        // The z of two corners side by side.
+        trim[2] = -0.08;
+        trim[5] = -0.08;
+        assertFalse(Relief.of(List.of(whole(), Piece.of(Face.NORTH, trim, WHOLE, SOLID, true).get(0))).isCube(false));
+    }
+
+    private static Piece whole() {
+        return Piece.of(Face.NORTH, square(Face.NORTH, 0, 1, 0, 1, 0), WHOLE, SOLID, true).get(0);
+    }
+
     @Test
     void aTextureWithNothingOnItIsAHole() {
         Pattern nothing = new Pattern(1, new int[] {0});

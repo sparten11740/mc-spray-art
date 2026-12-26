@@ -205,6 +205,11 @@ public final class Piece {
         return Math.max(Math.max(deep[0], deep[1]), Math.max(deep[2], deep[LAST]));
     }
 
+    /** The same for its nearest corner. */
+    double nearest() {
+        return Math.min(Math.min(deep[0], deep[1]), Math.min(deep[2], deep[LAST]));
+    }
+
     /** Whether it hangs over the edge of its block, and so is seen beside a cube that hides the rest. */
     boolean isOver() {
         return over;

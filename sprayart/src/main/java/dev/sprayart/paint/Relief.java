@@ -88,7 +88,7 @@ public final class Relief {
      */
     public boolean isCube(boolean filled) {
         return pieces.stream().anyMatch(piece -> piece.isWhole() && (filled || !piece.hasHoles()))
-            && pieces.stream().allMatch(piece -> piece.within() > -FLAT && !piece.isOver());
+            && pieces.stream().allMatch(piece -> piece.nearest() > -FLAT && !piece.isOver());
     }
 
     /** The texture's shade at a texel, up to 255, and 0 where it has a hole or nothing is there. */
