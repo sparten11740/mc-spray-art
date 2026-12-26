@@ -9,6 +9,7 @@ import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.Glint;
 import dev.sprayart.paint.Piece;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -54,9 +55,11 @@ final class PaintRenderer {
     private static final double FLUSH = 1e-3;
     /**
      * So many parts of blocks are drawn in a frame at most, about 4 ms of work. Past a few thousand canvases on fences
-     * or a mod's decorations, some are left out.
+     * or a mod's decorations, some of those far away are left out.
      */
     private static final int MOST_PIECES = 16_384;
+    /** Chunks whose middle is closer than this, in blocks, come before the others. */
+    private static final double NEAR = 40;
     private final Models models = new Models();
     private final ClientPaint paint;
     private final PaintAtlas atlas;
@@ -100,7 +103,7 @@ final class PaintRenderer {
         BlockState state = level.getBlockState(canvas.pos);
         BlockState cover = level.getBlockState(before);
         // One with more to it than its state, as a mod's that takes the look of another, may look new without a word.
-        if (state != canvas.state || state.hasBlockEntity()) {
+        if (state != canvas.state || Models.BY_PLACE && state.hasBlockEntity()) {
             Surface surface = models.surface(level, state, canvas.pos, canvas.face);
             boolean moved = state != canvas.state || !Objects.equals(surface, canvas.surface);
             canvas.state = state;
@@ -136,21 +139,30 @@ final class PaintRenderer {
         seen.clear();
         pieces = 0;
         atlas.beginFrame();
+        prepare(camera, 0, NEAR);
+        int near = seen.size();
+        prepare(camera, NEAR, FAR);
+        // What is behind is drawn first, as paint may let some of it through.
+        Collections.rotate(seen, -near);
+        return !seen.isEmpty();
+    }
+
+    /** Goes through the chunks from one distance to another. */
+    private void prepare(Vec3 camera, double from, double to) {
         for (PaintedChunk chunk : paint.chunks()) {
-            double dx = (chunk.x << 4) + 8 - camera.x;
-            double dz = (chunk.z << 4) + 8 - camera.z;
-            if (dx * dx + dz * dz < FAR * FAR) {
+            double away = Math.hypot((chunk.x << 4) + 8 - camera.x, (chunk.z << 4) + 8 - camera.z);
+            if (away >= from && away < to) {
                 prepare(chunk, camera);
             }
         }
-        return !seen.isEmpty();
     }
 
     private void prepare(PaintedChunk chunk, Vec3 camera) {
         for (ClientCanvas canvas : chunk.canvases.values()) {
             if (pieces < MOST_PIECES && canvas.shown && isSeen(canvas, camera) && atlas.show(canvas)) {
                 seen.add(canvas);
-                pieces += canvas.surface == null ? 1 : canvas.surface.relief().pieces().size();
+                int tiles = canvas.tile >= 0 && canvas.neonTile >= 0 ? 2 : 1;
+                pieces += tiles * (canvas.surface == null ? 1 : canvas.surface.relief().pieces().size());
             }
         }
     }

@@ -15,6 +15,8 @@ public final class Relief {
     static final int MOST = 64;
     /** Closer than this, in blocks, parts are at the same depth. */
     private static final double SAME = 1e-3;
+    /** A part farther before a cube than this, in blocks, is not on its side. */
+    private static final double FLAT = 1e-5;
     /** The parts to draw. */
     private final List<Piece> pieces = new ArrayList<>();
     /** How far within the block each texel is, and not a number where nothing is there. */
@@ -86,7 +88,7 @@ public final class Relief {
      */
     public boolean isCube(boolean filled) {
         return pieces.stream().anyMatch(piece -> piece.isWhole() && (filled || !piece.hasHoles()))
-            && pieces.stream().allMatch(piece -> piece.within() > -SAME);
+            && pieces.stream().allMatch(piece -> piece.within() > -FLAT);
     }
 
     /** The texture's shade at a texel, up to 255, and 0 where it has a hole or nothing is there. */

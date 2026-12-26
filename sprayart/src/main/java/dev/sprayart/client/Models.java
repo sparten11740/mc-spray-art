@@ -64,9 +64,15 @@ final class Models {
     private final Set<Block> broken = new HashSet<>();
     private Object known;
 
-    /** What a relief is made of. */
-    private record Look(Face face, List<BakedQuad> quads) {
+    /** What a relief is made of. The parts are equal where they look alike, also when a mod makes them anew. */
+    private record Look(Face face, List<?> parts) {
     }
+
+    /** Whether blocks of the same state may look different from place to place, as far as is asked here. */
+    //? if fabric {
+    /*static final boolean BY_PLACE = false;
+    *///?} else
+    static final boolean BY_PLACE = true;
 
     /** Whether the game has loaded its models anew since this was asked, as it does for other resource packs. */
     boolean haveChanged() {
@@ -88,16 +94,16 @@ final class Models {
             // It is drawn in a way of its own.
             return null;
         }
-        Relief relief = reliefs.computeIfAbsent(new Look(face, quads), this::relief);
+        Relief relief = reliefs.computeIfAbsent(new Look(face, parts(quads)), look -> relief(face, quads));
         return relief.isCube(Walls.kind(state).isClear()) ? null
             : new Surface(relief, Aim.offset(state, level, pos));
     }
 
-    private Relief relief(Look look) {
+    private Relief relief(Face face, List<BakedQuad> quads) {
         List<Piece> pieces = new ArrayList<>();
-        for (BakedQuad quad : look.quads) {
+        for (BakedQuad quad : quads) {
             TextureAtlasSprite sprite = sprite(quad);
-            pieces.addAll(Piece.of(look.face, corners(quad), onTexture(quad, sprite),
+            pieces.addAll(Piece.of(face, corners(quad), onTexture(quad, sprite),
                 patterns.computeIfAbsent(sprite.contents().name(), name -> pattern(sprite)), isShaded(quad)));
         }
         return pieces.isEmpty() ? Relief.EMPTY : Relief.of(pieces);
@@ -130,7 +136,12 @@ final class Models {
     }
 
     //? if >=1.21.11 {
-    /*private static BlockStateModel model(BlockState state) {
+    /*/^* They are equal by what is in them. ^/
+    private static List<?> parts(List<BakedQuad> quads) {
+        return quads;
+    }
+
+    private static BlockStateModel model(BlockState state) {
         //? if >=26.1 {
         /^return Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
         ^///?} else
@@ -183,6 +194,24 @@ final class Models {
         return on;
     }
     *///?} else {
+    /** A part by what is in it, as the game's own are only equal to themselves. */
+    private record Part(BakedQuad quad) {
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Part part && Arrays.equals(quad.getVertices(), part.quad.getVertices())
+                && quad.getSprite() == part.quad.getSprite() && quad.isShade() == part.quad.isShade();
+        }
+
+        @Override
+        public int hashCode() {
+            return Arrays.hashCode(quad.getVertices());
+        }
+    }
+
+    private static List<?> parts(List<BakedQuad> quads) {
+        return quads.stream().map(Part::new).toList();
+    }
+
     private static BakedModel model(BlockState state) {
         return Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
     }
