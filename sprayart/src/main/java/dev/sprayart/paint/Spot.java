@@ -11,8 +11,8 @@ package dev.sprayart.paint;
  */
 public record Spot(Tool tool, int u, int v, int radius, int paint, int strength, int seed) {
     public static final int BLOCK = 256;
-    /** Half a block. One twice as wide takes four times as long to paint. */
-    public static final int MAX_RADIUS = BLOCK / 2;
+    /** Three quarters of a block. One twice as wide takes four times as long to paint. */
+    public static final int MAX_RADIUS = BLOCK * 3 / 4;
     /** Farther off no spot reaches a canvas, and the squares below stay well inside an int. */
     private static final int FARTHEST = 2 * BLOCK;
     private static final int NOISE = 256;

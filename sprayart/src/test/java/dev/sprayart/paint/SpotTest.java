@@ -98,7 +98,7 @@ final class SpotTest {
 
     @Test
     void aSpotOutOfBoundsIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> new Spot(0, 0, 129, RED, 1, 0));
+        assertThrows(IllegalArgumentException.class, () -> new Spot(0, 0, Spot.MAX_RADIUS + 1, RED, 1, 0));
         assertThrows(IllegalArgumentException.class, () -> new Spot(Integer.MIN_VALUE, 0, 1, RED, 1, 0));
         assertThrows(IllegalArgumentException.class, () -> new Spot(0, 100_000, 1, RED, 1, 0));
         assertThrows(IllegalArgumentException.class, () -> new Spot(0, 0, 1, 39, 1, 0));

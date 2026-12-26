@@ -60,6 +60,17 @@ final class FaceTest {
         }
     }
 
+    /** Not even the widest spot is too far off a canvas that it may be on, wherever in a block it lands. */
+    @Test
+    void theWidestPuffFitsWhereverItLands() {
+        Brush brush = new Brush(Spot.Tool.WATER, Spot.MAX_RADIUS, 0, 3);
+        for (int at = 0; at < 256; at++) {
+            Map<Cell, Spot> reached = new HashMap<>();
+            brush.puff(new Brush.Point(Face.SOUTH, 9, 256 * 4 + at, 256 * -70 + 255 - at), 1, reached::put);
+            assertTrue(reached.containsKey(new Cell(4, 69, 9)) && reached.size() <= 9);
+        }
+    }
+
     @Test
     void aPuffOnACornerReachesFourBlocks() {
         Map<Cell, Spot> reached = new HashMap<>();

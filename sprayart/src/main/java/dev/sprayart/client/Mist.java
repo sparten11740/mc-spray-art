@@ -31,8 +31,9 @@ final class Mist {
     /** How long a droplet takes to the wall, in ticks. */
     private static final int FLIGHT = 4;
     private static final float DROPLET = 0.35f;
-    /** How much the cone opens, for each block it is long. */
+    /** How much the cone of a can opens, for each block it is long, and that of a washer. */
     private static final double SPREAD = 0.05;
+    private static final double JET_SPREAD = 0.08;
     /** How long washed off paint falls, in ticks, and how fast, in blocks a tick. */
     private static final int FALL = 12;
     private static final double FALLING = 0.12;
@@ -57,12 +58,12 @@ final class Mist {
         if (SprayTool.isCan(stack)) {
             Vec3 from = inView(player, CAN);
             Vec3 to = jet.entity() == null ? Aim.sight(player, tool.reach()).getLocation() : jet.to();
-            fly(level.getRandom(), from, to.subtract(from), MIST_A_TICK, CanPaint.of(stack).rgb());
+            fly(level.getRandom(), from, to.subtract(from), SPREAD, MIST_A_TICK, CanPaint.of(stack).rgb());
             return;
         }
         double near = Math.min(1, jet.length() * CLOSEST);
         Vec3 from = isOwnView(player) ? inView(player, WASHER.scale(near)) : atHip(player);
-        fly(level.getRandom(), from, jet.to().subtract(from), JET_A_TICK, WATER);
+        fly(level.getRandom(), from, jet.to().subtract(from), JET_SPREAD, JET_A_TICK, WATER);
         if (jet.entity() != null) {
             splash(level, jet.to(), jet.direction().scale(-0.1));
         }
@@ -87,8 +88,8 @@ final class Mist {
         }
     }
 
-    private static void fly(RandomSource random, Vec3 from, Vec3 way, int droplets, int... colors) {
-        double spread = SPREAD * way.length();
+    private static void fly(RandomSource random, Vec3 from, Vec3 way, double opens, int droplets, int... colors) {
+        double spread = opens * way.length();
         for (int droplet = 0; droplet < droplets; droplet++) {
             Vec3 speed = way.add(random.nextGaussian() * spread, random.nextGaussian() * spread,
                 random.nextGaussian() * spread).scale(1.0 / FLIGHT);
