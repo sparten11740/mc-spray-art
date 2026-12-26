@@ -4,8 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.sprayart.paint.Face.Cell;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** Where paint lands in the world. Players' murals would turn or mirror if any of this changed. */
@@ -61,7 +65,7 @@ final class FaceTest {
         Map<Cell, Spot> reached = new HashMap<>();
         Brush brush = new Brush(Spot.Tool.CAN, 100, 3, 5);
         brush.puff(new Brush.Point(Face.SOUTH, 9, 256 * 4 + 2, 256 * -70 + 2), 1, reached::put);
-        assertEquals(java.util.Set.of(new Cell(3, 69, 9), new Cell(4, 69, 9), new Cell(3, 70, 9), new Cell(4, 70, 9)),
+        assertEquals(Set.of(new Cell(3, 69, 9), new Cell(4, 69, 9), new Cell(3, 70, 9), new Cell(4, 70, 9)),
             reached.keySet());
         assertEquals(258, reached.get(new Cell(3, 69, 9)).u());
         assertEquals(2, reached.get(new Cell(4, 69, 9)).u());
@@ -71,13 +75,35 @@ final class FaceTest {
     void aLineHasNoGapsUntilItIsTooLong() {
         Brush brush = new Brush(Spot.Tool.CAN, 30, 3, 5);
         Brush.Point from = new Brush.Point(Face.UP, 0, 10, 128);
-        assertEquals(1, brush.line(from, from, 16, 1, (block, spot) -> { }));
+        assertEquals(1, puffs(brush, from, from));
         Canvas canvas = new Canvas();
         Patch patch = new Patch(new java.util.UUID(0, 0), new Track());
         brush.line(from, new Brush.Point(Face.UP, 0, 160, 128), 16, 1, (block, spot) -> spot.paint(canvas, patch));
         for (int x = 3; x < 20; x++) {
             assertTrue(Texel.coverage(canvas.get(x, 16)) > 0, "a gap at " + x);
         }
-        assertEquals(16, brush.line(from, new Brush.Point(Face.UP, 0, 5000, 128), 16, 1, (block, spot) -> { }));
+        assertEquals(16, puffs(brush, from, new Brush.Point(Face.UP, 0, 5000, 128)));
+    }
+
+    /** The server and the client may have counted other puffs before, and still have the same speckles. */
+    @Test
+    void aPointHasItsOwnSpeckles() {
+        Brush brush = new Brush(Spot.Tool.CAN, 30, 3, 5);
+        Brush.Point from = new Brush.Point(Face.UP, 0, 10, 128);
+        Brush.Point to = new Brush.Point(Face.UP, 0, 160, 128);
+        List<Integer> seeds = new ArrayList<>();
+        brush.puff(to, 0, (block, spot) -> seeds.add(spot.seed()));
+        brush.puff(to, 1, (block, spot) -> seeds.add(spot.seed()));
+        brush.puff(from, 0, (block, spot) -> seeds.add(spot.seed()));
+        assertEquals(3, Set.copyOf(seeds).size());
+        List<Integer> line = new ArrayList<>();
+        brush.line(from, to, 16, 0, (block, spot) -> line.add(spot.seed()));
+        assertEquals(seeds.get(0), line.get(line.size() - 1));
+    }
+
+    private static int puffs(Brush brush, Brush.Point from, Brush.Point to) {
+        Set<Integer> seeds = new HashSet<>();
+        brush.line(from, to, 16, 0, (block, spot) -> seeds.add(spot.seed()));
+        return seeds.size();
     }
 }

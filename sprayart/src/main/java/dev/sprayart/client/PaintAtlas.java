@@ -114,7 +114,7 @@ final class PaintAtlas {
         }
         canvas.stale = false;
         canvas.pixel = ClientSettings.pixel();
-        Canvas paint = Canvas.unpack(canvas.look);
+        Canvas paint = canvas.sketch.seen();
         paint = paint != null && canvas.pixel > 1 ? paint.pixelated() : paint;
         boolean neon = paint != null && paint.has(Texel::isNeon);
         Effect effect = paint == null ? Effect.NONE : effect(canvas, paint);

@@ -27,10 +27,20 @@ public record Brush(Spot.Tool tool, int radius, int paint, int strength) {
         public boolean isLevelWith(Point other) {
             return face == other.face && depth == other.depth;
         }
+
+        /** Varies the speckles from point to point, and from puff to puff at the same one. */
+        private int seed(int stays) {
+            return (int) (across * 0x9E3779B1L + down * 0x85EBCA77L) + stays * 0xC2B2AE35;
+        }
     }
 
-    /** One puff, on every canvas that it reaches. */
-    public void puff(Point at, int seed, Wall wall) {
+    /**
+     * One puff, on every canvas that it reaches.
+     *
+     * @param stays how many there were at this point right before
+     */
+    public void puff(Point at, int stays, Wall wall) {
+        int seed = at.seed(stays);
         long bottom = cell(at.down + radius + LOOSE);
         for (long down = cell(at.down - radius - LOOSE); down <= bottom; down++) {
             puffRow(at, down, seed, wall);
@@ -53,16 +63,15 @@ public record Brush(Spot.Tool tool, int radius, int paint, int strength) {
      * The puffs of a line, close enough to look like one, but for its start, which was painted before.
      *
      * @param most how many puffs it may take. A longer line has gaps, as from a hand that moves too fast
-     * @return how many it took
+     * @param stays how many puffs there were at its end right before, where it starts there too
      */
-    public int line(Point from, Point to, int most, int seed, Wall wall) {
+    public void line(Point from, Point to, int most, int stays, Wall wall) {
         double length = Math.hypot(to.across - from.across, to.down - from.down);
         int puffs = (int) Math.max(1, Math.min(most, Math.ceil(length * 3 / radius)));
         for (int puff = 1; puff <= puffs; puff++) {
             puff(new Point(to.face, to.depth, between(from.across, to.across, puff, puffs),
-                between(from.down, to.down, puff, puffs)), seed + puff, wall);
+                between(from.down, to.down, puff, puffs)), stays, wall);
         }
-        return puffs;
     }
 
     private static long between(long from, long to, int step, int steps) {

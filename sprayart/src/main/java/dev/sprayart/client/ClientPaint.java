@@ -8,8 +8,11 @@ import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.Face;
 import dev.sprayart.paint.Glow;
 import dev.sprayart.paint.Relief;
+import dev.sprayart.paint.Sketch;
+import dev.sprayart.paint.Spot;
 import dev.sprayart.paint.Texel;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -27,6 +30,8 @@ final class ClientPaint {
     private final Map<Long, PaintedChunk> chunks = new HashMap<>();
     /** Those whose look has changed since they were searched for neon, the oldest first. */
     private final Set<ClientCanvas> unsearched = new LinkedHashSet<>();
+    /** Those that the server has yet to answer for. */
+    private final Set<ClientCanvas> guessedOn = new LinkedHashSet<>();
     /** Those whose block was never looked at, which are not shown before that. */
     private final Set<ClientCanvas> unseen = new LinkedHashSet<>();
     /** Goes up as neon changes, or comes into view or out of it. */
@@ -47,10 +52,12 @@ final class ClientPaint {
 
     /** One canvas: what is on it, where it is, and what its drawing needs to know. */
     static final class ClientCanvas {
+        private final PaintedChunk chunk;
+        private final int key;
         final BlockPos pos;
         final Face face;
         final Direction side;
-        byte[] look;
+        final Sketch sketch = new Sketch();
         /** Its tiles of the atlas, or -1: for the paint in the light of its place, and for neon, which has its own. */
         int tile = -1;
         int neonTile = -1;
@@ -75,9 +82,12 @@ final class ClientPaint {
         /** Whether the camera is behind it in this frame. */
         boolean behind;
 
-        ClientCanvas(BlockPos pos, Face face) {
-            this.pos = pos;
-            this.face = face;
+        ClientCanvas(PaintedChunk chunk, int key) {
+            this.chunk = chunk;
+            this.key = key;
+            pos = new BlockPos((chunk.x << 4) + ChunkPaint.x(key), ChunkPaint.y(key),
+                (chunk.z << 4) + ChunkPaint.z(key));
+            face = Face.of(ChunkPaint.face(key));
             side = Direction.from3DDataValue(face.ordinal());
         }
 
@@ -137,7 +147,7 @@ final class ClientPaint {
 
     private void search(ClientCanvas canvas) {
         changed(canvas);
-        Canvas look = Canvas.unpack(canvas.look);
+        Canvas look = canvas.sketch.seen();
         Face.Cell block = new Face.Cell(canvas.pos.getX(), canvas.pos.getY(), canvas.pos.getZ());
         canvas.glow = look == null ? null : Glow.of(look, block, canvas.face, canvas::depth);
         canvas.cell = canvas.glow == null ? null : Glow.Cell.of(block, canvas.face);
@@ -165,34 +175,77 @@ final class ClientPaint {
         atlas.free(gone);
         unsearched.remove(gone);
         unseen.remove(gone);
+        guessedOn.remove(gone);
         changed(gone);
     }
 
     private void put(PaintedChunk chunk, int key, byte[] look, PaintAtlas atlas) {
-        if (look.length == 0) {
-            ClientCanvas gone = chunk.canvases.remove(key);
-            if (gone != null) {
-                drop(gone, atlas);
-            }
+        ClientCanvas known = chunk.canvases.get(key);
+        if (known == null && look.length == 0) {
             return;
         }
-        ClientCanvas known = chunk.canvases.remove(key);
-        ClientCanvas canvas = known != null ? known : new ClientCanvas(
-            new BlockPos((chunk.x << 4) + ChunkPaint.x(key), ChunkPaint.y(key), (chunk.z << 4) + ChunkPaint.z(key)),
-            Face.of(ChunkPaint.face(key)));
-        chunk.canvases.put(key, canvas);
-        if (known == null) {
+        ClientCanvas canvas = known != null ? known : new ClientCanvas(chunk, key);
+        canvas.sketch.tell(look);
+        show(canvas, atlas);
+    }
+
+    /** Has a canvas that changed drawn last, or forgets it where there is nothing on it. */
+    private void show(ClientCanvas canvas, PaintAtlas atlas) {
+        boolean known = canvas.chunk.canvases.remove(canvas.key) != null;
+        if (canvas.sketch.isBare()) {
+            drop(canvas, atlas);
+            return;
+        }
+        canvas.chunk.canvases.put(canvas.key, canvas);
+        if (!known) {
             unseen.add(canvas);
         }
-        canvas.look = look;
         moved(canvas);
+    }
+
+    /** Puts a spot on a canvas before the server does. */
+    void guess(BlockPos pos, Direction side, Spot spot, int tick, PaintAtlas atlas) {
+        int key = ChunkPaint.key(pos.getX() & 15, pos.getY(), pos.getZ() & 15, side.get3DDataValue());
+        int x = pos.getX() >> 4;
+        int z = pos.getZ() >> 4;
+        PaintedChunk chunk = chunks.getOrDefault(place(x, z), new PaintedChunk(x, z));
+        ClientCanvas known = chunk.canvases.get(key);
+        ClientCanvas canvas = known != null ? known : new ClientCanvas(chunk, key);
+        if (canvas.sketch.guess(tick, spot)) {
+            chunks.put(place(x, z), chunk);
+            guessedOn.add(canvas);
+            show(canvas, atlas);
+        }
+    }
+
+    /**
+     * The server is done with a tick of this client. What it made of all that was guessed until then, which is painted
+     * where any of it is.
+     */
+    Sketch.Answer answered(int tick, PaintAtlas atlas) {
+        Set<Sketch.Answer> answers = EnumSet.noneOf(Sketch.Answer.class);
+        for (ClientCanvas canvas : List.copyOf(guessedOn)) {
+            Sketch.Answer answer = canvas.sketch.answered(tick);
+            if (answer != Sketch.Answer.NONE) {
+                answers.add(answer);
+                show(canvas, atlas);
+            }
+            if (!canvas.sketch.isGuessed()) {
+                guessedOn.remove(canvas);
+            }
+            if (canvas.chunk.canvases.isEmpty()) {
+                chunks.remove(place(canvas.chunk.x, canvas.chunk.z), canvas.chunk);
+            }
+        }
+        return answers.contains(Sketch.Answer.PAINTED) ? Sketch.Answer.PAINTED
+            : answers.isEmpty() ? Sketch.Answer.NONE : Sketch.Answer.REFUSED;
     }
 
     /** What is painted where a player looks. */
     byte texel(BlockGetter level, Aim aim) {
         PaintedChunk chunk = chunks.get(place(aim.block().getX() >> 4, aim.block().getZ() >> 4));
         ClientCanvas canvas = chunk == null ? null : chunk.canvases.get(aim.key());
-        Canvas look = canvas == null ? null : Canvas.unpack(canvas.look);
+        Canvas look = canvas == null ? null : canvas.sketch.seen();
         return look == null ? Texel.BARE : aim.texel(level, look);
     }
 
@@ -204,6 +257,7 @@ final class ClientPaint {
         chunks.clear();
         unsearched.clear();
         unseen.clear();
+        guessedOn.clear();
         neonVersion++;
     }
 }

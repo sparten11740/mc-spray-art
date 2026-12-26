@@ -163,8 +163,8 @@ own. The client has no cap on its paint yet.
 Built:
 
 - A client sends no strokes. The server knows who holds use with a can, and where they look, so it aims itself, once a
-  tick. All a client sends is undo, the paint and the width, 2 bytes each. The server refuses paint that does not
-  exist, such as gray neon.
+  tick. All a client sends is undo, the paint, the width and the number of each tick it sprays in, 2 bytes each. The
+  server refuses paint that does not exist, such as gray neon.
 - A stroke is a line between its points, not dots, so fast movement leaves no gaps. Curves drawn very fast get corners.
 - The server checks the held can, the loaded chunk, reach, line of sight and a paintable face. Permission is checked for
   every block a spot touches, not only the one aimed at, with the game's own checks and the loader's event for using an
@@ -174,8 +174,12 @@ Built:
 - At most 16 KiB a tick for each player, and at most 16 spots a tick from each.
 - A client with the mod can join a server without it, and the other way round.
 
-A painter sees their own paint after the way to the server and back. If that feels slow, the client can paint ahead and
-let the server's canvases replace what it guessed.
+A painter sees their own paint at once. Their client works out the same stroke with the same code (`mc/Stroke`), and
+puts it on top of what the server told (`paint/Sketch`). Speckles come from the place on the wall and not from a count,
+so both sides have the same ones. After the paint of a tick the server sends one byte, the last tick it heard of, and
+the client drops its guesses up to there: what the server sent holds, right or wrong. Without an answer they go after 5
+seconds. Where the server refuses paint three times, for a ban or protected land, the client stops guessing until the
+key is pressed again. Undo, others' paint and what paint costs are the server's alone.
 
 ## Moderation
 

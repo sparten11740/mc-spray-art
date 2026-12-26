@@ -30,6 +30,11 @@ public record Jet(Vec3 from, Vec3 to, Entity entity) {
         return (entity.isPushable() || entity instanceof ItemEntity) && !entity.isPassenger();
     }
 
+    /** How far the water washes, in blocks, where its tool reaches so far. It ends at a creature or thing. */
+    public double free(double reach) {
+        return entity == null ? reach : length();
+    }
+
     /** How long it is, in blocks. */
     public double length() {
         return from.distanceTo(to);

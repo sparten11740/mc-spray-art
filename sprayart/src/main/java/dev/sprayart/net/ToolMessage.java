@@ -6,7 +6,7 @@ import java.util.function.IntPredicate;
 /**
  * What a client asks of the server about the tool in hand.
  *
- * @param value the paint's index or the step of the width, and 0 for what takes none
+ * @param value the paint's index, the step of the width or the number of the tick, and 0 for what takes none
  */
 public record ToolMessage(Kind kind, int value) {
     private static final Kind[] KINDS = Kind.values();
@@ -18,7 +18,9 @@ public record ToolMessage(Kind kind, int value) {
         /** To spray another paint. */
         PAINT(Paint::exists),
         /** To paint wider or finer. */
-        WIDTH(value -> value >= 0);
+        WIDTH(value -> value >= 0),
+        /** To say when it is done with this tick of the client, in which its tool was in use. */
+        TICK(value -> value >= 0);
 
         private final IntPredicate takes;
 

@@ -97,6 +97,7 @@ public final class Graffiti {
                     .ifPresent(can -> CanPaint.set(can, Paint.of(message.value())));
             }
             case WIDTH -> SprayTool.held(player).ifPresent(tool -> ToolWidth.set(tool, message.value()));
+            case TICK -> sprayer(player).heard(message.value());
         }
     }
 
@@ -157,6 +158,7 @@ public final class Graffiti {
             }
         }
         sync.tick(server);
+        sprayers.forEach((id, sprayer) -> sprayer.answer(server.getPlayerList().getPlayer(id)));
     }
 
     /** A chunk was loaded, perhaps with paint in it. */

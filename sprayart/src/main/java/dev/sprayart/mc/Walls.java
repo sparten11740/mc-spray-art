@@ -39,9 +39,15 @@ public final class Walls {
     }
 
     /** Whether nothing gets between a face of a block and one just like it on the next block. Rails cover no floor. */
-    public static boolean isFull(BlockGetter level, BlockPos pos, Direction side) {
+    private static boolean isFull(BlockGetter level, BlockPos pos, Direction side) {
         BlockState state = level.getBlockState(pos);
         return state.isFaceSturdy(level, pos, side) || Block.isFaceFull(state.getCollisionShape(level, pos), side);
+    }
+
+    /** Whether a side of a block takes paint: not where a whole face of it is right behind another block's. */
+    public static boolean isOpen(BlockGetter level, BlockPos pos, Direction side) {
+        return holds(level.getBlockState(pos))
+            && !(isFull(level, pos, side) && isFull(level, pos.relative(side), side.getOpposite()));
     }
 
     /** Whether a block's face hides what is right before it, by what the game says of it when it draws. */

@@ -1,14 +1,13 @@
 package dev.sprayart.server;
 
-import dev.sprayart.mc.Aim;
 import dev.sprayart.mc.Jet;
 import dev.sprayart.mc.Overlay;
 import dev.sprayart.mc.Platform;
 import dev.sprayart.mc.SprayTool;
+import dev.sprayart.mc.Stroke;
 import dev.sprayart.mc.Walls;
-import dev.sprayart.paint.Brush;
+import dev.sprayart.net.DoneMessage;
 import dev.sprayart.paint.ChunkPaint;
-import dev.sprayart.paint.Face;
 import dev.sprayart.paint.Patch;
 import dev.sprayart.paint.Spot;
 import dev.sprayart.server.Graffiti.Place;
@@ -29,18 +28,16 @@ import net.minecraft.world.phys.Vec3;
  * goes: it has nothing to forge but the look, which the game checks as ever.
  */
 public final class Sprayer {
-    /** What one tick may paint at most, however fast the player turns. */
-    private static final int PUFFS_A_TICK = 16;
-    /** A line longer than this, in 1/256 of a block, starts anew: the player looked elsewhere. */
-    private static final int LONGEST_LINE = 3 * Spot.BLOCK;
     /** How near a stroke must be to be undone, in blocks, so that nobody undoes one that they don't see. */
     private static final double UNDO_REACH = 16;
     /** How long an answer of the mods that protect land holds, in ticks. */
     private static final int ANSWER_HOLDS = 20;
+    private static final int NONE = -1;
     private final Graffiti graffiti;
     private final Map<BlockHit, Answer> answers = new HashMap<>();
-    private Brush.Point last;
-    private int seed;
+    private final Stroke stroke = new Stroke();
+    /** The tick of the player's client to answer. */
+    private int ticked = NONE;
 
     /** One side of a block. */
     private record BlockHit(BlockPos pos, Direction side) {
@@ -55,7 +52,7 @@ public final class Sprayer {
     }
 
     void begin() {
-        last = null;
+        stroke.begin();
     }
 
     void spray(ServerPlayer player, SprayTool tool) {
@@ -64,19 +61,20 @@ public final class Sprayer {
         }
         ServerLevel level = (ServerLevel) player.level();
         double reach = tool.tool() == Spot.Tool.WATER ? splash(player, level, tool.reach()) : tool.reach();
-        Aim aim = Aim.of(player, reach).orElse(null);
-        if (aim == null) {
-            last = null;
-            return;
+        stroke.go(player, tool, reach, (pos, side, spot) -> paint(player, level, new BlockHit(pos, side), spot));
+    }
+
+    /** The player's client wants to hear when the server is done with one of its ticks. */
+    void heard(int tick) {
+        ticked = tick;
+    }
+
+    /** Ends a tick, once its paint was sent. */
+    void answer(ServerPlayer player) {
+        if (ticked >= 0) {
+            Platform.get().sendPaint(player, new DoneMessage(ticked).encode());
+            ticked = NONE;
         }
-        Brush brush = tool.brush(aim.distance(), player.getUseItem());
-        Brush.Wall wall = new Side(player, level, aim.side());
-        if (last != null && last.isLevelWith(aim.point()) && isNear(last, aim.point())) {
-            seed += brush.line(last, aim.point(), PUFFS_A_TICK, seed, wall);
-        } else {
-            brush.puff(aim.point(), ++seed, wall);
-        }
-        last = aim.point();
     }
 
     /** What water does on its way to the wall. How far it got, which is no farther than some creature or thing. */
@@ -84,11 +82,10 @@ public final class Sprayer {
         Jet jet = Jet.of(player, reach);
         Predicate<BlockPos> may = pos -> mayUse(player, level, new BlockHit(pos, Direction.UP));
         Water.dowse(player, level, jet, may);
-        if (jet.entity() == null) {
-            return reach;
+        if (jet.entity() != null) {
+            Water.hit(player, level, jet, reach, may);
         }
-        Water.hit(player, level, jet, reach, may);
-        return jet.length();
+        return jet.free(reach);
     }
 
     /** The newest stroke nearby, on every canvas where the player may still paint. The rest of it is given up. */
@@ -96,7 +93,7 @@ public final class Sprayer {
         if (isBanned(player)) {
             return;
         }
-        last = null;
+        stroke.begin();
         ServerLevel level = (ServerLevel) player.level();
         if (!graffiti.histories().undo(player.getUUID(), place -> isNearby(player, level, place),
             (place, patch) -> undo(player, level, place, patch))) {
@@ -125,43 +122,10 @@ public final class Sprayer {
         }
     }
 
-    /** The sides of all blocks that face as the one the player aims at. */
-    private final class Side implements Brush.Wall {
-        private final ServerPlayer player;
-        private final ServerLevel level;
-        private final Direction side;
-
-        Side(ServerPlayer player, ServerLevel level, Direction side) {
-            this.player = player;
-            this.level = level;
-            this.side = side;
-        }
-
-        @Override
-        public Spot on(Face.Cell block, Spot spot) {
-            BlockPos pos = pos(block);
-            return level.isLoaded(pos) ? Aim.on(level, pos, side, spot) : spot;
-        }
-
-        @Override
-        public void paint(Face.Cell block, Spot spot) {
-            BlockPos pos = pos(block);
-            if (!level.isLoaded(pos)) {
-                return;
-            }
-            if (spot.tool() == Spot.Tool.CAN) {
-                Sprayer.this.paint(player, level, new BlockHit(pos, side), spot);
-            } else {
-                Walls.kind(level.getBlockState(pos)).clean(side, spot,
-                    (each, cleaned) -> Sprayer.this.paint(player, level, new BlockHit(pos, each), cleaned));
-            }
-        }
-    }
-
     private void paint(ServerPlayer player, ServerLevel level, BlockHit block, Spot spot) {
         BlockPos pos = block.pos;
         LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-        if (chunk == null || !mayPaint(player, level, block)) {
+        if (chunk == null || !isAllowed(player, level, block)) {
             return;
         }
         int key = ChunkPaint.key(pos.getX() & 15, pos.getY(), pos.getZ() & 15, block.side.get3DDataValue());
@@ -171,19 +135,13 @@ public final class Sprayer {
     }
 
     private boolean mayPaint(ServerPlayer player, ServerLevel level, BlockHit block) {
-        return level.isInWorldBounds(block.pos) && isWall(level, block) && mayUse(player, level, block);
+        return level.isInWorldBounds(block.pos) && Walls.isOpen(level, block.pos, block.side)
+            && mayUse(player, level, block);
     }
 
     /** Whether the player may use a tool there, by the game and by the mods that protect land. */
     private boolean mayUse(ServerPlayer player, ServerLevel level, BlockHit block) {
-        return player.mayBuild() && level.mayInteract(player, block.pos)
-            && player.mayUseItemAt(block.pos, block.side, player.getUseItem()) && isAllowed(player, level, block);
-    }
-
-    /** A block that holds paint, but not a whole face of it right behind another block's. */
-    private static boolean isWall(ServerLevel level, BlockHit block) {
-        return Walls.holds(level.getBlockState(block.pos)) && !(Walls.isFull(level, block.pos, block.side)
-            && Walls.isFull(level, block.pos.relative(block.side), block.side.getOpposite()));
+        return Stroke.isAllowed(player, block.pos, block.side) && isAllowed(player, level, block);
     }
 
     private boolean isAllowed(ServerPlayer player, ServerLevel level, BlockHit block) {
@@ -196,14 +154,5 @@ public final class Sprayer {
         Vec3 middle = Vec3.atCenterOf(block.pos).relative(block.side, 0.5);
         return Platform.get().mayUse(player, player.getUsedItemHand(),
             new BlockHitResult(middle, block.side, block.pos, false));
-    }
-
-    private static boolean isNear(Brush.Point from, Brush.Point to) {
-        return Math.abs(from.across() - to.across()) <= LONGEST_LINE
-            && Math.abs(from.down() - to.down()) <= LONGEST_LINE;
-    }
-
-    private static BlockPos pos(Face.Cell cell) {
-        return new BlockPos(cell.x(), cell.y(), cell.z());
     }
 }

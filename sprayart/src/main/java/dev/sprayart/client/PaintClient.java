@@ -12,6 +12,7 @@ import dev.sprayart.mc.Overlay;
 import dev.sprayart.mc.PaintItem;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.ToolWidth;
+import dev.sprayart.net.DoneMessage;
 import dev.sprayart.net.PaintMessage;
 import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.Paint;
@@ -50,6 +51,7 @@ public final class PaintClient {
     private final NeonLight neonLight = new NeonLight(paint);
     private final Sprays sprays = new Sprays(paint);
     private final Consumer<byte[]> toServer;
+    private final Guesses guesses;
     private final KeyMapping undo = key("undo", InputConstants.KEY_Z);
     private final KeyMapping color = key("color", InputConstants.KEY_V);
     private ClientLevel level;
@@ -58,6 +60,7 @@ public final class PaintClient {
     /** @param toServer sends the bytes of a tool message */
     public PaintClient(Consumer<byte[]> toServer) {
         this.toServer = toServer;
+        guesses = new Guesses(paint, atlas, message -> toServer.accept(message.encode()));
         ClientLink.receiveWith(this::received);
     }
 
@@ -80,6 +83,10 @@ public final class PaintClient {
 
     private void received(byte[] bytes) {
         enter(Minecraft.getInstance().level);
+        if (DoneMessage.is(bytes)) {
+            guesses.done(DoneMessage.decode(bytes).tick());
+            return;
+        }
         try {
             paint.apply(PaintMessage.decode(bytes), atlas);
         } catch (IllegalArgumentException e) {
@@ -101,6 +108,7 @@ public final class PaintClient {
         Minecraft game = Minecraft.getInstance();
         enter(game.level);
         if (level != null) {
+            guesses.tick(game.player);
             renderer.tick(level, ticks);
             neonLight.tick(level, ticks++);
             sprays.tick(level);

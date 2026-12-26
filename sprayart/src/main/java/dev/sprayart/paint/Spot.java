@@ -78,13 +78,18 @@ public record Spot(Tool tool, int u, int v, int radius, int paint, int strength,
         return du * du + dv * dv < radius * radius;
     }
 
+    /** Paints a canvas without painters, as clients have them. Whether anything changed. */
+    public boolean paint(Canvas canvas) {
+        return paint(canvas, null);
+    }
+
     /**
      * Paints the canvas in the name of the patch's owner. Whether anything changed.
      *
-     * @param patch notes what did, to be undone
+     * @param patch notes what did, to be undone, or null where nobody will
      */
     boolean paint(Canvas canvas, Patch patch) {
-        int painter = Painters.number(patch.owner());
+        int painter = patch == null ? Painters.UNKNOWN : Painters.number(patch.owner());
         int toX = last(u);
         int toY = last(v);
         boolean changed = false;
@@ -116,7 +121,9 @@ public record Spot(Tool tool, int u, int v, int radius, int paint, int strength,
         // Water leaves the paint to its painter.
         int now = Canvas.cell(texel, tool == Tool.CAN ? painter : Canvas.painter(old));
         canvas.set(at, now);
-        patch.note(at, old, now, tool == Tool.WATER);
+        if (patch != null) {
+            patch.note(at, old, now, tool == Tool.WATER);
+        }
         return true;
     }
 
