@@ -32,16 +32,15 @@ final class Awards {
     /** What the player's stroke did in this tick to canvases that it painted, and to those that it left bare. */
     private final Set<Patch> painted = new HashSet<>();
     private final Set<Patch> bared = new HashSet<>();
-    /** The blocks that they painted in this tick for the first time in their stroke, and all of the stroke. */
-    private final Set<BlockPos> places = new HashSet<>();
+    /** The blocks that they painted in their stroke, and whether one of this tick is in a village. */
     private final Set<BlockPos> known = new HashSet<>();
+    private boolean inVillage;
 
     /** Those for paint on a wall. Each has a file of its name. */
     enum Award {
         FRESH_PAINT((done, player) -> !done.painted.isEmpty()),
         GOING_OVER((done, player) -> done.painted.stream().anyMatch(Patch::isOnOthers)),
-        LOCAL_ARTIST((done, player) -> done.places.stream()
-            .anyMatch(pos -> isInVillage((ServerLevel) player.level(), pos))),
+        LOCAL_ARTIST((done, player) -> done.inVillage),
         CLEAN_SLATE((done, player) -> done.bared.stream().anyMatch(Patch::isOnOthers));
 
         /** Whether what the player did to paint in this tick earns it. */
@@ -63,22 +62,27 @@ final class Awards {
      * @param patch all that the stroke did there
      * @param bare whether no paint is left there
      */
-    boolean note(boolean changed, BlockPos pos, Spot.Tool tool, Patch patch, boolean bare) {
+    boolean note(boolean changed, ServerLevel level, BlockPos pos, Spot.Tool tool, Patch patch, boolean bare) {
         if (!changed || missing.isEmpty()) {
             return changed;
         }
         if (tool == Spot.Tool.CAN) {
             painted.add(patch);
-            if (known.size() == MOST_KNOWN) {
-                known.clear();
-            }
-            if (known.add(pos)) {
-                places.add(pos);
-            }
+            look(level, pos);
         } else if (bare) {
             bared.add(patch);
         }
         return true;
+    }
+
+    /** Looks at a block once in a stroke. */
+    private void look(ServerLevel level, BlockPos pos) {
+        if (known.size() == MOST_KNOWN) {
+            known.clear();
+        }
+        if (known.add(pos) && missing.contains(Award.LOCAL_ARTIST)) {
+            inVillage |= isInVillage(level, pos);
+        }
     }
 
     /** The player begins to use a tool. Someone may have taken an advancement from them, or given it. */
@@ -106,7 +110,7 @@ final class Awards {
         }
         painted.clear();
         bared.clear();
-        places.clear();
+        inVillage = false;
     }
 
     /** In one of its houses, or on its streets. */

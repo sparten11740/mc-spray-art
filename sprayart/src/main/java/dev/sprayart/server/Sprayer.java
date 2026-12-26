@@ -202,7 +202,8 @@ public final class Sprayer {
         int key = key(block);
         Place place = new Place(block.level.dimension(), block.pos.getX() >> 4, block.pos.getZ() >> 4, key);
         graffiti.change(block.level, chunk, key, paint -> graffiti.histories().record(player.getUUID(), place,
-            patch -> awards.note(change.test(paint, patch), block.pos, tool, patch, !paint.keys().contains(key))));
+            patch -> awards.note(change.test(paint, patch), block.level, block.pos, tool, patch,
+                !paint.keys().contains(key))));
     }
 
     private static int key(BlockHit block) {
