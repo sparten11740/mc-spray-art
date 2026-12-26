@@ -94,8 +94,8 @@ final class PaintSync {
             ServerLevel before = levels.put(player.getUUID(), now);
             if (before != null && before != now) {
                 backlogs.remove(player.getUUID());
-                chunks.values().forEach(painted -> painted.viewers.removeIf(viewer ->
-                    viewer.getUUID().equals(player.getUUID())));
+                // One who respawned counts as the same, as the game compares players by their number.
+                chunks.values().forEach(painted -> painted.viewers.remove(player));
             }
         }
     }
@@ -120,6 +120,9 @@ final class PaintSync {
     private void look(PaintedChunk painted, boolean loaded) {
         Collection<ServerPlayer> now = loaded
             ? painted.level.getChunkSource().chunkMap.getPlayers(painted.chunk.getPos(), false) : List.of();
+        if (painted.viewers.size() == now.size() && painted.viewers.containsAll(now)) {
+            return;
+        }
         for (ServerPlayer viewer : List.copyOf(painted.viewers)) {
             if (!now.contains(viewer)) {
                 painted.viewers.remove(viewer);
