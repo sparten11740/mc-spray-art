@@ -80,6 +80,21 @@ class LoadTest {
     }
 
     @Test
+    void whatIsLeftOfAPaintIsNotLostToAnother() {
+        Load red = filled(EMPTY, RED, 1);
+        Load placed = red.placed(red.paints(Finish.MATTE).indexOf(RED), MAGENTA);
+        assertEquals(Load.DYE, placed.left(RED));
+        assertEquals(red.paints(Finish.MATTE).indexOf(RED), placed.paints(Finish.MATTE).indexOf(MAGENTA));
+        assertEquals(placed, Load.of(placed.saved()));
+
+        Load full = EMPTY;
+        for (Paint paint : EMPTY.paints(Finish.MATTE)) {
+            full = filled(full, paint, 1);
+        }
+        assertEquals(full, full.placed(0, MAGENTA));
+    }
+
+    @Test
     void whatIsSavedComesBack() {
         Load load = filled(filled(EMPTY, MAGENTA, 2), RED, 1).used(RED);
         assertEquals(load, Load.of(load.saved()));
