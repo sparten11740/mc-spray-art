@@ -3,11 +3,11 @@ package dev.sprayart.client;
 import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 
-/** A small key with its sign on it, drawn below what it chooses. */
+/** A small key with its sign on it, drawn beside what it chooses. */
 final class KeyCap {
     /** From the top of a key to where its edge ends. */
-    static final int HEIGHT = 13;
-    private static final int WIDTH = 11;
+    private static final int HEIGHT = 13;
+    static final int WIDTH = 11;
     private static final int FRONT = 2;
     private static final int EDGE = 0xFF0C0D12;
     private static final int SIGN = 0xFF15161B;
@@ -19,8 +19,9 @@ final class KeyCap {
     private KeyCap() {
     }
 
-    static void draw(GuiGraphics graphics, char key, int middleX, int top, boolean lit) {
+    static void draw(GuiGraphics graphics, char key, int middleX, int middleY, boolean lit) {
         int left = middleX - WIDTH / 2;
+        int top = middleY - HEIGHT / 2;
         int bottom = top + HEIGHT - 1;
         graphics.fill(left - 1, top - 1, left + WIDTH + 1, bottom + 1, EDGE);
         graphics.fill(left, top, left + WIDTH, bottom, lit ? 0xFFA9ADB6 : 0xFF5A5E68);

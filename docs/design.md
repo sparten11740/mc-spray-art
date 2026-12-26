@@ -59,9 +59,9 @@ Built:
   blocks: farther away the spot is wider and thinner. A mist in the can's color flies to the wall, and the can hisses.
   Everyone nearby sees and hears it.
 - Holding V opens a wheel with eight colors of one kind of paint. A flick of the mouse turns a jet of paint to one,
-  however far it goes, and letting go takes it. The keys 1 to 3, or a click on one of the three cans below, show the
-  wheel of another kind, where the same direction is about the same color. Letting go without a flick takes the last
-  color of that kind, which the can remembers. A tap on V goes back to the paint before. Three dots beside the cans show
+  however far it goes, and letting go takes it. The keys 1 to 3, or a click on one of the three cans right of it, show
+  the wheel of another kind, where the same direction is about the same color. Letting go without a flick takes the last
+  color of that kind, which the can remembers. A tap on V goes back to the paint before. Three dots below the cans show
   the size, fine, normal or wide. C goes to the next one, and scrolling or a click on a dot sets it too. The wheel fits
   an interface 240 pixels high, the lowest there is. In Survival the wheel shows what the can holds: a blot shrinks as
   its color is used up, and is a ring when it is empty, with no jet.

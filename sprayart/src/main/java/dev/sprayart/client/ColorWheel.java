@@ -29,23 +29,25 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Open while its key is held. A flick of the mouse turns a jet of paint to one of eight colors, and letting go takes
- * it. A key, a click or the mouse's wheel sets one of three sizes at once. A can below for each kind of paint has a
- * wheel of its own, by its key or a click. Letting go without a flick takes the last color of the kind, and a tap goes
- * back to the paint before.
+ * it. A key, a click or the mouse's wheel sets one of three sizes at once. A can for each kind of paint has a wheel of
+ * its own, by its key or a click. Cans and sizes are in a column on the right, clear of the hotbar. Letting go without
+ * a flick takes the last color of the kind, and a tap goes back to the paint before.
  */
 final class ColorWheel extends Screen {
     private static final Dial DIAL = new Dial(Palette.SIZE);
     private static final List<Finish> KINDS = List.of(Finish.values());
     /** Lengths in the pixels of the interface, which has 240 from top to bottom at least. */
     private static final int RADIUS = 66;
-    /** How far the wheel is above the middle of the screen, and the middle of the cans below the wheel's. */
-    private static final int ABOVE = 22;
-    private static final int CANS_BELOW = 106;
-    private static final int CANS_APART = 42;
-    /** The middle of the sizes right of the wheel's, with a gap to the cans, and below it for a tool without paint. */
-    private static final int SIZES_ASIDE = 96;
-    private static final int SIZES_BELOW = 60;
-    /** How far the can of the kind that is shown stands out. */
+    /** How far the wheel is above the middle of the screen, as hearts and hotbar are at its bottom. */
+    private static final int ABOVE = 8;
+    /** The middle of the column right of the wheel's, and that of the keys. */
+    private static final int COLUMN = 108;
+    private static final int KEYS = 134;
+    /** From the middle of the wheel to that of the first can and the next, and to that of the sizes, after a gap. */
+    private static final int FIRST_CAN = -58;
+    private static final int CANS_APART = 34;
+    private static final int SIZES = 54;
+    /** How far the can of the kind that is shown stands out toward the wheel. */
     private static final int LIFT = 3;
     private static final int NAME_BELOW = 17;
     /** The middle of the wheel's can is a little above the wheel's, to leave room for the name. */
@@ -183,17 +185,16 @@ final class ColorWheel extends Screen {
 
     /** Whether a size or a can was clicked. The way there was no flick. */
     private boolean clicked(double x, double y) {
-        int size = BrushSizes.at(x - sizesX(), y - sizesY());
+        double right = x - width / 2.0 - COLUMN;
+        int size = BrushSizes.at(right, y - sizesY());
         if (size >= 0) {
             rest(x, y);
             resize(size);
             return true;
         }
         for (int index = 0; index < last.size(); index++) {
-            double right = x - canX(index);
-            double below = y - canY();
-            if (Math.abs(right) <= CANS_APART / 2.0 && below >= -WheelTexture.CAN / 2.0 - LIFT
-                && below < WheelTexture.CAN / 2.0 + KeyCap.HEIGHT + LIFT) {
+            if (right >= -WheelTexture.CAN / 2.0 - LIFT && right <= KEYS - COLUMN + KeyCap.WIDTH / 2.0
+                && Math.abs(y - canY(index)) <= CANS_APART / 2.0) {
                 rest(x, y);
                 show(KINDS.get(index));
                 return true;
@@ -220,29 +221,21 @@ final class ColorWheel extends Screen {
         return height / 2 - ABOVE;
     }
 
-    private int canX(int index) {
-        return width / 2 + (index - 1) * CANS_APART;
-    }
-
-    private int canY() {
-        return height / 2 - ABOVE + CANS_BELOW;
-    }
-
-    private int sizesX() {
-        return width / 2 + (current == null ? 0 : SIZES_ASIDE);
+    private int canY(int index) {
+        return middleY() + FIRST_CAN + index * CANS_APART;
     }
 
     private int sizesY() {
-        return current == null ? height / 2 + SIZES_BELOW : canY();
+        return middleY() + (current == null ? 0 : SIZES);
     }
 
     private void draw(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.fill(0, 0, width, height, DARK);
-        BrushSizes.draw(graphics, sizesX(), sizesY(), sizesY() + WheelTexture.CAN / 2 + 1, step);
+        BrushSizes.draw(graphics, width / 2 + COLUMN, sizesY(), width / 2 + KEYS, step);
         if (current == null) {
             for (Blot.Run run : WATERS.get(step).runs()) {
-                graphics.fill(width / 2 + run.left(), height / 2 + run.top(), width / 2 + run.right(),
-                    height / 2 + run.bottom(), WHITE);
+                graphics.fill(width / 2 + run.left(), middleY() + run.top(), width / 2 + run.right(),
+                    middleY() + run.bottom(), WHITE);
             }
             return;
         }
@@ -263,9 +256,9 @@ final class ColorWheel extends Screen {
         WheelTexture.can(graphics, shown, width / 2 + shake(now), middleY() - CAN_ABOVE, 255);
         for (int index = 0; index < last.size(); index++) {
             boolean lit = KINDS.get(index) == kind;
-            WheelTexture.can(graphics, lit ? shown : last.get(index), canX(index), canY() - (lit ? LIFT : 0),
-                lit ? 255 : 128);
-            KeyCap.draw(graphics, (char) ('1' + index), canX(index), canY() + WheelTexture.CAN / 2 + 1, lit);
+            WheelTexture.can(graphics, lit ? shown : last.get(index), width / 2 + COLUMN - (lit ? LIFT : 0),
+                canY(index), lit ? 255 : 128);
+            KeyCap.draw(graphics, (char) ('1' + index), width / 2 + KEYS, canY(index), lit);
         }
         graphics.drawCenteredString(font, PaintClient.name(shown, isEmpty(shown)), width / 2,
             middleY() + NAME_BELOW, WHITE);
