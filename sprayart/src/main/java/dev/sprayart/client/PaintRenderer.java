@@ -60,6 +60,14 @@ final class PaintRenderer {
     private static final double NEXT_LIFT = 0.00075;
     /** A canvas and those around it. */
     private static final int AROUND = 9;
+    /**
+     * What is drawn is on the straight way from its place to the camera, so it looks the same and is before the block.
+     * With improved transparency the game draws text without the offset that does so elsewhere.
+     */
+    //? if >=26.3 {
+    /*private static final double NEARER = 1 - 1.0 / 2048;
+    *///?} else
+    private static final double NEARER = 1;
     /** In seconds. The clock starts over, as large numbers are coarse. */
     private static final double HOUR = 3600;
     /** Paint no farther within its block than this, in blocks, has the light from before it. */
@@ -429,9 +437,9 @@ final class PaintRenderer {
     /** A corner of a square at a place in the world. */
     private static void vertex(Frame frame, double atX, double atY, double atZ, float u, float v, int shade,
         int light) {
-        float x = (float) (atX - frame.camera.x);
-        float y = (float) (atY - frame.camera.y);
-        float z = (float) (atZ - frame.camera.z);
+        float x = (float) ((atX - frame.camera.x) * NEARER);
+        float y = (float) ((atY - frame.camera.y) * NEARER);
+        float z = (float) ((atZ - frame.camera.z) * NEARER);
         //? if >=1.21 {
         frame.out.addVertex(frame.pose, x, y, z).setColor(shade, shade, shade, WHITE).setUv(u, v).setLight(light);
         //?} else {
