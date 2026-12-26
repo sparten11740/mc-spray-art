@@ -11,6 +11,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -77,34 +78,31 @@ public final class Tank implements Supply {
         Vec3 eye = player.getEyePosition();
         BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(Aim.look(player).scale(REACH)),
             ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
-        int water = room == 0 || hit.getType() != HitResult.Type.BLOCK ? 0 : draw(player, hand, hit, room);
-        if (water > 0) {
-            set(washer, of(washer) + water);
-            player.level().playSound(player, player.getX(), player.getY(), player.getZ(), SoundEvents.BUCKET_FILL,
-                SoundSource.PLAYERS, 1, 1);
+        int water = room == 0 || hit.getType() != HitResult.Type.BLOCK ? 0
+            : there(player.level(), hit.getBlockPos(), room);
+        // The server alone fills it, so that no washer has water it did not get.
+        if (water > 0 && player instanceof ServerPlayer owner && Platform.get().mayUse(owner, hand, hit)
+            && Stroke.isAllowed(owner, washer, hit.getBlockPos(), hit.getDirection())) {
+            pour(owner, washer, hit.getBlockPos(), room);
         }
+        // Who may not fill it did not mean to spray either.
         return water > 0;
     }
 
-    /** Takes water from a block, no more than there is room for. How much. */
-    private static int draw(Player player, InteractionHand hand, BlockHitResult hit, int room) {
-        BlockPos pos = hit.getBlockPos();
-        int there = Wells.levels(player.level(), pos);
-        if (there == Wells.ENDLESS) {
-            return room;
+    /** How much water a block has for that much room. What has no room would be lost, so there is none of it. */
+    private static int there(Level level, BlockPos pos, int room) {
+        int levels = Wells.levels(level, pos);
+        return levels == Wells.ENDLESS ? room : Math.min(levels, room / LEVEL) * LEVEL;
+    }
+
+    private static void pour(ServerPlayer owner, ItemStack washer, BlockPos pos, int room) {
+        Level level = owner.level();
+        // A mod that was asked may have changed the block.
+        int water = there(level, pos, room);
+        if (water > 0 && (Wells.levels(level, pos) == Wells.ENDLESS || Wells.take(level, pos, water / LEVEL))) {
+            set(washer, of(washer) + water);
+            level.playSound(null, owner.getX(), owner.getY(), owner.getZ(), SoundEvents.BUCKET_FILL,
+                SoundSource.PLAYERS, 1, 1);
         }
-        // Water that has no room would be lost.
-        int levels = Math.min(there, room / LEVEL);
-        if (levels == 0 || !(player instanceof ServerPlayer owner)) {
-            return levels * LEVEL;
-        }
-        if (!Stroke.isAllowed(owner, owner.getItemInHand(hand), pos, hit.getDirection())
-            || !Platform.get().mayUse(owner, hand, hit)) {
-            // Their client has filled the washer already.
-            owner.containerMenu.sendAllDataToRemote();
-            return 0;
-        }
-        Wells.take(player.level(), pos, levels);
-        return levels * LEVEL;
     }
 }

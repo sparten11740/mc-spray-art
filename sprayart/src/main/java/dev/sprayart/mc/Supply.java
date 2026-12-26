@@ -53,7 +53,7 @@ interface Supply {
     /**
      * Fills the tool up from what its player looks at, as they press the key. Both sides ask it alike.
      *
-     * @return whether it did, and so nothing comes out this time
+     * @return whether there is something to fill it with, and so nothing comes out this time
      */
     default boolean refill(Player player, InteractionHand hand) {
         return false;

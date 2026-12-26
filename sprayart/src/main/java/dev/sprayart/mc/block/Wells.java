@@ -28,11 +28,11 @@ public final class Wells {
         return state.is(Blocks.WATER_CAULDRON) ? state.getValue(LayeredCauldronBlock.LEVEL) : 0;
     }
 
-    /** Takes some of the levels there are out of a cauldron. */
-    public static void take(Level level, BlockPos pos, int levels) {
+    /** Takes some of the levels there are out of a cauldron. Whether it let go of them. */
+    public static boolean take(Level level, BlockPos pos, int levels) {
         BlockState state = level.getBlockState(pos);
         int left = state.getValue(LayeredCauldronBlock.LEVEL) - levels;
-        level.setBlockAndUpdate(pos, left == 0 ? Blocks.CAULDRON.defaultBlockState()
+        return level.setBlockAndUpdate(pos, left == 0 ? Blocks.CAULDRON.defaultBlockState()
             : state.setValue(LayeredCauldronBlock.LEVEL, left));
     }
 }
