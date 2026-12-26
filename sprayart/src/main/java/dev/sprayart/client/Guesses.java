@@ -1,6 +1,5 @@
 package dev.sprayart.client;
 
-import dev.sprayart.mc.CanLoad;
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.Stroke;
@@ -61,7 +60,7 @@ final class Guesses {
         left = player.getUseItemRemainingTicks();
         toServer.accept(new ToolMessage(ToolMessage.Kind.TICK, now % DoneMessage.TICKS));
         waiting++;
-        boolean goesOn = Objects.equals(begun, paint(held)) && (begun == null || CanLoad.hasPaint(player, held));
+        boolean goesOn = Objects.equals(begun, paint(held)) && tool.hasSupply(player, held);
         if (goesOn && waiting <= SLOW && !denied) {
             stroke.go(player, tool, now % DoneMessage.TICKS, tool.jet(player).free(tool.reach()),
                 (pos, side, spot) -> paint.guess(pos, side, spot, now, atlas));

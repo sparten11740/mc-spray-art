@@ -4,15 +4,13 @@ import dev.sprayart.SprayArt;
 import dev.sprayart.paint.Load;
 import dev.sprayart.paint.Paint;
 import java.util.Optional;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** The paint in a can. In Creative it neither needs any nor uses it up. */
-public final class CanLoad {
+/** The paint in a can, which is filled in a crafting grid. In Creative it neither needs any nor uses it up. */
+public final class CanLoad implements Supply {
     private static final String KEY = SprayArt.MOD_ID + ":load";
-
-    private CanLoad() {
-    }
 
     public static Load of(ItemStack can) {
         //? if >=1.21.5 {
@@ -34,8 +32,13 @@ public final class CanLoad {
         return player.getAbilities().instabuild || of(can).left(paint) > 0;
     }
 
-    /** Uses up a puff of the paint a player's can is set to. Whether there was one. */
-    static boolean use(Player player, ItemStack can) {
+    @Override
+    public boolean has(Player player, ItemStack tool) {
+        return hasPaint(player, tool);
+    }
+
+    @Override
+    public boolean use(Player player, ItemStack can) {
         if (!hasPaint(player, can)) {
             return false;
         }
@@ -43,6 +46,21 @@ public final class CanLoad {
             set(can, of(can).used(CanPaint.of(can)));
         }
         return true;
+    }
+
+    @Override
+    public float left(ItemStack tool) {
+        return (float) of(tool).left(CanPaint.of(tool)) / Load.MOST;
+    }
+
+    @Override
+    public int color(ItemStack tool) {
+        return CanPaint.of(tool).rgb();
+    }
+
+    @Override
+    public Component missing() {
+        return Component.translatable("message.sprayart.empty");
     }
 
     /** Puts a dye's worth of a paint in, and sets a can to it that has run out. Whether there was room. */

@@ -1,14 +1,13 @@
 package dev.sprayart.mc;
 
 import dev.sprayart.paint.Brush;
-import dev.sprayart.paint.Load;
 import dev.sprayart.paint.Spot;
 import dev.sprayart.server.Graffiti;
 import java.util.Optional;
 import java.util.stream.Stream;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 //? if <1.21.4
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,8 +15,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-//? if >=1.21.4
-/*import net.minecraft.world.InteractionResult;*/
 
 /**
  * What a player holds use with to paint or to clean. It is in use as a bow is, so the game itself ends a stroke when
@@ -28,6 +25,7 @@ public final class SprayTool extends Item {
     /** In ticks. */
     private static final int PUFF = 5;
     private final Nozzle nozzle;
+    private final Supply supply;
 
     /**
      * What comes out of a tool, right at the wall and at the end of its reach: farther away it is wider and thinner.
@@ -39,9 +37,10 @@ public final class SprayTool extends Item {
     public record Nozzle(Spot.Tool tool, double reach, int near, int far, int dense, int thin) {
     }
 
-    public SprayTool(Properties properties, Nozzle nozzle) {
+    SprayTool(Properties properties, Nozzle nozzle, Supply supply) {
         super(properties);
         this.nozzle = nozzle;
+        this.supply = supply;
     }
 
     public Spot.Tool tool() {
@@ -89,30 +88,35 @@ public final class SprayTool extends Item {
     //? if >=1.21.4 {
     /*@Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        return start(level, player, hand) ? InteractionResult.CONSUME : InteractionResult.FAIL;
+        return start(level, player, hand);
     }
     *///?} else {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack tool = player.getItemInHand(hand);
-        return start(level, player, hand) ? InteractionResultHolder.consume(tool) : InteractionResultHolder.fail(tool);
+        return new InteractionResultHolder<>(start(level, player, hand), player.getItemInHand(hand));
     }
     //?}
 
-    /** Whether anything comes out. */
-    private static boolean start(Level level, Player player, InteractionHand hand) {
-        ItemStack tool = player.getItemInHand(hand);
-        if (isCan(tool) && !CanLoad.hasPaint(player, tool)) {
+    private InteractionResult start(Level level, Player player, InteractionHand hand) {
+        if (supply.refill(player, hand)) {
+            return InteractionResult.SUCCESS;
+        }
+        if (!supply.has(player, player.getItemInHand(hand))) {
             if (level.isClientSide()) {
-                Overlay.show(player, Component.translatable("message.sprayart.empty"));
+                Overlay.show(player, supply.missing());
             }
-            return false;
+            return InteractionResult.FAIL;
         }
         player.startUsingItem(hand);
         if (player instanceof ServerPlayer sprayer) {
             Graffiti.of(level.getServer()).begin(sprayer);
         }
-        return true;
+        return InteractionResult.CONSUME;
+    }
+
+    /** Whether anything comes out of a player's one. */
+    public boolean hasSupply(Player player, ItemStack stack) {
+        return supply.has(player, stack);
     }
 
     @Override
@@ -122,7 +126,7 @@ public final class SprayTool extends Item {
         }
         Graffiti graffiti = Graffiti.of(level.getServer());
         // The first tick of a puff pays for all of it, so the item changes, and is sent, only so often.
-        if (!graffiti.goesOn(sprayer) || isCan(stack) && left % PUFF == 0 && !CanLoad.use(sprayer, stack)) {
+        if (!graffiti.goesOn(sprayer) || left % PUFF == 0 && !supply.use(sprayer, stack)) {
             sprayer.stopUsingItem();
             return;
         }
@@ -151,24 +155,20 @@ public final class SprayTool extends Item {
     }
     //?}
 
-    /** Below the item's picture, how much is left of the paint a can is set to. */
+    /** Below the item's picture, how much is left of what it uses up. */
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        return isCan(stack) && left(stack) > 0;
+        return supply.left(stack) > 0;
     }
 
     @Override
     public int getBarWidth(ItemStack stack) {
-        return Math.max(1, Math.round((float) MAX_BAR_WIDTH * left(stack) / Load.MOST));
+        return Math.max(1, Math.round(MAX_BAR_WIDTH * supply.left(stack)));
     }
 
     @Override
     public int getBarColor(ItemStack stack) {
-        return CanPaint.of(stack).rgb();
-    }
-
-    private static int left(ItemStack can) {
-        return CanLoad.of(can).left(CanPaint.of(can));
+        return supply.color(stack);
     }
 
     //? if >=1.21 {

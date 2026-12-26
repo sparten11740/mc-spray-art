@@ -14,16 +14,18 @@ import net.minecraft.resources.ResourceKey;
 
 /** The mod's items, in the order in which the creative inventory lists them. */
 public enum PaintItem {
-    SPRAY_CAN(new SprayTool.Nozzle(Spot.Tool.CAN, 4.5, 18, 64, 5, 3)),
-    ERASER(new SprayTool.Nozzle(Spot.Tool.ERASER, 4.5, 22, 22, 5, 5)),
-    PRESSURE_WASHER(new SprayTool.Nozzle(Spot.Tool.WATER, 8, 56, 112, 2, 1));
+    SPRAY_CAN(new SprayTool.Nozzle(Spot.Tool.CAN, 4.5, 18, 64, 5, 3), new CanLoad()),
+    ERASER(new SprayTool.Nozzle(Spot.Tool.ERASER, 4.5, 22, 22, 5, 5), Supply.NONE),
+    PRESSURE_WASHER(new SprayTool.Nozzle(Spot.Tool.WATER, 8, 56, 112, 2, 1), Supply.NONE);
 
     public static final List<PaintItem> ALL = List.of(values());
     private final SprayTool.Nozzle nozzle;
+    private final Supply supply;
     private Item item;
 
-    PaintItem(SprayTool.Nozzle nozzle) {
+    PaintItem(SprayTool.Nozzle nozzle, Supply supply) {
         this.nozzle = nozzle;
+        this.supply = supply;
     }
 
     /** Its name within the mod. */
@@ -48,7 +50,7 @@ public enum PaintItem {
         Item.Properties properties = new Item.Properties().stacksTo(1);
         //? if >=1.21.4
         /*properties.setId(ResourceKey.create(Registries.ITEM, id()));*/
-        item = new SprayTool(properties, nozzle);
+        item = new SprayTool(properties, nozzle, supply);
         return item;
     }
 
