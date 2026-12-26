@@ -61,9 +61,14 @@ public record Spot(Tool tool, int u, int v, int radius, int paint, int strength,
         return new Spot(tool, u - across * BLOCK, v - down * BLOCK, radius, paint, strength, seed);
     }
 
-    /** The same spot farther across and down the canvas. */
+    /** The same spot farther across and down the canvas, however far a mod has its block from its place. */
     public Spot moved(int across, int down) {
-        return new Spot(tool, u + across, v + down, radius, paint, strength, seed);
+        return new Spot(tool, within(u + across), within(v + down), radius, paint, strength, seed);
+    }
+
+    /** One that is too far off to reach the canvas stays so. */
+    private static int within(int offset) {
+        return Math.max(-FARTHEST, Math.min(FARTHEST, offset));
     }
 
     /** The same spot as far from the right as this is from the left. */

@@ -120,6 +120,14 @@ final class SpotTest {
         assertEquals(Texel.of(NEON_RED, 5), wall.get(3, 0));
     }
 
+    /** A mod may have its plants any distance from their place. */
+    @Test
+    void aSpotMovedFarAwayTouchesNothing() {
+        Spot spot = new Spot(447, 128, Spot.MAX_RADIUS, NEON_RED, 5, 1);
+        assertFalse(spot.moved(77, 0).touches());
+        assertFalse(spot.moved(0, -5000).touches());
+    }
+
     private static Canvas wall(byte texel) {
         Canvas wall = new Canvas();
         for (int at = 0; at < 1024; at++) {
