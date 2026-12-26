@@ -140,6 +140,18 @@ class LoadTest {
         assertEquals(Optional.empty(), more.mixed(5, ORANGE, 3 * Load.DYE));
     }
 
+    /** Its six digits would be gone with it. */
+    @Test
+    void anEmptyMixIsTheLastToMakeRoom() {
+        Paint mix = Paint.mixed(Finish.MATTE, MAGENTA.rgb() + 1);
+        Load load = EMPTY.mixed(0, mix, 0).orElseThrow();
+        for (int at = 1; at < Palette.SIZE; at++) {
+            load = filled(load, Paint.mixed(Finish.MATTE, MAGENTA.rgb() + 1 + at), 1);
+            assertEquals(0, load.paints(Finish.MATTE).indexOf(mix));
+        }
+        assertEquals(0, filled(load, MAGENTA, 1).paints(Finish.MATTE).indexOf(MAGENTA));
+    }
+
     @Test
     void aMixPoursOutWhatHasNowhereToGo() {
         Paint mix = Paint.mixed(Finish.MATTE, 0x123456);

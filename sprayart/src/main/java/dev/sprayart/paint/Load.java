@@ -1,5 +1,6 @@
 package dev.sprayart.paint;
 
+import java.util.Comparator;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -117,11 +118,15 @@ public final class Load {
         return left > MOST ? Optional.empty() : Optional.of(poured.with(to, place(paint, left)));
     }
 
-    /** The empty place whose paint looks most like the new one, so that a color is about where one expects it. */
+    /**
+     * The empty place whose paint looks most like the new one, so that a color is about where one expects it. One with
+     * a mixed color is the last to go, as only its player knows how to mix that again.
+     */
     private int emptyFor(Paint paint) {
         int first = paint.finish().ordinal() * Palette.SIZE;
         return IntStream.range(first, first + Palette.SIZE).filter(at -> left(places[at]) == 0).boxed()
-            .min((one, other) -> Integer.compare(unlike(paint, one), unlike(paint, other))).orElse(-1);
+            .min(Comparator.<Integer, Boolean>comparing(at -> Paint.of(paint(places[at])).isMixed())
+                .thenComparing(at -> unlike(paint, at))).orElse(-1);
     }
 
     private int unlike(Paint paint, int at) {
