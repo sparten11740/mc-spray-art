@@ -185,7 +185,7 @@ final class ColorWheel extends Screen {
     private boolean clicked(double x, double y) {
         int size = BrushSizes.at(x - sizesX(), y - sizesY());
         if (size >= 0) {
-            stick = new Stick(REACH);
+            rest(x, y);
             resize(size);
             return true;
         }
@@ -194,12 +194,18 @@ final class ColorWheel extends Screen {
             double below = y - canY();
             if (Math.abs(right) <= CANS_APART / 2.0 && below >= -WheelTexture.CAN / 2.0 - LIFT
                 && below < WheelTexture.CAN / 2.0 + KeyCap.HEIGHT + LIFT) {
-                stick = new Stick(REACH);
+                rest(x, y);
                 show(KINDS.get(index));
                 return true;
             }
         }
         return false;
+    }
+
+    /** Forgets the way to here, also the last of it, which no frame has seen yet. */
+    private void rest(double x, double y) {
+        stick = new Stick(REACH);
+        mouse = new int[] {(int) x, (int) y};
     }
 
     private void show(Finish chosen) {
