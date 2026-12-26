@@ -2,18 +2,11 @@ package dev.sprayart.mc.block;
 
 import dev.sprayart.mc.Aim;
 import dev.sprayart.paint.Spot;
-import java.util.List;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.AttachedStemBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.CropBlock;
-import net.minecraft.world.level.block.MangrovePropaguleBlock;
-import net.minecraft.world.level.block.NetherSproutsBlock;
-import net.minecraft.world.level.block.NetherWartBlock;
-import net.minecraft.world.level.block.StemBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -24,13 +17,10 @@ import net.minecraft.world.phys.Vec3;
 class Upright implements BlockKind {
     /** The least part of a look that goes ahead, as one straight down never gets there. */
     private static final double STEEP = 1e-3;
-    /** Those whose outline is too low or thin to tell. */
-    private static final List<Class<? extends Block>> SMALL = List.of(AttachedStemBlock.class, CropBlock.class,
-        MangrovePropaguleBlock.class, NetherSproutsBlock.class, NetherWartBlock.class, StemBlock.class);
 
     @Override
     public boolean has(Block block) {
-        return SMALL.stream().anyMatch(kind -> kind.isInstance(block)) || Outline.stands(block);
+        return Outline.stands(block);
     }
 
     @Override
@@ -46,12 +36,19 @@ class Upright implements BlockKind {
         return new BlockHitResult(hit.getLocation().add(look.scale(way)), side, pos, false);
     }
 
-    /** A leaf has the paint of two sides, and one can't tell which. */
+    /**
+     * A leaf has the paint of two sides, and one can't tell which. It has the same place on both, and from behind on
+     * the other two. Of these the one across is cleaned as well, as its paint would show at the rim.
+     */
     @Override
     public void clean(Direction side, Spot spot, BiConsumer<Direction, Spot> canvas) {
+        if (side.getAxis().isVertical()) {
+            // It is meant for the ground beside the plant.
+            BlockKind.super.clean(side, spot, canvas);
+            return;
+        }
         for (Direction each : Direction.Plane.HORIZONTAL) {
-            canvas.accept(each, spot);
-            canvas.accept(each, spot.mirrored());
+            canvas.accept(each, each == side.getOpposite() ? spot.mirrored() : spot);
         }
     }
 }

@@ -9,7 +9,8 @@ import net.minecraft.world.level.block.Block;
 public final class BlockKinds {
     /** The first that has a block counts, and the last has them all. */
     private static final List<BlockKind> ALL = List.of(new Passed(), new DrawnApart(), new Glass(), new Snow(),
-        new Vines(), new GrowingPlants(), new Copper(), new Slabs(), new Flat(), new Upright(), block -> true);
+        new Vines(), new GrowingPlants(), new SmallPlants(), new Copper(), new Slabs(), new Flat(), new Upright(),
+        block -> true);
     private static final Map<Block, BlockKind> KNOWN = new ConcurrentHashMap<>();
 
     private BlockKinds() {
