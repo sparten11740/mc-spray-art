@@ -2,12 +2,14 @@ package dev.sprayart.platform.forge.client;
 
 import dev.sprayart.client.PaintClient;
 import dev.sprayart.client.SettingsScreen;
+import dev.sprayart.client.StainLook;
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.PaintItem;
 import dev.sprayart.platform.forge.ForgePlatform;
 import net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
@@ -30,6 +32,7 @@ public final class ForgeClient {
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(PaintClient::showUse));
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> tick(client, event));
         MinecraftForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> draw(client, event));
+        MinecraftForge.EVENT_BUS.addListener((RenderGuiEvent.Pre event) -> StainLook.drawView(event.getGuiGraphics()));
     }
 
     private static void tick(PaintClient client, TickEvent.ClientTickEvent event) {

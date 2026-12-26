@@ -1,7 +1,6 @@
 package dev.sprayart.client;
 
 import dev.sprayart.mc.CanLoad;
-import dev.sprayart.mc.Jet;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.Stroke;
 import dev.sprayart.net.DoneMessage;
@@ -52,9 +51,8 @@ final class Guesses {
         left = player.getUseItemRemainingTicks();
         toServer.accept(new ToolMessage(ToolMessage.Kind.TICK, now % DoneMessage.TICKS));
         if (refusals < REFUSALS && (tool.tool() != Spot.Tool.CAN || CanLoad.hasPaint(player, held))) {
-            double reach = tool.tool() == Spot.Tool.WATER ? Jet.of(player, tool.reach()).free(tool.reach())
-                : tool.reach();
-            stroke.go(player, tool, reach, (pos, side, spot) -> paint.guess(pos, side, spot, now, atlas));
+            stroke.go(player, tool, tool.jet(player).free(tool.reach()),
+                (pos, side, spot) -> paint.guess(pos, side, spot, now, atlas));
         }
     }
 

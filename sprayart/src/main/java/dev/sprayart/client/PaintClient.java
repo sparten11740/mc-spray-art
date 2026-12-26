@@ -14,6 +14,8 @@ import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.DoneMessage;
 import dev.sprayart.net.PaintMessage;
+import dev.sprayart.net.ServerMessage;
+import dev.sprayart.net.StainMessage;
 import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Texel;
@@ -83,14 +85,19 @@ public final class PaintClient {
 
     private void received(byte[] bytes) {
         enter(Minecraft.getInstance().level);
-        if (DoneMessage.is(bytes)) {
-            guesses.done(DoneMessage.decode(bytes).tick());
-            return;
-        }
+        ServerMessage message;
         try {
-            paint.apply(PaintMessage.decode(bytes), atlas);
+            message = ServerMessage.decode(bytes);
         } catch (IllegalArgumentException e) {
             SprayArt.LOG.warn("The server sent paint that can't be read", e);
+            return;
+        }
+        if (message instanceof PaintMessage painted) {
+            paint.apply(painted, atlas);
+        } else if (message instanceof DoneMessage done) {
+            guesses.done(done.tick());
+        } else if (message instanceof StainMessage stain) {
+            StainedPlayers.tell(stain);
         }
     }
 
@@ -100,6 +107,7 @@ public final class PaintClient {
             level = now;
             paint.clear();
             atlas.clear();
+            StainedPlayers.clear();
         }
     }
 
@@ -109,6 +117,7 @@ public final class PaintClient {
         enter(game.level);
         if (level != null) {
             guesses.tick(game.player);
+            StainedPlayers.tick();
             renderer.tick(level, ticks);
             neonLight.tick(level, ticks++);
             sprays.tick(level);

@@ -61,10 +61,10 @@ final class Water {
         }
     }
 
-    /** Players who can't be harmed, by a rule or a mode, and what a player steers. */
+    /** Players who may not be harmed, and what a player steers. */
     private static boolean isSpared(ServerPlayer player, Entity entity) {
         return entity.getControllingPassenger() instanceof Player
-            || entity instanceof Player other && (other.getAbilities().invulnerable || !player.canHarmPlayer(other));
+            || entity instanceof Player other && !Harm.isAllowed(player, other);
     }
 
     /** Speeds a thing up to the water's speed, and no further. Water from above does not press it into the ground. */

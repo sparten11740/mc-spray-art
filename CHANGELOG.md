@@ -15,6 +15,8 @@
 - Three brush sizes on the wheel, going back to the paint before with a tap, and picking paint off a wall.
 - A pressure washer and an eraser to take paint off, each with a recipe. The washer also pushes things away and puts
   out fires.
+- Spray other players, who wear your color until it fades or water washes it off. Where PvP is on, it also gets into the
+  edge of their view.
 - Undo for your last strokes, as long as you are near them.
 - Paint goes when its block is broken or replaced, and stays on copper that ages.
 - `/sprayart` for operators: who painted a wall, taking paint off an area, and banning a player from painting.

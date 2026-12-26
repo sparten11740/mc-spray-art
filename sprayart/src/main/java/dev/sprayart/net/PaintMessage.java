@@ -13,7 +13,7 @@ import java.util.Map;
  * @param forget whether the client is to forget the chunk, and then there are no canvases
  * @param canvases each canvas packed, by its key, or no bytes where it is bare
  */
-public record PaintMessage(int x, int z, boolean forget, Map<Integer, byte[]> canvases) {
+public record PaintMessage(int x, int z, boolean forget, Map<Integer, byte[]> canvases) implements ServerMessage {
     /** Two chunk coordinates, whether to forget it, and the count. */
     private static final int HEADER = 4 + 4 + 1 + 2;
     private static final int BEFORE_EACH = 4 + 2;
@@ -27,7 +27,13 @@ public record PaintMessage(int x, int z, boolean forget, Map<Integer, byte[]> ca
         return BEFORE_EACH + packed.length;
     }
 
-    public byte[] encode() {
+    @Override
+    public Kind kind() {
+        return Kind.PAINT;
+    }
+
+    @Override
+    public byte[] body() {
         int length = HEADER + canvases.values().stream().mapToInt(PaintMessage::bytes).sum();
         ByteBuffer out = ByteBuffer.allocate(length).putInt(x).putInt(z).put((byte) (forget ? 1 : 0))
             .putShort((short) canvases.size());
@@ -35,8 +41,7 @@ public record PaintMessage(int x, int z, boolean forget, Map<Integer, byte[]> ca
         return out.array();
     }
 
-    /** @throws IllegalArgumentException where it is no such message, whoever sent it */
-    public static PaintMessage decode(byte[] bytes) {
+    static PaintMessage decode(byte[] bytes) {
         try {
             ByteBuffer in = ByteBuffer.wrap(bytes);
             int x = in.getInt();

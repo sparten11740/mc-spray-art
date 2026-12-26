@@ -17,6 +17,7 @@ import dev.sprayart.paint.Finish;
 import dev.sprayart.paint.Load;
 import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.PaintColor;
+import dev.sprayart.paint.Stain;
 import dev.sprayart.paint.Texel;
 import dev.sprayart.server.Graffiti;
 import dev.sprayart.server.PaintCommands;
@@ -135,6 +136,7 @@ final class SprayChecks {
         checkBlocks();
         checkCommands();
         checkWater();
+        checkOther();
         player.setGameMode(GameType.ADVENTURE);
         spray();
         require(texel() == Texel.BARE, "one who may not build may not paint");
@@ -263,6 +265,38 @@ final class SprayChecks {
         spray();
         require(level.getBlockState(before).isAir(), "water puts out a fire");
         require(texel() == Texel.BARE, "water washes the wall behind the fire");
+        player.setItemInHand(InteractionHand.MAIN_HAND, can);
+    }
+
+    /** Another player before the wall gets the paint in its place, in Creative too, until water takes it off. */
+    private void checkOther() {
+        become(Blocks.AIR);
+        become(Blocks.STONE);
+        ServerPlayer other = join(helper);
+        try {
+            other.setGameMode(GameType.CREATIVE);
+            other.setPos(Vec3.atBottomCenterOf(wall.north().below()));
+            checkOther(other);
+        } finally {
+            level.getServer().getPlayerList().remove(other);
+        }
+    }
+
+    private void checkOther(ServerPlayer other) {
+        Graffiti graffiti = Graffiti.of(level.getServer());
+        ItemStack can = player.getMainHandItem();
+        spray();
+        require(texel() == Texel.BARE, "a player keeps paint off the wall");
+        Stain stain = graffiti.stain(other);
+        require(stain != null && stain.paint().equals(CanPaint.of(can)), "a player in Creative gets the can's paint");
+        require(!stain.edge(), "one in Creative sees as before");
+        other.setGameMode(GameType.SURVIVAL);
+        spray();
+        require(graffiti.stain(other).left() > stain.left(), "paint on a player builds up");
+        require(graffiti.stain(other).edge() == player.canHarmPlayer(other), "PvP decides on the edge of the view");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PaintItem.PRESSURE_WASHER.item()));
+        spray();
+        require(graffiti.stain(other) == null, "water takes paint off a player");
         player.setItemInHand(InteractionHand.MAIN_HAND, can);
     }
 

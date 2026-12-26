@@ -101,6 +101,11 @@ Built:
   creatures, and hurts blazes and endermen as a splash of water does. All of that, but for putting out creatures, needs
   the permission to use a tool there. Players are pushed only where PvP is on and their team allows it, and nothing is
   that a player steers.
+- Paint sprayed at another player is on them and not on the wall behind. Speckles cover their skin, below any armor,
+  within a second, wear off in 20 seconds, and go at once in water, by a washer or by death. That works in Creative and
+  without PvP too. Where they may be harmed, by PvP, their team and their game mode, the edge of their own view gets
+  speckles as well, and its middle stays clear. The newest paint colors all of it. The server decides and tells everyone
+  in the level (`paint/Stain`, `server/Stains`), no more than every other tick, and clients let it wear off.
 - Undo (Z) takes back a player's last strokes, one at a time, up to 20 strokes and 128 canvases. It takes the newest
   that has a part within 16 blocks of the player and leaves those farther away, as nobody sees what they undo there. A
   message says when none is near. Each texel has its strokes in a stack, and undo takes one out: it is as if that stroke
@@ -112,8 +117,6 @@ Planned, in this order:
 - The washer gets a tank, refilled at water or a water cauldron.
 - A server setting for whether the washer pushes players.
 - A wet sponge wipes one painted face instead of being placed.
-- Spraying another player colors their model for a while, in Creative and without PvP too. Water takes it off at once.
-  Where PvP is on, the edge of the screen of who is sprayed takes the color too, and the middle stays clear.
 - Aiming at a face that can't be painted shows so. Sneaking sprays on a block that opens when used.
 - Advancements. Stencils and drips come later.
 

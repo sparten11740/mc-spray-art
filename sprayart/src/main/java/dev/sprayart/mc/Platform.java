@@ -7,7 +7,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** What the server's half asks of the loader, beside its storage. */
 public interface Platform {
-    /** Sends a client the bytes of a {@link dev.sprayart.net.PaintMessage}, unless it hasn't got the mod. */
+    /** Sends a client the bytes of a {@link dev.sprayart.net.ServerMessage}, unless it hasn't got the mod. */
     void sendPaint(ServerPlayer player, byte[] message);
 
     /**

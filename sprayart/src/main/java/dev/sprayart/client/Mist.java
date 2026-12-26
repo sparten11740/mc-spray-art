@@ -53,20 +53,20 @@ final class Mist {
         if (!(stack.getItem() instanceof SprayTool tool) || tool.tool() == Spot.Tool.ERASER) {
             return;
         }
+        Jet jet = tool.jet(player);
         if (SprayTool.isCan(stack)) {
             Vec3 from = inView(player, CAN);
-            Vec3 way = Aim.sight(player, tool.reach()).getLocation().subtract(from);
-            fly(level.getRandom(), from, way, MIST_A_TICK, CanPaint.of(stack).rgb());
+            Vec3 to = jet.entity() == null ? Aim.sight(player, tool.reach()).getLocation() : jet.to();
+            fly(level.getRandom(), from, to.subtract(from), MIST_A_TICK, CanPaint.of(stack).rgb());
             return;
         }
-        Jet jet = Jet.of(player, tool.reach());
         double near = Math.min(1, jet.length() * CLOSEST);
         Vec3 from = isOwnView(player) ? inView(player, WASHER.scale(near)) : atHip(player);
         fly(level.getRandom(), from, jet.to().subtract(from), JET_A_TICK, WATER);
         if (jet.entity() != null) {
             splash(level, jet.to(), jet.direction().scale(-0.1));
         }
-        Aim.of(player, jet.entity() == null ? tool.reach() : jet.length())
+        Aim.of(player, jet.free(tool.reach()))
             .ifPresent(aim -> washOff(level, aim, paint.texel(level, aim)));
     }
 

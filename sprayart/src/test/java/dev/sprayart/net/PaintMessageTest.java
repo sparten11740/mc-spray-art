@@ -24,13 +24,13 @@ final class PaintMessageTest {
 
     @Test
     void messagesReadBack() {
-        PaintMessage read = PaintMessage.decode(message().encode());
+        PaintMessage read = (PaintMessage) ServerMessage.decode(message().encode());
         assertEquals(-1_875_000, read.x());
         assertEquals(12, read.z());
         assertFalse(read.forget());
         assertEquals(message().canvases().keySet(), read.canvases().keySet());
         message().canvases().forEach((key, packed) -> assertArrayEquals(packed, read.canvases().get(key)));
-        assertEquals(PaintMessage.forget(3, -4), PaintMessage.decode(PaintMessage.forget(3, -4).encode()));
+        assertEquals(PaintMessage.forget(3, -4), ServerMessage.decode(PaintMessage.forget(3, -4).encode()));
     }
 
     @Test
@@ -38,12 +38,12 @@ final class PaintMessageTest {
         byte[] good = message().encode();
         for (int length = 0; length < good.length; length++) {
             byte[] cut = Arrays.copyOf(good, length);
-            assertThrows(IllegalArgumentException.class, () -> PaintMessage.decode(cut));
+            assertThrows(IllegalArgumentException.class, () -> ServerMessage.decode(cut));
         }
-        assertThrows(IllegalArgumentException.class, () -> PaintMessage.decode(Arrays.copyOf(good, good.length + 1)));
+        assertThrows(IllegalArgumentException.class, () -> ServerMessage.decode(Arrays.copyOf(good, good.length + 1)));
         Map<Integer, byte[]> tooLong = Map.of(ChunkPaint.key(0, 0, 0, 0), new byte[1026]);
         byte[] long1026 = new PaintMessage(0, 0, false, tooLong).encode();
-        assertThrows(IllegalArgumentException.class, () -> PaintMessage.decode(long1026));
+        assertThrows(IllegalArgumentException.class, () -> ServerMessage.decode(long1026));
     }
 
     /** Only the one kind of exception that a receiver expects, whatever arrives. */
@@ -57,7 +57,7 @@ final class PaintMessageTest {
                 bytes[random.nextInt(round % 2 == 0 ? 24 : bytes.length)] = (byte) random.nextInt();
             }
             try {
-                PaintMessage.decode(bytes);
+                ServerMessage.decode(bytes);
             } catch (IllegalArgumentException refused) {
                 assertEquals(IllegalArgumentException.class, refused.getClass());
             }

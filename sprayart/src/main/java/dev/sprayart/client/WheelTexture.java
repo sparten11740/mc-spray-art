@@ -1,8 +1,6 @@
 package dev.sprayart.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
-//? if <1.21.4
-import com.mojang.blaze3d.systems.RenderSystem;
 import dev.sprayart.mc.PaintItem;
 import dev.sprayart.paint.Finish;
 import dev.sprayart.paint.Load;
@@ -10,10 +8,6 @@ import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.WheelArt;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
-//? if >=26.4 {
-/*import net.minecraft.client.gui.GuiPipeline;
-*///?} else if >=1.21.11
-/*import net.minecraft.client.renderer.RenderPipelines;*/
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -40,25 +34,6 @@ final class WheelTexture {
     private static Shown shown;
 
     private WheelTexture() {
-    }
-
-    /** A square part of a square texture. */
-    private record Picture(ResourceLocation texture, int textureSide, int left, int top, int side) {
-        /** Draws it in a color, which white leaves as it is. */
-        void draw(GuiGraphics graphics, int x, int y, int argb) {
-            //? if >=26.4 {
-            /*graphics.blit(GuiPipeline.TEXTURED, texture, x, y, left, top, side, side, textureSide, textureSide, argb);
-            *///?} else if >=1.21.11 {
-            /*graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, left, top, side, side, textureSide,
-                textureSide, argb);
-            *///?} else {
-            RenderSystem.enableBlend();
-            graphics.setColor((argb >> 16 & 255) / 255f, (argb >> 8 & 255) / 255f, (argb & 255) / 255f,
-                (argb >>> 24) / 255f);
-            graphics.blit(texture, x, y, left, top, side, side, textureSide, textureSide);
-            graphics.setColor(1, 1, 1, 1);
-            //?}
-        }
     }
 
     private static Picture can(String layer) {

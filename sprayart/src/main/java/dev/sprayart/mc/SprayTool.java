@@ -64,6 +64,15 @@ public final class SprayTool extends Item {
         return nozzle.reach;
     }
 
+    /** What comes out as its player looks. Water ends at all that it can push, and paint at a player, who gets it. */
+    public Jet jet(Player player) {
+        return Jet.of(player, nozzle.reach, entity -> switch (nozzle.tool) {
+            case CAN -> Jet.isPlayer(entity);
+            case WATER -> Jet.isLoose(entity);
+            case ERASER -> false;
+        });
+    }
+
     /** What it puts on a wall so many blocks away, as it is set. */
     public Brush brush(double distance, ItemStack stack) {
         double far = Math.min(1, distance / nozzle.reach);

@@ -1,9 +1,7 @@
 package dev.sprayart.net;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.sprayart.net.ToolMessage.Kind;
 import dev.sprayart.paint.Finish;
@@ -22,15 +20,6 @@ final class ToolMessageTest {
             new ToolMessage(Kind.TICK, DoneMessage.TICKS - 1)}) {
             assertEquals(message, ToolMessage.decode(message.encode()));
         }
-    }
-
-    @Test
-    void anAnswerIsToldFromPaint() {
-        byte[] done = new DoneMessage(DoneMessage.TICKS - 1).encode();
-        assertTrue(DoneMessage.is(done));
-        assertEquals(DoneMessage.TICKS - 1, DoneMessage.decode(done).tick());
-        assertFalse(DoneMessage.is(PaintMessage.forget(0, 0).encode()));
-        assertFalse(DoneMessage.is(new byte[] {-1}));
     }
 
     @Test

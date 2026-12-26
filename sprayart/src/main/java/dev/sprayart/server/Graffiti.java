@@ -12,6 +12,7 @@ import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.Histories;
 import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Patch;
+import dev.sprayart.paint.Stain;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -41,6 +42,7 @@ public final class Graffiti {
     private final Map<UUID, Sprayer> sprayers = new HashMap<>();
     private final Histories<Place> histories = new Histories<>();
     private final PaintSync sync = new PaintSync();
+    private final Stains stains = new Stains();
     private final Bans bans;
 
     /** A canvas on this server. */
@@ -158,6 +160,7 @@ public final class Graffiti {
             }
         }
         sync.tick(server);
+        stains.tick(server);
         sprayers.forEach((id, sprayer) -> sprayer.answer(server.getPlayerList().getPlayer(id)));
     }
 
@@ -170,6 +173,15 @@ public final class Graffiti {
             List.copyOf(paint.keys()).stream().filter(key -> !Walls.keeps(chunk.getBlockState(painted.pos(key))))
                 .forEach(key -> remove(painted, key));
         }
+    }
+
+    Stains stains() {
+        return stains;
+    }
+
+    /** The paint on a player, or null. */
+    public Stain stain(ServerPlayer player) {
+        return stains.on(player);
     }
 
     Bans bans() {

@@ -2,22 +2,32 @@ package dev.sprayart.net;
 
 /**
  * Tells a client that the server has done all it does for one of its ticks, by the number the client gave it. The paint
- * that came of it was sent before. It goes the same way as a {@link PaintMessage}, and is one byte, which no such is.
+ * that came of it was sent before.
  */
-public record DoneMessage(int tick) {
+public record DoneMessage(int tick) implements ServerMessage {
     /** The numbers of ticks start over there. */
     public static final int TICKS = 128;
 
-    public byte[] encode() {
+    public DoneMessage {
+        if (tick < 0 || tick >= TICKS) {
+            throw new IllegalArgumentException("No such tick");
+        }
+    }
+
+    @Override
+    public Kind kind() {
+        return Kind.DONE;
+    }
+
+    @Override
+    public byte[] body() {
         return new byte[] {(byte) tick};
     }
 
-    public static boolean is(byte[] message) {
-        return message.length == 1 && message[0] >= 0;
-    }
-
-    /** @param message that is one */
-    public static DoneMessage decode(byte[] message) {
-        return new DoneMessage(message[0]);
+    static DoneMessage decode(byte[] body) {
+        if (body.length != 1) {
+            throw new IllegalArgumentException("Not the number of a tick");
+        }
+        return new DoneMessage(body[0]);
     }
 }

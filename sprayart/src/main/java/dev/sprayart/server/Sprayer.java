@@ -1,5 +1,6 @@
 package dev.sprayart.server;
 
+import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.Jet;
 import dev.sprayart.mc.Overlay;
 import dev.sprayart.mc.Platform;
@@ -60,8 +61,14 @@ public final class Sprayer {
             return;
         }
         ServerLevel level = (ServerLevel) player.level();
-        double reach = tool.tool() == Spot.Tool.WATER ? splash(player, level, tool.reach()) : tool.reach();
-        stroke.go(player, tool, reach, (pos, side, spot) -> paint(player, level, new BlockHit(pos, side), spot));
+        Jet jet = tool.jet(player);
+        if (tool.tool() == Spot.Tool.WATER) {
+            splash(player, level, jet, tool.reach());
+        } else if (jet.entity() instanceof ServerPlayer other) {
+            graffiti.stains().spray(player, other, CanPaint.of(player.getUseItem()));
+        }
+        stroke.go(player, tool, jet.free(tool.reach()),
+            (pos, side, spot) -> paint(player, level, new BlockHit(pos, side), spot));
     }
 
     /** The player's client wants to hear when the server is done with one of its ticks. */
@@ -77,15 +84,16 @@ public final class Sprayer {
         }
     }
 
-    /** What water does on its way to the wall. How far it got, which is no farther than some creature or thing. */
-    private double splash(ServerPlayer player, ServerLevel level, double reach) {
-        Jet jet = Jet.of(player, reach);
+    /** What water does on its way to the wall. */
+    private void splash(ServerPlayer player, ServerLevel level, Jet jet, double reach) {
         Predicate<BlockPos> may = pos -> mayUse(player, level, new BlockHit(pos, Direction.UP));
         Water.dowse(player, level, jet, may);
         if (jet.entity() != null) {
             Water.hit(player, level, jet, reach, may);
         }
-        return jet.free(reach);
+        if (jet.entity() instanceof ServerPlayer other) {
+            graffiti.stains().wash(other);
+        }
     }
 
     /** The newest stroke nearby, on every canvas where the player may still paint. The rest of it is given up. */
