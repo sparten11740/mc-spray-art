@@ -34,4 +34,16 @@ final class ShadeTest {
         assertEquals(teal.strength(), Shade.of(0, teal).strength());
         assertEquals(teal.hue(), Shade.of(0, teal).hue());
     }
+
+    /** Each frame of a drag reads its color back, down to near black and up again. */
+    @Test
+    void aDragKeepsTheHue() {
+        Shade purple = new Shade(0.77, 1, 1);
+        Shade now = purple;
+        for (int step = -60; step <= 60; step++) {
+            Shade dragged = new Shade(now.hue(), 1, 0.03 + 0.97 * Math.abs(step) / 60);
+            now = Shade.of(dragged.rgb(), dragged);
+        }
+        assertEquals(purple, now);
+    }
 }

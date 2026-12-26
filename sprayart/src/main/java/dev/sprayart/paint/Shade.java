@@ -22,8 +22,14 @@ public record Shade(double hue, double strength, double light) {
         return Math.max(0, Math.min(1, part));
     }
 
-    /** That color. A gray has any hue, and black any strength too, so those stay what they were before. */
+    /**
+     * That color. A gray has any hue, and black any strength too, so those stay what they were before. Dark and pale
+     * colors have few hues to tell apart, so one that is the same as before stays all that it was.
+     */
     public static Shade of(int rgb, Shade before) {
+        if (rgb == before.rgb()) {
+            return before;
+        }
         int red = rgb >> 16 & MOST;
         int green = rgb >> 8 & MOST;
         int blue = rgb & MOST;
