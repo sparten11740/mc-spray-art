@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 //? if <1.21
 /*import java.util.UUID;*/
+import java.util.concurrent.locks.LockSupport;
 import java.util.stream.IntStream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -282,6 +283,13 @@ final class SprayChecks {
         require(!level.getBlockState(wall.north()).isAir(), "who sneaks places a sponge");
         level.setBlockAndUpdate(wall.north(), Blocks.AIR.defaultBlockState());
         heard(ToolMessage.Kind.LET_GO, 0);
+        useOnWall();
+        require(level.getBlockState(wall.north()).isAir(), "a double click places no sponge");
+        heard(ToolMessage.Kind.LET_GO, 0);
+        // Longer than a double click takes. The server's thread may wake up early.
+        for (long later = System.nanoTime() + 600_000_000; System.nanoTime() - later < 0;) {
+            LockSupport.parkNanos(later - System.nanoTime());
+        }
         useOnWall();
         require(!level.getBlockState(wall.north()).isAir(), "a sponge is placed on a bare wall once the key was up");
         level.setBlockAndUpdate(wall.north(), Blocks.AIR.defaultBlockState());

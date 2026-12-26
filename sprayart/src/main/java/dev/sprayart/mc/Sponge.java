@@ -22,8 +22,12 @@ import net.minecraft.world.phys.BlockHitResult;
 public final class Sponge {
     /** Who never says that they let go did so after this time without another use, in nanoseconds. */
     private static final long LET_GO = 10_000_000_000L;
-    /** When those who hold the key that wiped used it last. */
+    /** For so long after they let go, another click still belongs to the one before. */
+    private static final long DOUBLE_CLICK = 500_000_000;
+    /** Until when those who wiped don't place it, unless they use it again before. */
     private static final Map<Holder, Long> HOLDERS = new ConcurrentHashMap<>();
+    /** Whether this client's player used one since the key was up. Their server may know of paint that they don't. */
+    private static boolean used;
     //? if >=1.21 {
     private static final SoundEvent SOUND = SoundEvents.SPONGE_ABSORB;
     //?} else
@@ -45,12 +49,15 @@ public final class Sponge {
         if (player == null || player.isSecondaryUseActive() || !use.getItemInHand().is(Items.WET_SPONGE)) {
             return false;
         }
+        if (player.level().isClientSide()) {
+            used = true;
+        }
         Aim aim = Aim.of(player, new BlockHitResult(use.getClickLocation(), use.getClickedFace(), use.getClickedPos(),
             use.isInside())).orElse(null);
         boolean kept = aim != null && isPainted(player, aim) && wipe(player, use.getItemInHand(), aim)
             || isHeld(player);
         if (kept) {
-            HOLDERS.put(Holder.of(player), System.nanoTime());
+            HOLDERS.put(Holder.of(player), System.nanoTime() + LET_GO);
         }
         if (kept && player instanceof ServerPlayer cleaner) {
             // Their client may have placed it, if it saw no paint.
@@ -59,14 +66,22 @@ public final class Sponge {
         return kept;
     }
 
-    /** The player let go of the key, which their client tells the server. Whether they held it to wipe. */
-    public static boolean letGo(Player player) {
-        return HOLDERS.remove(Holder.of(player)) != null;
+    /** The player let go of the key. */
+    public static void letGo(Player player) {
+        long soon = System.nanoTime() + DOUBLE_CLICK;
+        HOLDERS.computeIfPresent(Holder.of(player), (holder, until) -> until - soon > 0 ? soon : until);
+    }
+
+    /** Whether the client's player used one, for it to tell the server once that the key is up. */
+    public static boolean takeUsed() {
+        boolean was = used;
+        used = false;
+        return was;
     }
 
     private static boolean isHeld(Player player) {
         long now = System.nanoTime();
-        HOLDERS.values().removeIf(used -> now - used > LET_GO);
+        HOLDERS.values().removeIf(until -> now - until > 0);
         return HOLDERS.containsKey(Holder.of(player));
     }
 

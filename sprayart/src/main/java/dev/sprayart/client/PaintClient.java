@@ -137,7 +137,8 @@ public final class PaintClient {
         }
         LocalPlayer player = game.player;
         ItemStack held = player == null ? null : SprayTool.held(player).orElse(null);
-        if (player != null && !game.options.keyUse.isDown() && Sponge.letGo(player)) {
+        if (player != null && !game.options.keyUse.isDown() && Sponge.takeUsed()) {
+            Sponge.letGo(player);
             toServer.accept(new ToolMessage(ToolMessage.Kind.LET_GO, 0).encode());
         }
         while (undo.consumeClick()) {
