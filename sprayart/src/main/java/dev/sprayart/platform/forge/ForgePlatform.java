@@ -6,6 +6,7 @@ import dev.sprayart.mc.ClientLink;
 import dev.sprayart.mc.Platform;
 import dev.sprayart.server.Graffiti;
 import dev.sprayart.server.PaintCommands;
+import net.minecraft.network.Connection;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -82,9 +83,11 @@ public final class ForgePlatform implements Platform {
         }
     }
 
-    /** From this client to the server. */
-    public static void sendTool(byte[] message) {
-        CHANNEL.sendToServer(new Tool(message));
+    /** From this client to the server, if that has the mod. */
+    public static void sendTool(Connection server, byte[] message) {
+        if (CHANNEL.isRemotePresent(server)) {
+            CHANNEL.sendToServer(new Tool(message));
+        }
     }
 
     @Override
