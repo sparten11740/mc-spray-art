@@ -16,7 +16,7 @@ final class ServerMessageTest {
 
     @Test
     void everyMessageReadsBack() {
-        Stain stain = new Stain(Paint.of(3), Stain.LONGEST, true);
+        Stain stain = new Stain(Paint.of(3), Stain.LONGEST, 300);
         for (ServerMessage message : List.of(new DoneMessage(0, false), new DoneMessage(DoneMessage.TICKS - 1, true),
             new StainMessage(new UUID(-5, 7), stain), new StainMessage(new UUID(1, 2), stain.washed()))) {
             assertEquals(message, ServerMessage.decode(message.encode()));

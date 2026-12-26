@@ -363,11 +363,11 @@ final class SprayChecks {
         require(texel() == Texel.BARE, "a player keeps paint off the wall");
         Stain stain = graffiti.stain(other);
         require(stain != null && stain.paint().equals(CanPaint.of(can)), "a player in Creative gets the can's paint");
-        require(!stain.edge(), "one in Creative sees as before");
+        require(stain.edge() == 0, "one in Creative sees as before");
         other.setGameMode(GameType.SURVIVAL);
         spray();
         require(graffiti.stain(other).left() > stain.left(), "paint on a player builds up");
-        require(graffiti.stain(other).edge() == player.canHarmPlayer(other), "PvP decides on the edge of the view");
+        require(graffiti.stain(other).edge() > 0 == player.canHarmPlayer(other), "PvP decides on the edge of the view");
         player.setItemInHand(InteractionHand.MAIN_HAND, washer());
         spray();
         require(graffiti.stain(other) == null, "water takes paint off a player");

@@ -36,12 +36,19 @@ final class StainTest {
         assertTrue(sprayed(RED, 20).washed().isGone());
     }
 
+    /** So that nobody harmless can keep there what an enemy put there. */
     @Test
-    void theEdgeStaysUntilThePaintIsGone() {
-        Stain stain = sprayed(RED, 3).sprayed(BLUE, true);
+    void theEdgeWearsOffByItself() {
+        Stain stain = sprayed(RED, 10).sprayed(BLUE, true);
         assertEquals(BLUE, stain.paint());
-        assertTrue(stain.sprayed(RED, false).worn().edge());
-        assertFalse(stain.washed().edge());
+        assertEquals(stain.share() / 11, stain.edgeShare(), 1e-9);
+        while (stain.edge() > 0) {
+            int before = stain.edge();
+            stain = stain.sprayed(RED, false).worn();
+            assertEquals(before - 1, stain.edge());
+        }
+        assertFalse(stain.isGone());
+        assertEquals(0, stain.sprayed(RED, true).washed().edge());
     }
 
     @Test

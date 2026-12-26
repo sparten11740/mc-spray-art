@@ -7,6 +7,7 @@ import dev.sprayart.paint.Stain;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
@@ -25,7 +26,10 @@ final class Stains {
         /** As the clients have it by now. */
         private Stain told;
         private ServerLevel level;
+        /** Who knows of it as it was last told. */
         private final Set<UUID> viewers = new HashSet<>();
+        /** Who ever heard of it, and is told when it is gone, also in another level. */
+        private final Set<UUID> heard = new HashSet<>();
         private int ticks;
 
         Stained(Paint paint) {
@@ -55,16 +59,23 @@ final class Stains {
     }
 
     void tick(MinecraftServer server) {
-        stained.entrySet().removeIf(each -> !tick(server.getPlayerList().getPlayer(each.getKey()), each.getValue()));
+        stained.entrySet().removeIf(each -> !tick(server, each.getKey(), each.getValue()));
     }
 
     /** Whether there is any left. One who left the server has none. */
-    private static boolean tick(ServerPlayer player, Stained on) {
-        if (player == null) {
+    private static boolean tick(MinecraftServer server, UUID id, Stained on) {
+        ServerPlayer player = server.getPlayerList().getPlayer(id);
+        boolean washed = player == null || player.isInWater() || player.isDeadOrDying();
+        on.stain = washed ? on.stain.washed() : on.stain.worn();
+        on.told = on.told.worn();
+        if (on.stain.isGone()) {
+            // Paint that water took at once was never seen.
+            if (!on.told.isGone()) {
+                on.heard.stream().map(server.getPlayerList()::getPlayer).filter(Objects::nonNull)
+                    .forEach(viewer -> tell(viewer, id, on.stain));
+            }
             return false;
         }
-        on.stain = player.isInWater() || player.isDeadOrDying() ? on.stain.washed() : on.stain.worn();
-        on.told = on.told.worn();
         ServerLevel level = (ServerLevel) player.level();
         if (level != on.level || on.stain.isNewsTo(on.told)) {
             // Everyone is told anew.
@@ -74,10 +85,25 @@ final class Stains {
             on.ticks = 0;
         }
         if (on.ticks++ % LOOK_EVERY == 0) {
-            byte[] message = new StainMessage(player.getUUID(), on.told).encode();
-            level.players().stream().filter(viewer -> on.viewers.add(viewer.getUUID()))
-                .forEach(viewer -> Platform.get().sendPaint(viewer, message));
+            look(id, on);
         }
-        return !on.stain.isGone();
+        return true;
+    }
+
+    /** Tells those who don't know of it yet. Who comes back to the level has forgotten. */
+    private static void look(UUID id, Stained on) {
+        Set<UUID> there = new HashSet<>();
+        for (ServerPlayer viewer : on.level.players()) {
+            there.add(viewer.getUUID());
+            if (on.viewers.add(viewer.getUUID())) {
+                tell(viewer, id, on.told);
+            }
+        }
+        on.viewers.retainAll(there);
+        on.heard.addAll(there);
+    }
+
+    private static void tell(ServerPlayer viewer, UUID player, Stain stain) {
+        Platform.get().sendPaint(viewer, new StainMessage(player, stain).encode());
     }
 }

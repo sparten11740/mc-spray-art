@@ -110,6 +110,9 @@ public final class PaintClient {
             atlas.clear();
             StainedPlayers.clear();
             guesses.clear();
+            if (now != null) {
+                StainLook.ready();
+            }
         }
     }
 

@@ -14,7 +14,6 @@ final class StainedPlayers {
     }
 
     static void tell(StainMessage message) {
-        StainLook.ready();
         STAINS.put(message.player(), message.stain());
         STAINS.values().removeIf(Stain::isGone);
     }
