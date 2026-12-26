@@ -27,7 +27,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 /** What the server's half needs of NeoForge. */
 final class NeoForgePlatform implements Platform {
     /** Changes with the messages. A client and a server of different ones don't talk. */
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
 
     NeoForgePlatform(IEventBus modBus) {
         modBus.addListener(NeoForgePlatform::registerPayloads);
