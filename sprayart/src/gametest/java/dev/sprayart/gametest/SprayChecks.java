@@ -9,6 +9,7 @@ import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.LoadCanRecipe;
 import dev.sprayart.mc.PaintStorage;
 import dev.sprayart.mc.PaintItem;
+import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.Tank;
 import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.ToolMessage;
@@ -125,6 +126,7 @@ final class SprayChecks {
         player.setPos(before.x, before.y, before.z);
         heard(ToolMessage.Kind.UNDO, 0);
         require(texel() == Texel.BARE, "undo takes it back from near");
+        checkReach();
         int fine = painted(0);
         int wide = painted(ToolWidth.STEPS - 1);
         require(0 < fine && fine < wide / 4, "the width counts, not " + fine + " and " + wide + " texels");
@@ -208,6 +210,24 @@ final class SprayChecks {
         // Neon has no gray.
         heard(ToolMessage.Kind.PAINT, Finish.NEON.ordinal() * PaintColor.COUNT + PaintColor.GRAY.ordinal());
         require(CanPaint.of(can).equals(LIME), "the can takes no paint that there is not");
+    }
+
+    /** Paint gets as far as the can says, from farther away than the player could touch the wall. */
+    private void checkReach() {
+        Vec3 before = player.position();
+        double farthest = wall.getZ() - ((SprayTool) PaintItem.SPRAY_CAN.item()).reach();
+        // The game has barriers around a test, which the player is outside of here.
+        for (BlockPos at : BlockPos.betweenClosed(wall.north(2), wall.north(7))) {
+            level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+        }
+        player.setPos(before.x, before.y, farthest + 0.2);
+        spray();
+        require(texel() != Texel.BARE, "the can paints to the end of its reach");
+        heard(ToolMessage.Kind.UNDO, 0);
+        player.setPos(before.x, before.y, farthest - 0.2);
+        spray();
+        require(texel() == Texel.BARE, "the can paints no farther than its reach");
+        player.setPos(before.x, before.y, before.z);
     }
 
     /** Paint stays while its block does, copper that ages too, and goes with it. */

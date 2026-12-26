@@ -55,9 +55,9 @@ and a place with any other lamp has paid for it already. Without Luminel the neo
 
 Built:
 
-- One spray can with plain paint, glitter and neon. Its label shows the color. Hold use to spray a wall within 4.5
-  blocks: farther away the spot is wider and thinner. A mist in the can's color flies to the wall, and the can hisses.
-  Everyone nearby sees and hears it.
+- One spray can with plain paint, glitter and neon. Its label shows the color. Hold use to spray a wall within 6
+  blocks, a little farther than hands reach: farther away the spot is wider and thinner. A mist in the can's color flies
+  to the wall, and the can hisses. Everyone nearby sees and hears it.
 - Holding V opens a wheel with eight colors of one kind of paint. A flick of the mouse turns a jet of paint to one,
   however far it goes, and letting go takes it. The keys 1 to 3, or a click on one of the three cans right of it, show
   the wheel of another kind, where the same direction is about the same color. Letting go without a flick takes the last
