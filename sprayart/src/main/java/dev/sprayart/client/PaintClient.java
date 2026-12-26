@@ -47,7 +47,7 @@ public final class PaintClient {
     /*private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(PaintItem.SPRAY_CAN.id());
     *///?} else
     private static final String CATEGORY = "key.categories.sprayart";
-    /** As far as the game lets a player in Creative pick blocks. */
+    /** As far as the game lets a player in Creative pick blocks. A can picks paint as far as it sprays. */
     private static final double PICK_REACH = 5;
     private final PaintAtlas atlas = new PaintAtlas();
     private final ClientPaint paint = new ClientPaint();
@@ -167,7 +167,8 @@ public final class PaintClient {
             return;
         }
         // The key can't tell of a click without taking it from the game, and a quick one is up again by now.
-        byte texel = Aim.of(player, PICK_REACH).map(aim -> paint.texel(player.level(), aim))
+        double reach = Math.max(PICK_REACH, ((SprayTool) can.getItem()).reach());
+        byte texel = Aim.of(player, reach).map(aim -> paint.texel(player.level(), aim))
             .orElse(Texel.BARE);
         if (texel != Texel.BARE && game.options.keyPickItem.consumeClick()) {
             Paint paint = Paint.of(Texel.paint(texel));
