@@ -64,6 +64,10 @@ final class Guesses {
         }
         left = player.getUseItemRemainingTicks();
         toServer.accept(new ToolMessage(ToolMessage.Kind.TICK, now % DoneMessage.TICKS));
+        if (waiting.size() == DoneMessage.TICKS) {
+            // A server that stood still answers only the last of many, so an old one may get no answer at all.
+            waiting.remove();
+        }
         waiting.add(now);
         boolean goesOn = Objects.equals(begun, paint(held)) && tool.hasSupply(player, held);
         boolean guesses = goesOn && waiting.size() <= SLOW && !denied;
