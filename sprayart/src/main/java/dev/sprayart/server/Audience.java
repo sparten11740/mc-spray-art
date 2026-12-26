@@ -52,9 +52,10 @@ final class Audience {
         arrived = true;
     }
 
+    /** Also at those who wait to come back to life, whom the level no longer counts. */
     private void look(byte[] message) {
-        for (ServerPlayer viewer : level.players()) {
-            if (knowing.add(viewer.getUUID())) {
+        for (ServerPlayer viewer : level.getServer().getPlayerList().getPlayers()) {
+            if (viewer.level() == level && knowing.add(viewer.getUUID())) {
                 heard.add(viewer.getUUID());
                 Platform.get().sendPaint(viewer, message);
             }
