@@ -22,11 +22,19 @@ public final class Grip {
 
     /** Points the arm with the tool, after the game has moved all parts of the model. */
     public static void point(Player player, ModelPart head, ModelPart rightArm, ModelPart leftArm) {
-        if (player.isUsingItem() && player.getUseItem().getItem() instanceof SprayTool) {
-            ModelPart arm = usesRightArm(player) ? rightArm : leftArm;
+        if (!player.isUsingItem() || !(player.getUseItem().getItem() instanceof SprayTool)) {
+            return;
+        }
+        ModelPart arm = usesRightArm(player) ? rightArm : leftArm;
+        arm.zRot = 0;
+        if (isLying(player)) {
+            // Past the head. The game turns the whole body to where one swims or glides, but not who crawls.
+            boolean crawls = !player.isInWater() && !player.isFallFlying();
+            arm.xRot = (crawls ? player.getXRot() * Mth.DEG_TO_RAD : 0) - Mth.PI;
+            arm.yRot = 0;
+        } else {
             arm.xRot = head.xRot - Mth.HALF_PI;
             arm.yRot = head.yRot;
-            arm.zRot = 0;
         }
     }
 
@@ -40,8 +48,16 @@ public final class Grip {
             && (user.getUseItem() == stack || user.getItemInHand(user.getUsedItemHand()) == stack);
     }
 
+    /** Swimming, crawling or gliding: the arm is then ahead of the eyes and not below them. */
+    private static boolean isLying(Player player) {
+        return player.isVisuallySwimming() || player.isFallFlying();
+    }
+
     /** @param place how far from the shoulder: aside, on the side of the arm in use, up and ahead */
     static Vec3 fromShoulder(Player player, Vec3 place) {
+        if (isLying(player)) {
+            return fromEyes(player, place);
+        }
         Vec3 shoulder = place(player, Vec3.directionFromRotation(0, player.yBodyRot), new Vec3(0, 1, 0),
             new Vec3(ASIDE, player.isCrouching() ? UP_SNEAKING : UP, 0));
         Vec3 hand = place(player, player.getViewVector(1), player.getUpVector(1), place);
