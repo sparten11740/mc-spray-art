@@ -1,7 +1,11 @@
 package dev.sprayart.paint;
 
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /** What a can sprays: a color of one kind. Where there are many, as on a canvas, it goes by its index. */
 public record Paint(Finish finish, PaintColor color) {
@@ -13,6 +17,9 @@ public record Paint(Finish finish, PaintColor color) {
     /** How much of glitter is white, in percent. */
     private static final int SPECKS = 12;
     private static final Paint[] ALL = IntStream.range(0, COUNT).mapToObj(Paint::make).toArray(Paint[]::new);
+    /** A can on the screen asks for its paint in each frame. */
+    private static final Map<String, Paint> BY_ID = Stream.of(ALL).filter(Objects::nonNull)
+        .collect(Collectors.toUnmodifiableMap(Paint::id, paint -> paint));
 
     public Paint {
         if (!finish.has(color)) {
@@ -37,12 +44,7 @@ public record Paint(Finish finish, PaintColor color) {
 
     /** The paint of that id, or the other one where there is none. */
     public static Paint of(String id, Paint otherwise) {
-        for (Paint paint : ALL) {
-            if (paint != null && paint.id().equals(id)) {
-                return paint;
-            }
-        }
-        return otherwise;
+        return BY_ID.getOrDefault(id, otherwise);
     }
 
     public int index() {
