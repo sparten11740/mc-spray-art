@@ -24,6 +24,8 @@ import net.minecraft.tags.StructureTags;
 final class Awards {
     /** What each advancement asks for by its file. Only this code can tell that it was done. */
     private static final String DONE = "done";
+    /** One may spray for hours without letting go. Then some blocks are looked at once more. */
+    private static final int MOST_KNOWN = 1000;
     /** Those the player lacked as they began to use a tool. */
     private final Set<Award> missing = EnumSet.noneOf(Award.class);
     /** What the player's stroke did in this tick to canvases that it painted, and to those that it left bare. */
@@ -70,6 +72,9 @@ final class Awards {
         }
         if (tool == Spot.Tool.CAN) {
             painted.add(patch);
+            if (known.size() == MOST_KNOWN) {
+                known.clear();
+            }
             if (known.add(pos)) {
                 places.add(pos);
             }
