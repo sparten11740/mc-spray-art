@@ -38,6 +38,8 @@
   "paint.sprayart.neon.red": "Neonrot",
   "paint.sprayart.neon.white": "Neon-Warmweiß",
   "paint.sprayart.neon.yellow": "Neon-Zitronengelb",
+  "screen.sprayart.palette": "Farben auf dem Farbrad",
+  "screen.sprayart.palette.about": "Klicke auf einen Platz im Farbrad und dann auf die Farbe dafür",
   "screen.sprayart.pixels": "Farbpixel: %s",
   "screen.sprayart.pixels.about": "Zeigt alle Graffiti in Pixeln, die so groß sind wie die von Minecrafts Blöcken. Nur du siehst sie so",
   "screen.sprayart.pixels.fine": "Fein",

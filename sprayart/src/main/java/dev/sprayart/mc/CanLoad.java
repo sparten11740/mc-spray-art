@@ -63,6 +63,11 @@ public final class CanLoad implements Supply {
         return Component.translatable("message.sprayart.empty");
     }
 
+    /** Has a paint take a place on the wheel, as is up to its player in Creative. */
+    public static void place(ItemStack can, int place, Paint paint) {
+        set(can, of(can).placed(place, paint));
+    }
+
     /** Puts a dye's worth of a paint in, and sets a can to it that has run out. Whether there was room. */
     static boolean fill(ItemStack can, Paint paint) {
         Optional<Load> filled = of(can).filled(paint);

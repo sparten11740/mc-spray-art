@@ -14,7 +14,7 @@ final class KeyCap {
     private static final int SIGN_WIDTH = 3;
     /** Each in rows of pixels. */
     private static final Map<Character, String> SIGNS = Map.of('1', "010110010010111", '2', "110001010100111",
-        '3', "110001010001110", 'C', "011100100100011");
+        '3', "110001010001110", 'C', "011100100100011", 'E', "111100110100111");
 
     private KeyCap() {
     }

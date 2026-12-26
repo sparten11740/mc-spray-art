@@ -67,6 +67,19 @@ class LoadTest {
     }
 
     @Test
+    void aPaintTakesThePlaceItIsGiven() {
+        Load placed = filled(EMPTY, RED, 1).placed(0, MAGENTA);
+        assertEquals(0, placed.paints(Finish.MATTE).indexOf(MAGENTA));
+        int red = placed.paints(Finish.MATTE).indexOf(RED);
+        Load swapped = placed.placed(0, RED);
+        assertEquals(0, swapped.paints(Finish.MATTE).indexOf(RED));
+        assertEquals(red, swapped.paints(Finish.MATTE).indexOf(MAGENTA));
+        assertEquals(Load.DYE, swapped.left(RED));
+        assertEquals(swapped, Load.of(swapped.saved()));
+        assertEquals(swapped, swapped.placed(0, RED));
+    }
+
+    @Test
     void whatIsSavedComesBack() {
         Load load = filled(filled(EMPTY, MAGENTA, 2), RED, 1).used(RED);
         assertEquals(load, Load.of(load.saved()));

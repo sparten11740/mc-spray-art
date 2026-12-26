@@ -42,6 +42,8 @@ final class ColorWheel extends WorldScreen {
     private static final int FIRST_CAN = -58;
     private static final int CANS_APART = 34;
     private static final int SIZES = 54;
+    /** To what opens the choice of paints, above the cans. */
+    private static final int EDIT = -88;
     /** How far the can of the kind that is shown stands out toward the wheel. */
     private static final int LIFT = 3;
     private static final int NAME_BELOW = 17;
@@ -79,6 +81,7 @@ final class ColorWheel extends WorldScreen {
     private final WheelTexture.Shown load;
     private final Consumer<Paint> takePaint;
     private final IntConsumer takeWidth;
+    private final Runnable edit;
     private Stick stick = new Stick(REACH);
     /** The kind on the wheel. */
     private Finish kind;
@@ -94,10 +97,12 @@ final class ColorWheel extends WorldScreen {
     private boolean resized;
     private int ticks;
 
-    ColorWheel(KeyMapping key, ItemStack tool, Consumer<Paint> takePaint, IntConsumer takeWidth) {
+    /** @param edit opens the choice of the wheel's paints, which there is in Creative */
+    ColorWheel(KeyMapping key, ItemStack tool, Consumer<Paint> takePaint, IntConsumer takeWidth, Runnable edit) {
         super(Component.translatable(key.getName()), key);
         this.takePaint = takePaint;
         this.takeWidth = takeWidth;
+        this.edit = edit;
         step = ToolWidth.of(tool);
         boolean paints = SprayTool.isCan(tool);
         current = paints ? CanPaint.of(tool) : null;
@@ -158,11 +163,15 @@ final class ColorWheel extends WorldScreen {
         }
     }
 
-    /** Whether it was the key for the next size, or of a kind, whose wheel is shown then. */
+    /** Whether it was the key for the next size, of a kind, whose wheel is shown then, or of the wheel's paints. */
     @Override
     boolean pressed(int keyCode) {
         if (keyCode == BrushSizes.KEY) {
             resize((step + 1) % ToolWidth.STEPS);
+            return true;
+        }
+        if (keyCode == PaletteScreen.KEY && mayEdit()) {
+            edit.run();
             return true;
         }
         for (int index = 0; index < last.size(); index++) {
@@ -174,7 +183,11 @@ final class ColorWheel extends WorldScreen {
         return false;
     }
 
-    /** Whether a size or a can was clicked. The way there was no flick. */
+    private boolean mayEdit() {
+        return current != null && load.free();
+    }
+
+    /** Whether a size, a can or the wheel's paints were clicked. The way there was no flick. */
     @Override
     boolean clicked(double x, double y) {
         double right = x - width / 2.0 - COLUMN;
@@ -182,6 +195,10 @@ final class ColorWheel extends WorldScreen {
         if (size >= 0) {
             rest(x, y);
             resize(size);
+            return true;
+        }
+        if (mayEdit() && Math.abs(right) <= CANS_APART / 2.0 && Math.abs(y - middleY() - EDIT) <= PaletteScreen.ICON) {
+            edit.run();
             return true;
         }
         for (int index = 0; index < last.size(); index++) {
@@ -252,6 +269,10 @@ final class ColorWheel extends WorldScreen {
             WheelTexture.can(graphics, lit ? shown : last.get(index), width / 2 + COLUMN - (lit ? LIFT : 0),
                 canY(index), lit ? 255 : 128);
             KeyCap.draw(graphics, (char) ('1' + index), width / 2 + KEYS, canY(index), lit);
+        }
+        if (mayEdit()) {
+            PaletteScreen.icon(graphics, paints, width / 2 + COLUMN, middleY() + EDIT);
+            KeyCap.draw(graphics, PaletteScreen.CAP, width / 2 + KEYS, middleY() + EDIT, true);
         }
         graphics.drawCenteredString(font, PaintClient.name(shown, isEmpty(shown)), width / 2,
             middleY() + NAME_BELOW, WHITE);

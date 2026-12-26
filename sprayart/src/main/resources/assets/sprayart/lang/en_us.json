@@ -38,6 +38,8 @@
   "paint.sprayart.neon.red": "Neon Red",
   "paint.sprayart.neon.white": "Neon Warm White",
   "paint.sprayart.neon.yellow": "Neon Lemon",
+  "screen.sprayart.palette": "Paints on the Wheel",
+  "screen.sprayart.palette.about": "Click a place on the wheel, then the paint for it",
   "screen.sprayart.pixels": "Paint Pixels: %s",
   "screen.sprayart.pixels.about": "Shows all graffiti in pixels as large as those of Minecraft's blocks. Only you see it this way",
   "screen.sprayart.pixels.fine": "Fine",

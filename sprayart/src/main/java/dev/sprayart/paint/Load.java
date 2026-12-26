@@ -73,6 +73,13 @@ public final class Load {
         return at < 0 || left + DYE > MOST ? Optional.empty() : Optional.of(with(at, place(paint, left + DYE)));
     }
 
+    /** With a paint at a place of its kind's wheel. Where it has another place, the two paints swap theirs. */
+    public Load placed(int place, Paint paint) {
+        int to = paint.finish().ordinal() * Palette.SIZE + place;
+        int from = at(paint);
+        return from < 0 ? with(to, place(paint, 0)) : with(to, places[from]).with(from, places[to]);
+    }
+
     /** The empty place whose paint looks most like the new one, so that a color is about where one expects it. */
     private int emptyFor(Paint paint) {
         int first = paint.finish().ordinal() * Palette.SIZE;

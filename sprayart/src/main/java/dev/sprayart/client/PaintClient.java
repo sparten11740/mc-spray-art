@@ -173,10 +173,16 @@ public final class PaintClient {
         if (color.isDown()) {
             // The name of the paint chosen last would show behind the wheel.
             Overlay.show(player, Component.empty());
-            open(new ColorWheel(color, tool, chosen -> pick(player, tool, chosen), step -> widen(tool, step)));
+            open(new ColorWheel(color, tool, chosen -> pick(player, tool, chosen), step -> widen(tool, step),
+                () -> open(new PaletteScreen(color, tool, (place, paint) -> place(tool, place, paint)))));
         } else if (SprayTool.isCan(tool)) {
             pick(player, tool, CanPaint.before(tool));
         }
+    }
+
+    private void place(ItemStack can, int place, Paint paint) {
+        CanLoad.place(can, place, paint);
+        toServer.accept(ToolMessage.place(place, paint).encode());
     }
 
     private void widen(ItemStack tool, int step) {

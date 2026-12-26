@@ -2,6 +2,7 @@ package dev.sprayart.server;
 
 import dev.sprayart.SprayArt;
 import dev.sprayart.mc.Aim;
+import dev.sprayart.mc.CanLoad;
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.PaintStorage;
 import dev.sprayart.mc.SprayTool;
@@ -10,7 +11,6 @@ import dev.sprayart.mc.Walls;
 import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.Histories;
-import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Patch;
 import dev.sprayart.paint.Stain;
 import java.io.IOException;
@@ -101,8 +101,11 @@ public final class Graffiti {
                 // A stroke has one paint, of which the can has some as it starts.
                 player.stopUsingItem();
                 SprayTool.held(player).filter(SprayTool::isCan)
-                    .ifPresent(can -> CanPaint.set(can, Paint.of(message.value())));
+                    .ifPresent(can -> CanPaint.set(can, message.paint()));
             }
+            case PLACE -> SprayTool.held(player)
+                .filter(can -> SprayTool.isCan(can) && player.getAbilities().instabuild)
+                .ifPresent(can -> CanLoad.place(can, message.place(), message.paint()));
             case WIDTH -> SprayTool.held(player).ifPresent(tool -> ToolWidth.set(tool, message.value()));
             case TICK -> sprayer(player).heard(message.value());
         }

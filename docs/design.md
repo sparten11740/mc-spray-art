@@ -91,7 +91,8 @@ Built:
   out keeps its place until another needs it, which then takes the empty place whose color is most like its own.
 - Paint is used up by the quarter of a second, and paid for as it begins. So the item changes, and is sent, 4 times a
   second and not 20. The bar below its picture shows how much is left of the color it is set to.
-- In Creative a can needs no paint and uses none up.
+- In Creative a can needs no paint and uses none up. E on its wheel opens a screen that puts any of the 16 colors at a
+  place of the wheel, or of the 14 of neon.
 - An eraser with a sharp edge, for fine corrections. It is made of a sponge and a slimeball, the washer of three iron
   ingots, a piston and a bucket.
 - A pressure washer for large pieces: a jet of water, wider than a can's spot and from 8 blocks away (guess), that thins

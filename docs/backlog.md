@@ -2,11 +2,6 @@
 
 What is agreed and not built yet. [The design](design.md) says how the mod works today.
 
-## Survival
-
-- The pressure washer runs on water, refilled at water or a cauldron. A wet sponge wipes one block face.
-- In Creative everything is free, and a small screen chooses the eight colors of each kind.
-
 ## Stained hands
 
 - Spraying stains the hands in the colors used: a few specks at first, all over after a big piece. Neon glows faintly.

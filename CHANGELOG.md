@@ -12,6 +12,7 @@
 - Neon glows in the dark. With Luminel, it also lights up its surroundings.
 - In Survival, a can runs on dyes, loaded in a crafting grid. An amethyst shard makes glitter of them, and a glow ink
   sac neon.
+- In Creative, E on the wheel lets you choose the eight colors of each kind.
 - Three brush sizes on the wheel, going back to the paint before with a tap, and picking paint off a wall.
 - A pressure washer and an eraser to take paint off, each with a recipe. The washer also pushes things away and puts
   out fires. In Survival its tank is filled at water or a cauldron.
