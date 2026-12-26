@@ -33,6 +33,8 @@ final class PaintSync {
     private static final byte[] BARE = {};
     private final Map<LevelChunk, PaintedChunk> chunks = new HashMap<>();
     private final Map<UUID, Deque<Backlog>> backlogs = new HashMap<>();
+    /** Where each player was a tick ago. */
+    private final Map<UUID, ServerLevel> levels = new HashMap<>();
     private int ticks;
 
     /** The canvases of a chunk that a player has yet to be sent. */
@@ -62,12 +64,13 @@ final class PaintSync {
     }
 
     void tick(MinecraftServer server) {
+        follow(server);
         boolean look = ticks++ % LOOK_EVERY == 0;
         for (Iterator<PaintedChunk> all = chunks.values().iterator(); all.hasNext();) {
             PaintedChunk painted = all.next();
             boolean loaded = painted.isLoaded();
-            // The first paint in a chunk must not wait for the next look.
-            if (look || !loaded || painted.touched && painted.viewers.isEmpty()) {
+            // Who paints has to have the paint before the answer, also where they have just come to the chunk.
+            if (look || !loaded || painted.touched) {
                 look(painted, loaded);
             }
             if (loaded) {
@@ -78,6 +81,23 @@ final class PaintSync {
         }
         backlogs.entrySet().removeIf(each ->
             !sendBacklog(server.getPlayerList().getPlayer(each.getKey()), each.getValue()));
+    }
+
+    /**
+     * Whoever is in another level now sees no more of the one before. Their client dropped its paint by itself, and
+     * would take a word about it to be about the chunk at the same place in the new level.
+     */
+    private void follow(MinecraftServer server) {
+        levels.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            ServerLevel now = (ServerLevel) player.level();
+            ServerLevel before = levels.put(player.getUUID(), now);
+            if (before != null && before != now) {
+                backlogs.remove(player.getUUID());
+                chunks.values().forEach(painted -> painted.viewers.removeIf(viewer ->
+                    viewer.getUUID().equals(player.getUUID())));
+            }
+        }
     }
 
     private static void sendChanges(PaintedChunk painted) {

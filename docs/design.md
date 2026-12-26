@@ -178,6 +178,7 @@ Built:
 - Canvases that changed go to the players who see the chunk, whole and packed, as most are a few hundred bytes. The
   queue holds places, not bytes, and reads the state as it sends, so a canvas that changes twice is sent once.
 - At most 16 KiB a tick for each player, and at most 16 spots a tick from each.
+- Messages name a chunk by its place alone, so a player in another level hears no more of the one before.
 - A client with the mod can join a server without it, and the other way round.
 
 A painter sees their own paint at once. Their client works out the same stroke with the same code (`mc/Stroke`), and
