@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The item models and recipes in four data formats, plus the item definition required since 1.21.4. Writes
+// The item models and recipes in five data formats, plus the item definition required since 1.21.4. Writes
 // src/generated afresh, so nothing it no longer makes stays behind.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -7,7 +7,7 @@ import { ITEMS, TREE, treeProperties } from "./nodes.mjs";
 
 const { mod_id: mod } = treeProperties();
 const GENERATED = join(TREE, "src/generated");
-const FORMATS = ["1.20.1", "1.21.1", "1.21.4", "26.1"];
+const FORMATS = ["1.20.1", "1.21.1", "1.21.4", "26.1", "26.3"];
 /** The can as it is, and its label in the color that the code puts on the item, or in red as a new one sprays. */
 const TINTS = [
   { type: "minecraft:constant", value: 0xffffff },
@@ -26,6 +26,11 @@ const AHEAD = {
   firstperson_lefthand: { rotation: [0, -73, 34], translation: [0, 3, 0], scale: [0.68, 0.68, 0.68] },
 };
 
+/** Whether a format is this one or a later one. */
+function isSince(format, first) {
+  return FORMATS.indexOf(format) >= FORMATS.indexOf(first);
+}
+
 function write(format, path, data) {
   const file = join(GENERATED, format, path);
   mkdirSync(dirname(file), { recursive: true });
@@ -35,8 +40,8 @@ function write(format, path, data) {
 /** The recipes, and what puts them in the recipe book. The one that loads a can is code. */
 function recipes(format) {
   const old = format === "1.20.1";
-  const plain = format === "1.21.4" || format === "26.1";
-  const ingredient = (id) => plain ? id : id.startsWith("#") ? { tag: id.slice(1) } : { item: id };
+  const ingredient = (id) => isSince(format, "1.21.4") ? id : id.startsWith("#") ? { tag: id.slice(1) } : { item: id };
+  const unlocked = (recipe) => isSince(format, "26.3") ? { recipes: [recipe] } : { recipe };
   const [folder, unlocks] = old ? ["recipes", "advancements"] : ["recipe", "advancement"];
   // Having the item named by unlock shows the recipe.
   const craft = (name, unlock, shape) => {
@@ -50,7 +55,7 @@ function recipes(format) {
           trigger: "minecraft:inventory_changed",
           conditions: { items: [{ items: [`minecraft:${unlock}`] }] },
         },
-        has_the_recipe: { trigger: "minecraft:recipe_unlocked", conditions: { recipe: item } },
+        has_the_recipe: { trigger: "minecraft:recipe_unlocked", conditions: unlocked(item) },
       },
       requirements: [["has_the_recipe", `has_${unlock}`]],
       rewards: { recipes: [item] },
@@ -78,7 +83,7 @@ function recipes(format) {
 function washer(format) {
   const model = `${mod}:item/pressure_washer`;
   const held = { parent: "minecraft:item/handheld", textures: { layer0: model } };
-  const defined = format === "1.21.4" || format === "26.1";
+  const defined = isSince(format, "1.21.4");
   // Before items had definitions, a model names another for where a property that the code sets is 1.
   const overrides = [{ predicate: { [`${mod}:in_use`]: 1 }, model: `${model}_in_use` }];
   write(format, `assets/${mod}/models/item/pressure_washer.json`, defined ? held : { ...held, overrides });
@@ -99,7 +104,7 @@ for (const format of FORMATS) {
     const label = can ? { layer1: `${model}_label` } : {};
     write(format, `assets/${mod}/models/item/${item}.json`,
       { parent: "minecraft:item/generated", textures: { layer0: model, ...label }, ...(can && { display: UPRIGHT }) });
-    if (format === "1.21.4" || format === "26.1") {
+    if (isSince(format, "1.21.4")) {
       const tints = can ? { tints: TINTS } : {};
       write(format, `assets/${mod}/items/${item}.json`, { model: { type: "minecraft:model", model, ...tints } });
     }

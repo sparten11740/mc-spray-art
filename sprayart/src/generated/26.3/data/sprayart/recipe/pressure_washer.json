@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    " PB"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:piston",
+    "B": "minecraft:bucket"
+  },
+  "category": "equipment",
+  "result": {
+    "id": "sprayart:pressure_washer"
+  }
+}
