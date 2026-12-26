@@ -46,7 +46,7 @@ final class ServerMessageTest {
         noStep[18] = StainArt.STEPS;
         byte[] noColor = hands.clone();
         noColor[17] = -1;
-        for (byte[] bytes : new byte[][] {{}, {-1}, {HANDS + 1}, {DONE}, {DONE, 1, 1}, {STAIN}, noPaint, tooLong,
+        for (byte[] bytes : new byte[][] {{}, {-1}, {HANDS + 1}, {DONE, 1}, {DONE, 1, 1, 1}, {STAIN}, noPaint, tooLong,
             noEdge, {HANDS}, Arrays.copyOf(hands, 18), Arrays.copyOf(hands, 19 + 2 * Hands.MOST), noStep,
             noColor}) {
             assertThrows(IllegalArgumentException.class, () -> ServerMessage.decode(bytes));

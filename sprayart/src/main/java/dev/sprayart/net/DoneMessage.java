@@ -7,8 +7,8 @@ package dev.sprayart.net;
  * @param denied whether the player is not allowed to paint where they aimed last
  */
 public record DoneMessage(int tick, boolean denied) implements ServerMessage {
-    /** The numbers of ticks start over there. */
-    public static final int TICKS = 128;
+    /** The numbers of ticks start over there, after 27 minutes. No answer takes as long. */
+    public static final int TICKS = 1 << 15;
 
     public DoneMessage {
         if (tick < 0 || tick >= TICKS) {
@@ -28,13 +28,13 @@ public record DoneMessage(int tick, boolean denied) implements ServerMessage {
 
     @Override
     public byte[] body() {
-        return new byte[] {(byte) (denied ? tick + TICKS : tick)};
+        return new byte[] {(byte) (denied ? tick + TICKS >> 8 : tick >> 8), (byte) tick};
     }
 
     static DoneMessage decode(byte[] body) {
-        if (body.length != 1) {
+        if (body.length != 2) {
             throw new IllegalArgumentException("Not the number of a tick");
         }
-        return new DoneMessage(body[0] & TICKS - 1, body[0] < 0);
+        return new DoneMessage((body[0] << 8 | body[1] & 255) & TICKS - 1, body[0] < 0);
     }
 }

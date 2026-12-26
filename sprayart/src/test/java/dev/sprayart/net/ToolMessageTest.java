@@ -33,7 +33,7 @@ final class ToolMessageTest {
         int place = Kind.PLACE.ordinal();
         int none = Kind.values().length;
         for (int[] bytes : new int[][] {{}, {0}, {0, 0}, {0, 0, 0, 0}, {0, 0, 1}, {-1, 0, 0}, {none, 0, 0},
-            {paint, -1, -1}, {paint, 0, 48}, {paint, 0, neonGray}, {Kind.TICK.ordinal(), 0, 128}, {place, 0, neonGray},
+            {paint, -1, -1}, {paint, 0, 48}, {paint, 0, neonGray}, {Kind.TICK.ordinal(), 128, 0}, {place, 0, neonGray},
             {place, 8 * 48 >> 8, 8 * 48 & 255}}) {
             byte[] message = new byte[bytes.length];
             for (int at = 0; at < bytes.length; at++) {
