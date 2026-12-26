@@ -17,9 +17,9 @@ public final class Stroke {
     private static final int PUFFS_A_TICK = 16;
     /** A line longer than this, in 1/256 of a block, starts anew: the player looked elsewhere. */
     private static final int LONGEST_LINE = 3 * Spot.BLOCK;
-    private Brush.Point last;
-    /** For how many ticks the player has looked at the same point. */
-    private int stays;
+    private final Line line = new Line();
+    /** Water goes through grass, and so has a line on the wall behind it too. */
+    private final Line behind = new Line();
 
     /** Takes the spots on canvases that a player may paint by the game's own rules. */
     @FunctionalInterface
@@ -27,10 +27,10 @@ public final class Stroke {
         void put(BlockPos pos, Direction side, Spot spot);
     }
 
-    /** Starts a new line, as the player presses the key or looked elsewhere. */
+    /** Starts anew, as the player presses the key or looked elsewhere. */
     public void begin() {
-        last = null;
-        stays = 0;
+        line.begin();
+        behind.begin();
     }
 
     /**
@@ -40,25 +40,46 @@ public final class Stroke {
      */
     public void go(Player player, SprayTool tool, double reach, Spots spots) {
         Aim aim = Aim.of(player, reach).orElse(null);
-        if (aim == null) {
-            begin();
-            return;
+        line.go(player, tool, aim, spots);
+        if (tool.tool() == Spot.Tool.WATER) {
+            behind.go(player, tool, Aim.past(player, reach)
+                .filter(wall -> aim != null && !wall.block().equals(aim.block())).orElse(null), spots);
         }
-        Brush.Point point = aim.point();
-        Brush brush = tool.brush(aim.distance(), player.getUseItem());
-        Brush.Wall wall = new Side(player, aim.side(), spots);
-        stays = point.equals(last) ? stays + 1 : 0;
-        if (last != null && last.isLevelWith(point) && isNear(last, point)) {
-            brush.line(last, point, PUFFS_A_TICK, stays, wall);
-        } else {
-            brush.puff(point, stays, wall);
-        }
-        last = point;
     }
 
-    private static boolean isNear(Brush.Point from, Brush.Point to) {
-        return Math.abs(from.across() - to.across()) <= LONGEST_LINE
-            && Math.abs(from.down() - to.down()) <= LONGEST_LINE;
+    /** What is between two ticks on one wall. */
+    private static final class Line {
+        private Brush.Point last;
+        /** For how many ticks the player has looked at the same point. */
+        private int stays;
+
+        void begin() {
+            last = null;
+            stays = 0;
+        }
+
+        /** @param aim where the player looks, or null where that is nothing with paint */
+        void go(Player player, SprayTool tool, Aim aim, Spots spots) {
+            if (aim == null) {
+                begin();
+                return;
+            }
+            Brush.Point point = aim.point();
+            Brush brush = tool.brush(aim.distance(), player.getUseItem());
+            Brush.Wall wall = new Side(player, aim.side(), spots);
+            stays = point.equals(last) ? stays + 1 : 0;
+            if (last != null && last.isLevelWith(point) && isNear(last, point)) {
+                brush.line(last, point, PUFFS_A_TICK, stays, wall);
+            } else {
+                brush.puff(point, stays, wall);
+            }
+            last = point;
+        }
+
+        private static boolean isNear(Brush.Point from, Brush.Point to) {
+            return Math.abs(from.across() - to.across()) <= LONGEST_LINE
+                && Math.abs(from.down() - to.down()) <= LONGEST_LINE;
+        }
     }
 
     /** Whether a player may use their tool on a side of a block that is loaded, by the game's own rules. */

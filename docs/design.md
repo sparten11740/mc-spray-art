@@ -71,13 +71,16 @@ Built:
   block has one canvas, and its paint is on every part of the model that faces that way, as if sprayed from straight
   ahead. Leaves and plants take color between their holes, and their pattern shows through. An upright plant is sprayed
   on the side that faces the player, where they look through the middle of it. As each of its leaves has the paint of two
-  sides, the eraser and the washer clean all four.
+  sides, the eraser and the washer clean all four there. The washer's water also goes on to the wall behind a plant.
 - Special kinds of blocks: paint on glass, ice and slime is seen from behind too, and is drawn before the see-through
   blocks, which tint it from there. Paint presses into snow, by shading alone. Spray goes past torches, rails, wires,
   signs and the like onto the wall behind them. Chests, beds and others that the game draws as it does creatures hold
   none.
 - What sticks out of its block, as the head of another mod's snowman may, takes the paint near that edge as in a mirror.
   It can't be aimed at, as it is outside of the block's outline.
+- Known gaps: where a leaf has paint of two sides, the newer is on top only until the chunk is sent again. A model is
+  asked as the loader's plain interface has it, so on Fabric one that draws itself through the renderer API shows no
+  paint, and on Forge 1.20.1 one that goes by its neighbors may have paint on other parts than are drawn.
 - More of the same paint builds up. Other paint takes a texel over by chance, the likelier the thicker it lands, and
   never makes it thinner. Edges are speckled and thin paint covers in the end. Nothing blends, as a byte can't hold two
   colors.

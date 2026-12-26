@@ -31,8 +31,18 @@ public record Aim(BlockPos block, Direction side, Brush.Point point, Vec3 at, do
 
     /** None where nothing that holds paint is in reach. */
     public static Optional<Aim> of(Player player, double reach) {
+        return of(player, sight(player, reach));
+    }
+
+    /** The same past anything that one does not bump into, such as grass before a wall. */
+    public static Optional<Aim> past(Player player, double reach) {
+        Vec3 eye = player.getEyePosition();
+        return of(player, player.level().clip(new ClipContext(eye, eye.add(look(player).scale(reach)),
+            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)));
+    }
+
+    private static Optional<Aim> of(Player player, BlockHitResult hit) {
         Level level = player.level();
-        BlockHitResult hit = sight(player, reach);
         BlockPos block = hit.getBlockPos().immutable();
         BlockState state = level.getBlockState(block);
         if (hit.getType() != HitResult.Type.BLOCK || player.isSpectator() || !Walls.holds(state)) {

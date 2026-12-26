@@ -7,12 +7,14 @@ import dev.sprayart.mc.PaintItem;
 import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.ToolMessage;
 import java.util.List;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
@@ -26,6 +28,12 @@ final class ShapeChecks {
     /** How far down one looks for the floor behind a rail, and for the top of a slab, in degrees. */
     private static final float TO_FLOOR = 17;
     private static final float TO_SLAB = 3;
+    /**
+     * How far aside one looks for one half of a plant, in degrees. The game draws a fern up to a quarter of a block
+     * from its place, but its outline stays there, and is missed by a look much farther aside.
+     */
+    private static final float TO_SIDE = 3.4f;
+    private static final int WASHES = 5;
     private final SprayChecks at;
     private final BlockPos wall;
 
@@ -41,6 +49,8 @@ final class ShapeChecks {
         checkPassed();
         checkChanges();
         checkPlants();
+        checkHalfOfAPlant();
+        checkBehindAPlant();
     }
 
     private void checkShapes() {
@@ -51,6 +61,7 @@ final class ShapeChecks {
             Blocks.STONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH),
             Blocks.OAK_FENCE.defaultBlockState(), Blocks.OAK_LEAVES.defaultBlockState(),
             Blocks.FERN.defaultBlockState(), Blocks.COBWEB.defaultBlockState(),
+            Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CropBlock.MAX_AGE),
             lichen.setValue(MultifaceBlock.getFaceProperty(Direction.SOUTH), true),
             snow.setValue(SnowLayerBlock.LAYERS, 7))) {
             at.become(shape);
@@ -90,11 +101,30 @@ final class ShapeChecks {
         require(texels(Direction.UP) > 0, "the top of a slab takes paint");
         at.become(slab(SlabType.DOUBLE));
         require(texels(Direction.UP) == 0, "paint between two slabs does not come out on top");
+        checkUndoAfterCovering();
         at.player.setXRot(0);
         at.become(Blocks.TWISTING_VINES);
         at.spray();
         at.become(Blocks.TWISTING_VINES_PLANT);
         require(texels(Direction.NORTH) > 0, "paint stays on a vine that grows");
+    }
+
+    /** Paint that was cleaned off before its side was covered does not come back there. */
+    private void checkUndoAfterCovering() {
+        ItemStack can = at.player.getMainHandItem();
+        at.become(slab(SlabType.BOTTOM));
+        at.heard(ToolMessage.Kind.WIDTH, 0);
+        at.spray();
+        int painted = texels(Direction.UP);
+        at.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PaintItem.ERASER.item()));
+        at.heard(ToolMessage.Kind.WIDTH, ToolWidth.STEPS - 1);
+        at.spray();
+        int left = texels(Direction.UP);
+        require(painted > 0 && left == 0, "the eraser cleans the top of a slab: " + left + " of " + painted);
+        at.become(slab(SlabType.DOUBLE));
+        at.heard(ToolMessage.Kind.UNDO, 0);
+        require(texels(Direction.UP) == 0, "undo does not bring paint back onto a slab's new top");
+        at.player.setItemInHand(InteractionHand.MAIN_HAND, can);
     }
 
     /** A plant has the paint on its side toward the player, also from above, and is cleaned from all around. */
@@ -114,6 +144,48 @@ final class ShapeChecks {
             require(texels(Direction.NORTH) == 0, cleaner + " cleans a fern from another side");
             at.player.setItemInHand(InteractionHand.MAIN_HAND, can);
         }
+    }
+
+    /** What is erased on the left of a plant stays on its right. */
+    private void checkHalfOfAPlant() {
+        ItemStack can = at.player.getMainHandItem();
+        at.become(Blocks.AIR);
+        at.become(Blocks.FERN);
+        at.heard(ToolMessage.Kind.WIDTH, 0);
+        stand(false);
+        at.player.setYRot(TO_SIDE);
+        at.spray();
+        int half = texels(Direction.NORTH);
+        at.player.setYRot(-TO_SIDE);
+        at.spray();
+        int whole = texels(Direction.NORTH);
+        at.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PaintItem.ERASER.item()));
+        at.spray();
+        int left = texels(Direction.NORTH);
+        require(half > 0 && whole > half, "both halves of a fern take paint: " + half + " and " + whole);
+        require(left < whole && left > half / 2, "the eraser cleans one half of a fern: " + left + " of " + whole);
+        at.player.setItemInHand(InteractionHand.MAIN_HAND, can);
+        at.player.setYRot(0);
+    }
+
+    /** Water goes through a plant, and washes the wall that it reaches. */
+    private void checkBehindAPlant() {
+        ItemStack can = at.player.getMainHandItem();
+        BlockPos before = wall.north();
+        at.become(Blocks.AIR);
+        at.become(Blocks.STONE);
+        at.heard(ToolMessage.Kind.WIDTH, 0);
+        stand(false);
+        at.spray();
+        int painted = texels(Direction.NORTH);
+        at.level.setBlockAndUpdate(before, Blocks.FERN.defaultBlockState());
+        at.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PaintItem.PRESSURE_WASHER.item()));
+        // One tick only thins it.
+        IntStream.range(0, WASHES).forEach(wash -> at.spray());
+        int left = texels(Direction.NORTH);
+        require(left < painted, "water washes the wall behind a fern: " + left + " of " + painted);
+        at.level.setBlockAndUpdate(before, Blocks.AIR.defaultBlockState());
+        at.player.setItemInHand(InteractionHand.MAIN_HAND, can);
     }
 
     /** Has the player look at the middle of a plant, wherever in its block it grows, from the east or the north. */
