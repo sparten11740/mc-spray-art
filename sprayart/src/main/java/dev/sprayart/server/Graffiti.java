@@ -235,6 +235,11 @@ public final class Graffiti {
         return histories;
     }
 
+    static boolean hasPaint(LevelChunk chunk, int key) {
+        ChunkPaint paint = PaintStorage.get().existing(chunk);
+        return paint != null && paint.keys().contains(key);
+    }
+
     /** Changes a canvas in a loaded chunk, has it saved and tells who sees it. Whether anything changed. */
     boolean change(ServerLevel level, LevelChunk chunk, int key, Change change) {
         ChunkPaint paint = PaintStorage.get().orCreate(chunk);

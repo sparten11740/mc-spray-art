@@ -13,7 +13,9 @@ import dev.sprayart.paint.Patch;
 import dev.sprayart.paint.Spot;
 import dev.sprayart.server.Graffiti.Place;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,11 +43,13 @@ public final class Sprayer {
     private int ticked = NONE;
     /** The number of the tick to spray next. The client's last one, or one more for each that it sent none for. */
     private int tick;
+    /** Whether the player was not allowed to paint any of what they aimed at last. */
+    private boolean denied;
     /** Where the stroke began. */
     private ServerLevel level;
 
     /** One side of a block. */
-    private record BlockHit(BlockPos pos, Direction side) {
+    private record BlockHit(ServerLevel level, BlockPos pos, Direction side) {
     }
 
     /** What the mods that protect land said, and the game time until which it holds. */
@@ -59,6 +63,7 @@ public final class Sprayer {
     void begin(ServerPlayer player) {
         stroke.begin();
         level = (ServerLevel) player.level();
+        denied = false;
     }
 
     /** Whether the stroke is not over. Before 1.21.11 a tool stays in use as its player dies or goes elsewhere. */
@@ -68,6 +73,7 @@ public final class Sprayer {
 
     void spray(ServerPlayer player, SprayTool tool) {
         if (isBanned(player)) {
+            denied = true;
             return;
         }
         Jet jet = tool.jet(player);
@@ -76,8 +82,10 @@ public final class Sprayer {
         } else if (jet.entity() instanceof ServerPlayer other) {
             graffiti.stains().spray(player, other, CanPaint.of(player.getUseItem()));
         }
+        Set<Boolean> allowed = new HashSet<>();
         stroke.go(player, tool, tick, jet.free(tool.reach()),
-            (pos, side, spot) -> paint(player, level, new BlockHit(pos, side), spot));
+            (pos, side, spot) -> allowed.add(paint(player, new BlockHit(level, pos, side), spot)));
+        denied = allowed.isEmpty() ? denied : !allowed.contains(true);
         tick = (tick + 1) % DoneMessage.TICKS;
     }
 
@@ -90,14 +98,14 @@ public final class Sprayer {
     /** Ends a tick, once its paint was sent. */
     void answer(ServerPlayer player) {
         if (ticked >= 0) {
-            Platform.get().sendPaint(player, new DoneMessage(ticked).encode());
+            Platform.get().sendPaint(player, new DoneMessage(ticked, denied).encode());
             ticked = NONE;
         }
     }
 
     /** What water does on its way to the wall. */
     private void splash(ServerPlayer player, ServerLevel level, Jet jet, double reach) {
-        Predicate<BlockPos> may = pos -> mayUse(player, level, new BlockHit(pos, Direction.UP));
+        Predicate<BlockPos> may = pos -> mayUse(player, new BlockHit(level, pos, Direction.UP));
         Water.dowse(player, level, jet, may);
         if (jet.entity() != null) {
             Water.hit(player, level, jet, reach, may);
@@ -135,36 +143,41 @@ public final class Sprayer {
     }
 
     private void undo(ServerPlayer player, ServerLevel level, Place place, Patch patch) {
-        BlockHit block = new BlockHit(Graffiti.pos(place), Direction.from3DDataValue(ChunkPaint.face(place.key())));
-        if (place.level().equals(level.dimension()) && mayPaint(player, level, block)) {
+        Direction side = Direction.from3DDataValue(ChunkPaint.face(place.key()));
+        BlockHit block = new BlockHit(level, Graffiti.pos(place), side);
+        if (place.level().equals(level.dimension()) && mayPaint(player, block)) {
             graffiti.undo(level, place, patch);
         }
     }
 
-    private void paint(ServerPlayer player, ServerLevel level, BlockHit block, Spot spot) {
+    /** Whether the player may paint there, also where the spot changes nothing. */
+    private boolean paint(ServerPlayer player, BlockHit block, Spot spot) {
         BlockPos pos = block.pos;
-        LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-        if (chunk == null || !isAllowed(player, level, block)) {
-            return;
+        LevelChunk chunk = block.level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        if (chunk == null || !isAllowed(player, block)) {
+            return false;
         }
         int key = ChunkPaint.key(pos.getX() & 15, pos.getY(), pos.getZ() & 15, block.side.get3DDataValue());
-        Place place = new Place(level.dimension(), pos.getX() >> 4, pos.getZ() >> 4, key);
-        graffiti.change(level, chunk, key, paint -> graffiti.histories().record(player.getUUID(), place,
-            patch -> paint.paint(key, spot, patch)));
+        if (spot.tool() == Spot.Tool.CAN || Graffiti.hasPaint(chunk, key)) {
+            Place place = new Place(block.level.dimension(), pos.getX() >> 4, pos.getZ() >> 4, key);
+            graffiti.change(block.level, chunk, key, paint -> graffiti.histories().record(player.getUUID(), place,
+                patch -> paint.paint(key, spot, patch)));
+        }
+        return true;
     }
 
-    private boolean mayPaint(ServerPlayer player, ServerLevel level, BlockHit block) {
-        return level.isInWorldBounds(block.pos) && Walls.isOpen(level, block.pos, block.side)
-            && mayUse(player, level, block);
+    private boolean mayPaint(ServerPlayer player, BlockHit block) {
+        return block.level.isInWorldBounds(block.pos) && Walls.isOpen(block.level, block.pos, block.side)
+            && mayUse(player, block);
     }
 
     /** Whether the player may use a tool there, by the game and by the mods that protect land. */
-    private boolean mayUse(ServerPlayer player, ServerLevel level, BlockHit block) {
-        return Stroke.isAllowed(player, block.pos, block.side) && isAllowed(player, level, block);
+    private boolean mayUse(ServerPlayer player, BlockHit block) {
+        return Stroke.isAllowed(player, block.pos, block.side) && isAllowed(player, block);
     }
 
-    private boolean isAllowed(ServerPlayer player, ServerLevel level, BlockHit block) {
-        long now = level.getGameTime();
+    private boolean isAllowed(ServerPlayer player, BlockHit block) {
+        long now = block.level.getGameTime();
         answers.values().removeIf(answer -> answer.until <= now);
         return answers.computeIfAbsent(block, asked -> new Answer(ask(player, asked), now + ANSWER_HOLDS)).yes;
     }

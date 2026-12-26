@@ -80,7 +80,8 @@ Built:
   It can't be aimed at, as it is outside of the block's outline.
 - Known gaps: where a leaf has paint of two sides, the newer is on top only until the chunk is sent again. A model is
   asked as the loader's plain interface has it, so on Fabric one that draws itself through the renderer API shows no
-  paint, and on Forge 1.20.1 one that goes by its neighbors may have paint on other parts than are drawn.
+  paint, and on Forge 1.20.1 one that goes by its neighbors may have paint on other parts than are drawn. On NeoForge
+  such a model is asked again only once its own block changes.
 - More of the same paint builds up. Other paint takes a texel over by chance, the likelier the thicker it lands, and
   never makes it thinner. Edges are speckled and thin paint covers in the end. Nothing blends, as a byte can't hold two
   colors.
@@ -183,12 +184,12 @@ Built:
 
 A painter sees their own paint at once. Their client works out the same stroke with the same code (`mc/Stroke`), and
 puts it on top of what the server told (`paint/Sketch`). Speckles come from the place on the wall and the number of the
-client's tick, so both sides have the same ones. After the paint of a tick the server sends one byte, the last tick it
-heard of, and the client drops its guesses up to there: what the server sent holds, right or wrong. Mostly it is what
+client's tick, so both sides have the same ones. After the paint of a tick the server sends the number of the last tick
+it heard of, and the client drops its guesses up to there: what the server sent holds, right or wrong. Mostly it is what
 was guessed, and nothing is drawn anew. Without an answer they go after 5 seconds, and there are no new ones after 2.
-Where the server refuses paint three times, for a ban or protected land, the client stops guessing until the key is
-pressed again. Along the border of a claim the refused side may flicker while the other is painted. Undo, others' paint
-and what paint costs are the server's alone.
+The same byte says whether the player may not paint where they aimed, for a ban or protected land. The client guesses
+nothing then, until it hears that they may. Along the border of a claim the refused side may flicker while the other is
+painted. Undo, others' paint and what paint costs are the server's alone.
 
 ## Moderation
 

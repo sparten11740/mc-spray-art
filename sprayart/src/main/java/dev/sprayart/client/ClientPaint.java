@@ -12,7 +12,6 @@ import dev.sprayart.paint.Sketch;
 import dev.sprayart.paint.Spot;
 import dev.sprayart.paint.Texel;
 import java.util.Collection;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -229,18 +228,11 @@ final class ClientPaint {
         }
     }
 
-    /**
-     * The server is done with a tick of this client. What it made of all that was guessed until then, which is painted
-     * where any of it is.
-     */
-    Sketch.Answer answered(int tick, PaintAtlas atlas) {
-        Set<Sketch.Answer> answers = EnumSet.noneOf(Sketch.Answer.class);
+    /** The server is done with a tick of this client, and told all that came of it. */
+    void answered(int tick, PaintAtlas atlas) {
         for (ClientCanvas canvas : List.copyOf(guessedOn)) {
-            Sketch.Answer answer = canvas.sketch.answered(tick);
-            if (answer != Sketch.Answer.NONE) {
-                answers.add(answer);
-                show(canvas, atlas);
-            }
+            canvas.sketch.answered(tick);
+            show(canvas, atlas);
             if (!canvas.sketch.isOpen()) {
                 guessedOn.remove(canvas);
             }
@@ -248,8 +240,6 @@ final class ClientPaint {
                 chunks.remove(place(canvas.chunk.x, canvas.chunk.z), canvas.chunk);
             }
         }
-        return answers.contains(Sketch.Answer.PAINTED) ? Sketch.Answer.PAINTED
-            : answers.isEmpty() ? Sketch.Answer.NONE : Sketch.Answer.REFUSED;
     }
 
     /** Whether the player paints, so that some canvases show more than the server told. */

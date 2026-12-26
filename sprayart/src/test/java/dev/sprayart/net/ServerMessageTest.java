@@ -17,7 +17,7 @@ final class ServerMessageTest {
     @Test
     void everyMessageReadsBack() {
         Stain stain = new Stain(Paint.of(3), Stain.LONGEST, true);
-        for (ServerMessage message : List.of(new DoneMessage(0), new DoneMessage(DoneMessage.TICKS - 1),
+        for (ServerMessage message : List.of(new DoneMessage(0, false), new DoneMessage(DoneMessage.TICKS - 1, true),
             new StainMessage(new UUID(-5, 7), stain), new StainMessage(new UUID(1, 2), stain.washed()))) {
             assertEquals(message, ServerMessage.decode(message.encode()));
         }
@@ -32,7 +32,7 @@ final class ServerMessageTest {
         tooLong[18] = 0x7F;
         byte[] noEdge = stain.clone();
         noEdge[20] = 2;
-        for (byte[] bytes : new byte[][] {{}, {-1}, {3}, {DONE}, {DONE, -1}, {DONE, 1, 1}, {STAIN}, noPaint, tooLong,
+        for (byte[] bytes : new byte[][] {{}, {-1}, {3}, {DONE}, {DONE, 1, 1}, {STAIN}, noPaint, tooLong,
             noEdge}) {
             assertThrows(IllegalArgumentException.class, () -> ServerMessage.decode(bytes));
         }

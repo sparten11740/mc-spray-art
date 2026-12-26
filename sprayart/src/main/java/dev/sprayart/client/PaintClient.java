@@ -95,7 +95,7 @@ public final class PaintClient {
         if (message instanceof PaintMessage painted) {
             paint.apply(painted, atlas);
         } else if (message instanceof DoneMessage done) {
-            guesses.done(done.tick());
+            guesses.done(done);
         } else if (message instanceof StainMessage stain) {
             StainedPlayers.tell(stain);
         }

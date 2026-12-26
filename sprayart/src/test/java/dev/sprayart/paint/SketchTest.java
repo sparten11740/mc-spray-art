@@ -1,11 +1,9 @@
 package dev.sprayart.paint;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.sprayart.paint.Sketch.Answer;
 import org.junit.jupiter.api.Test;
 
 /** What a painter sees between their own spots and the server's answers. */
@@ -50,11 +48,10 @@ class SketchTest {
         assertSeen(spot(LEFT));
         assertFalse(sketch.isBare());
         sketch.tell(look(spot(LEFT)));
-        assertEquals(Answer.PAINTED, sketch.answered(1));
+        sketch.answered(1);
         assertFalse(sketch.takeChange(), "what was guessed right needs no new look");
         assertSeen(spot(LEFT));
         assertFalse(sketch.isOpen());
-        assertEquals(Answer.NONE, sketch.answered(2));
     }
 
     @Test
@@ -62,7 +59,7 @@ class SketchTest {
         sketch.guess(1, spot(LEFT));
         sketch.guess(2, spot(RIGHT));
         sketch.tell(look(spot(LEFT)));
-        assertEquals(Answer.PAINTED, sketch.answered(1));
+        sketch.answered(1);
         assertTrue(sketch.isOpen());
         assertSeen(spot(LEFT), spot(RIGHT));
     }
@@ -71,17 +68,18 @@ class SketchTest {
     void whatTheServerRefusesGoes() {
         sketch.guess(1, spot(LEFT));
         assertTrue(sketch.takeChange());
-        assertEquals(Answer.REFUSED, sketch.answered(1));
+        sketch.answered(1);
         assertTrue(sketch.takeChange());
         assertTrue(sketch.isBare());
         assertSeen();
     }
 
     @Test
-    void paintFromBeforeIsNoAnswer() {
+    void whatWasThereBeforeComesBack() {
         sketch.tell(look(spot(RIGHT)));
         sketch.guess(1, spot(LEFT));
-        assertEquals(Answer.REFUSED, sketch.answered(1));
+        assertSeen(spot(RIGHT), spot(LEFT));
+        sketch.answered(1);
         assertSeen(spot(RIGHT));
     }
 
@@ -97,7 +95,7 @@ class SketchTest {
         assertTrue(sketch.takeChange());
         sketch.guess(1, spot);
         assertFalse(sketch.takeChange());
-        assertEquals(Answer.NONE, sketch.answered(1));
+        sketch.answered(1);
         assertFalse(sketch.isOpen());
     }
 
@@ -109,11 +107,11 @@ class SketchTest {
         assertTrue(sketch.takeChange());
         sketch.tell(look(spot(RIGHT), spot(LEFT)));
         assertFalse(sketch.takeChange());
-        assertEquals(Answer.PAINTED, sketch.answered(1));
+        sketch.answered(1);
         assertTrue(sketch.takeChange());
         assertSeen(spot(RIGHT), spot(LEFT), spot(LEFT));
         sketch.tell(look(spot(RIGHT)));
-        assertEquals(Answer.PAINTED, sketch.answered(2));
+        sketch.answered(2);
         assertSeen(spot(RIGHT));
         sketch.tell(new byte[0]);
         assertTrue(sketch.takeChange());

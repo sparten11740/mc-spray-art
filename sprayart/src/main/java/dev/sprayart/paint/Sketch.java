@@ -14,17 +14,12 @@ public final class Sketch {
     private final Deque<Guess> guesses = new ArrayDeque<>(0);
     /** How it looks with these, kept while the player's tool is on it, or null. */
     private Canvas guessed;
-    /** Whether the server told of it since it last answered. */
-    private boolean told;
     /** Whether it looks another way since this was asked. */
     private boolean changed;
 
     /** A spot that the player's tool puts there in some tick. */
     private record Guess(int tick, Spot spot) {
     }
-
-    /** What the server made of guesses. */
-    public enum Answer { NONE, PAINTED, REFUSED }
 
     /** What the player sees, not to be changed, or null where it can't be read. */
     public Canvas seen() {
@@ -54,7 +49,6 @@ public final class Sketch {
      */
     public void tell(byte[] now) {
         look = now;
-        told = true;
         if (guesses.isEmpty()) {
             guessed = null;
             changed = true;
@@ -65,19 +59,14 @@ public final class Sketch {
     public void guess(int tick, Spot spot) {
         guessed = seen();
         if (guessed != null && spot.paint(guessed)) {
-            // What it told before is no answer to this.
-            told &= !guesses.isEmpty();
             guesses.add(new Guess(tick, spot));
             changed = true;
         }
     }
 
     /** The server is done with a tick, so what it told shows all that came of the guesses up to then. */
-    public Answer answered(int tick) {
-        Answer answer = Answer.NONE;
+    public void answered(int tick) {
         if (guesses.removeIf(guess -> guess.tick <= tick)) {
-            answer = told ? Answer.PAINTED : Answer.REFUSED;
-            told = false;
             Canvas before = guessed;
             guessed = null;
             Canvas now = seen();
@@ -90,6 +79,5 @@ public final class Sketch {
         if (guesses.isEmpty()) {
             guessed = null;
         }
-        return answer;
     }
 }

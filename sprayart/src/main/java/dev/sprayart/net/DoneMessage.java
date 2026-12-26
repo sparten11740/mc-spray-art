@@ -3,8 +3,10 @@ package dev.sprayart.net;
 /**
  * Tells a client that the server has done all it does for one of its ticks, by the number the client gave it. The paint
  * that came of it was sent before.
+ *
+ * @param denied whether the player is not allowed to paint where they aimed last
  */
-public record DoneMessage(int tick) implements ServerMessage {
+public record DoneMessage(int tick, boolean denied) implements ServerMessage {
     /** The numbers of ticks start over there. */
     public static final int TICKS = 128;
 
@@ -21,13 +23,13 @@ public record DoneMessage(int tick) implements ServerMessage {
 
     @Override
     public byte[] body() {
-        return new byte[] {(byte) tick};
+        return new byte[] {(byte) (denied ? tick + TICKS : tick)};
     }
 
     static DoneMessage decode(byte[] body) {
         if (body.length != 1) {
             throw new IllegalArgumentException("Not the number of a tick");
         }
-        return new DoneMessage(body[0]);
+        return new DoneMessage(body[0] & TICKS - 1, body[0] < 0);
     }
 }

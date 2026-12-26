@@ -7,7 +7,6 @@ import dev.sprayart.mc.Stroke;
 import dev.sprayart.net.DoneMessage;
 import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.Paint;
-import dev.sprayart.paint.Sketch;
 import java.util.Objects;
 import java.util.function.Consumer;
 import net.minecraft.client.player.LocalPlayer;
@@ -22,8 +21,6 @@ final class Guesses {
     private static final int LONGEST = 100;
     /** Nor are there more once an answer takes longer than this, as each would have all of them painted again. */
     private static final int SLOW = 40;
-    /** After so many answers without any paint the server does not let the player paint, for a reason of its own. */
-    private static final int REFUSALS = 3;
     private final ClientPaint paint;
     private final PaintAtlas atlas;
     private final Consumer<ToolMessage> toServer;
@@ -33,7 +30,10 @@ final class Guesses {
     private int left;
     /** The paint that the stroke began with, or null for a tool without any. With another the server ends it. */
     private Paint begun;
-    private int refusals;
+    /** Whether the server doesn't let the player paint where they aimed last, for a reason of its own. */
+    private boolean denied;
+    /** The tick that the stroke began in. */
+    private int first;
     /** How many ticks the server has yet to answer. */
     private int waiting;
 
@@ -54,14 +54,15 @@ final class Guesses {
         }
         if (player.getUseItemRemainingTicks() > left) {
             stroke.begin();
-            refusals = 0;
+            denied = false;
+            first = now;
             begun = paint(held);
         }
         left = player.getUseItemRemainingTicks();
         toServer.accept(new ToolMessage(ToolMessage.Kind.TICK, now % DoneMessage.TICKS));
         waiting++;
         boolean goesOn = Objects.equals(begun, paint(held)) && (begun == null || CanLoad.hasPaint(player, held));
-        if (goesOn && waiting <= SLOW && refusals < REFUSALS) {
+        if (goesOn && waiting <= SLOW && !denied) {
             stroke.go(player, tool, now % DoneMessage.TICKS, tool.jet(player).free(tool.reach()),
                 (pos, side, spot) -> paint.guess(pos, side, spot, now, atlas));
         }
@@ -77,11 +78,9 @@ final class Guesses {
     }
 
     /** The server is done with a tick, and has sent what came of it. */
-    void done(int tick) {
-        waiting = Math.floorMod(now - tick, DoneMessage.TICKS);
-        Sketch.Answer answer = paint.answered(now - waiting, atlas);
-        if (answer != Sketch.Answer.NONE) {
-            refusals = answer == Sketch.Answer.REFUSED ? refusals + 1 : 0;
-        }
+    void done(DoneMessage done) {
+        waiting = Math.floorMod(now - done.tick(), DoneMessage.TICKS);
+        paint.answered(now - waiting, atlas);
+        denied = done.denied() && now - waiting >= first;
     }
 }
