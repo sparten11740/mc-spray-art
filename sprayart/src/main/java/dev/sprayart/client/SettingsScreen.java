@@ -24,7 +24,9 @@ public final class SettingsScreen extends Screen {
 
     @Override
     protected void init() {
-        addRenderableWidget(new StringWidget(0, TOP, width, font.lineHeight, title, font));
+        // Some versions center a text in its widget, and others don't.
+        int wide = font.width(title);
+        addRenderableWidget(new StringWidget((width - wide) / 2, TOP, wide, font.lineHeight, title, font));
         addRenderableWidget(Button.builder(pixels(), SettingsScreen::changePixels)
             .bounds((width - WIDE) / 2, height / 3, WIDE, HIGH)
             .tooltip(Tooltip.create(Component.translatable("screen.sprayart.pixels.about"))).build());
