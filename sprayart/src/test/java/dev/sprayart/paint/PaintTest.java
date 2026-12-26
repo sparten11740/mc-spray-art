@@ -2,6 +2,7 @@ package dev.sprayart.paint;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -44,6 +45,18 @@ final class PaintTest {
         assertFalse(Paint.exists(Paint.mixed(Finish.NEON, 0xFFFFFF).index() + 1));
         assertFalse(Paint.exists(Paint.INDICES));
         assertThrows(IllegalArgumentException.class, () -> Paint.mixed(Finish.MATTE, 0x1000000));
+    }
+
+    /** A can asks by name for each part of its picture, in each frame. */
+    @Test
+    void aNameIsReadOnce() {
+        for (int rgb = 1; rgb < 500; rgb++) {
+            String id = Paint.mixed(Finish.NEON, rgb).id();
+            assertEquals(rgb, Paint.of(id, RED).rgb());
+            assertSame(Paint.of(id, RED), Paint.of(id, RED));
+        }
+        assertEquals(RED, Paint.of("neon.none", RED));
+        assertEquals(Paint.mixed(Finish.NEON, 1), Paint.of("neon.none", Paint.mixed(Finish.NEON, 1)));
     }
 
     @Test

@@ -35,6 +35,13 @@ public record Paint(Finish finish, PaintColor color, int rgb) {
     private static final Map<String, Paint> BY_ID = Stream.of(ALL).filter(Objects::nonNull)
         .collect(Collectors.toUnmodifiableMap(Paint::id, paint -> paint));
 
+    /** The names that were last read, each where its hash puts it, as the game asks a can many times a frame. */
+    private static final Named[] NAMED = new Named[64];
+
+    /** What a name that is none of the game's paints stands for, which is null where it is no paint at all. */
+    private record Named(String id, Paint paint) {
+    }
+
     public Paint {
         if (color == null ? rgb < 0 || rgb > WHITE : !finish.has(color) || rgb != finish.rgb(color)) {
             throw new IllegalArgumentException("No " + finish + " paint is " + color + " " + rgb);
@@ -75,9 +82,22 @@ public record Paint(Finish finish, PaintColor color, int rgb) {
     /** The paint of that id, or the other one where there is none. */
     public static Paint of(String id, Paint otherwise) {
         Paint known = BY_ID.get(id);
-        return known != null ? known : Stream.of(FINISHES).filter(finish -> id.startsWith(prefix(finish)))
+        if (known != null) {
+            return known;
+        }
+        int at = id.hashCode() & NAMED.length - 1;
+        Named named = NAMED[at];
+        if (named == null || !named.id.equals(id)) {
+            named = new Named(id, read(id));
+            NAMED[at] = named;
+        }
+        return named.paint != null ? named.paint : otherwise;
+    }
+
+    private static Paint read(String id) {
+        return Stream.of(FINISHES).filter(finish -> id.startsWith(prefix(finish)))
             .flatMap(finish -> color(id.substring(prefix(finish).length())).map(rgb -> mixed(finish, rgb)).stream())
-            .findAny().orElse(otherwise);
+            .findAny().orElse(null);
     }
 
     /** A color from six digits, as in web pages, or nothing where it is something else. */
