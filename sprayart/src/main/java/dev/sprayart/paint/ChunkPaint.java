@@ -134,8 +134,12 @@ public final class ChunkPaint {
      * @param patch notes what changed, to be undone, and whose it is
      */
     public boolean paint(int key, Spot spot, Patch patch) {
-        return (entries.containsKey(key) || entries.size() < MOST_CANVASES)
-            && change(key, canvas -> spot.paint(canvas, patch));
+        return hasRoom(key) && change(key, canvas -> spot.paint(canvas, patch));
+    }
+
+    /** Whether there is a canvas, or may be one. */
+    public boolean hasRoom(int key) {
+        return entries.containsKey(key) || entries.size() < MOST_CANVASES;
     }
 
     /**

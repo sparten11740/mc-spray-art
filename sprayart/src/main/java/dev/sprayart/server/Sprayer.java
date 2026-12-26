@@ -153,7 +153,7 @@ public final class Sprayer {
         }
     }
 
-    /** Whether the player may paint there, also where the spot changes nothing. */
+    /** Whether the player may paint there, and the chunk has room for it, also where the spot changes nothing. */
     private boolean paint(ServerPlayer player, BlockHit block, Spot spot) {
         BlockPos pos = block.pos;
         LevelChunk chunk = block.level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
@@ -166,7 +166,7 @@ public final class Sprayer {
             graffiti.change(block.level, chunk, key, paint -> graffiti.histories().record(player.getUUID(), place,
                 patch -> paint.paint(key, spot, patch)));
         }
-        return true;
+        return spot.tool() != Spot.Tool.CAN || Graffiti.hasRoom(chunk, key);
     }
 
     boolean mayWipe(ServerPlayer player, Aim aim) {

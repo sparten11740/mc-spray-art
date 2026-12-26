@@ -180,8 +180,9 @@ final class ChunkPaintTest {
         for (int at = 0; at < ChunkPaint.MOST_CANVASES; at++) {
             assertTrue(spray(paint, ChunkPaint.key(at % 16, at / 256, at / 16 % 16, 1), ANNA, BIG));
         }
-        assertFalse(spray(paint, KEY, ANNA, BIG));
+        assertFalse(paint.hasRoom(KEY) || spray(paint, KEY, ANNA, BIG));
         int first = ChunkPaint.key(0, 0, 0, 1);
+        assertTrue(paint.hasRoom(first));
         assertTrue(spray(paint, first, BEN, new Spot(128, 128, 99, 4, 5, 2)));
         assertTrue(paint.paint(first, Spot.cleaning(Spot.Tool.ERASER, 128, 128, 128, 1, 0), erased));
         assertTrue(spray(paint, KEY, ANNA, BIG));
