@@ -70,9 +70,11 @@ public final class Sketch {
             Canvas before = guessed;
             guessed = null;
             Canvas now = seen();
-            if (now != null) {
-                guesses.forEach(guess -> guess.spot.paint(now));
+            if (now == null) {
+                // What can't be read shows no guesses.
+                guesses.clear();
             }
+            guesses.forEach(guess -> guess.spot.paint(now));
             guessed = now;
             changed |= now == null || !now.looksLike(before);
         }

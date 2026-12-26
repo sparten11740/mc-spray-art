@@ -1,7 +1,9 @@
 package dev.sprayart.net;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Stain;
@@ -36,5 +38,12 @@ final class ServerMessageTest {
             noEdge}) {
             assertThrows(IllegalArgumentException.class, () -> ServerMessage.decode(bytes));
         }
+    }
+
+    @Test
+    void anAnswerKnowsItsTickAlsoOnceTheNumbersStartOver() {
+        DoneMessage done = new DoneMessage(3, false);
+        assertTrue(done.isFor(3) && done.isFor(3 + 5 * DoneMessage.TICKS));
+        assertFalse(done.isFor(4));
     }
 }

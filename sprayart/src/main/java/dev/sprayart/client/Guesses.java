@@ -7,6 +7,8 @@ import dev.sprayart.net.DoneMessage;
 import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Spot;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Objects;
 import java.util.function.Consumer;
 import net.minecraft.client.player.LocalPlayer;
@@ -36,8 +38,8 @@ final class Guesses {
     private boolean denied;
     /** The tick that the stroke began in. */
     private int first;
-    /** How many ticks the server has yet to answer. */
-    private int waiting;
+    /** The ticks that the server has yet to answer, the oldest first. */
+    private final Deque<Integer> waiting = new ArrayDeque<>();
 
     Guesses(ClientPaint paint, PaintAtlas atlas, Consumer<ToolMessage> toServer) {
         this.paint = paint;
@@ -62,9 +64,9 @@ final class Guesses {
         }
         left = player.getUseItemRemainingTicks();
         toServer.accept(new ToolMessage(ToolMessage.Kind.TICK, now % DoneMessage.TICKS));
-        waiting++;
+        waiting.add(now);
         boolean goesOn = Objects.equals(begun, paint(held)) && tool.hasSupply(player, held);
-        boolean guesses = goesOn && waiting <= SLOW && !denied;
+        boolean guesses = goesOn && waiting.size() <= SLOW && !denied;
         // The line goes on without guesses too, or the next one would start where the last one was.
         stroke.go(player, tool, now % DoneMessage.TICKS, tool.jet(player).free(tool.reach()),
             guesses ? (pos, side, spot) -> guess(player, pos, side, spot) : (pos, side, spot) -> { });
@@ -82,13 +84,23 @@ final class Guesses {
 
     /** The player is in another level, or on another server. */
     void clear() {
-        waiting = 0;
+        waiting.clear();
+        denied = false;
     }
 
-    /** The server is done with a tick, and has sent what came of it. */
+    /**
+     * The server is done with a tick, and has sent what came of it. It answers in order, and where two of them came at
+     * once only the later one. So the oldest of that number is meant, however long it took.
+     */
     void done(DoneMessage done) {
-        waiting = Math.floorMod(now - done.tick(), DoneMessage.TICKS);
-        paint.answered(now - waiting, atlas);
-        denied = done.denied() && now - waiting >= first;
+        if (waiting.stream().noneMatch(done::isFor)) {
+            return;
+        }
+        int tick = waiting.remove();
+        while (!done.isFor(tick)) {
+            tick = waiting.remove();
+        }
+        paint.answered(tick, atlas);
+        denied = done.denied() && tick >= first;
     }
 }

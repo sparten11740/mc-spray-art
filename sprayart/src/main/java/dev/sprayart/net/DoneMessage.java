@@ -16,6 +16,11 @@ public record DoneMessage(int tick, boolean denied) implements ServerMessage {
         }
     }
 
+    /** Whether it may be about a tick, by the client's own count, of which it has only the end. */
+    public boolean isFor(int counted) {
+        return counted % TICKS == tick;
+    }
+
     @Override
     public Kind kind() {
         return Kind.DONE;

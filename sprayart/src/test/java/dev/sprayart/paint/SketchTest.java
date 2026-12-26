@@ -2,6 +2,7 @@ package dev.sprayart.paint;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -72,6 +73,17 @@ class SketchTest {
         assertTrue(sketch.takeChange());
         assertTrue(sketch.isBare());
         assertSeen();
+    }
+
+    @Test
+    void whatCannotBeReadShowsNoGuesses() {
+        sketch.guess(1, spot(LEFT));
+        sketch.guess(2, spot(RIGHT));
+        sketch.tell(new byte[] {-1});
+        sketch.answered(1);
+        assertNull(sketch.seen());
+        sketch.tell(new byte[0]);
+        assertTrue(sketch.isBare());
     }
 
     @Test
