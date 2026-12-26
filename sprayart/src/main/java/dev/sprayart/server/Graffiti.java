@@ -138,11 +138,11 @@ public final class Graffiti {
         }
     }
 
-    /** Takes a canvas away for good, so that no undo brings it back. */
+    /** Takes a canvas away for good, so that no undo brings it back, also not one that was cleaned before. */
     private void remove(PaintedChunk painted, int key) {
+        histories.forgetPlace(new Place(painted.level.dimension(), painted.x, painted.z, key));
         ChunkPaint paint = PaintStorage.get().existing(painted.chunk);
         if (paint != null && paint.remove(key)) {
-            histories.forgetPlace(new Place(painted.level.dimension(), painted.x, painted.z, key));
             PaintStorage.get().changed(painted.chunk);
             sync.touched(painted.level, painted.chunk, key, true);
         }
