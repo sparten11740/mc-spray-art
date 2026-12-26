@@ -9,37 +9,77 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * The spot on a wall that a player looks at.
  *
- * @param distance from the player's eyes, in blocks
+ * @param at where their look meets the block
+ * @param distance of that from the player's eyes, in blocks
  */
-public record Aim(BlockPos block, Direction side, Brush.Point point, double distance) {
-    /** How far a hit may be off the side of a block, or of a pane, to count as on it. */
-    private static final double ON_FACE = 1e-4;
+public record Aim(BlockPos block, Direction side, Brush.Point point, Vec3 at, double distance) {
+    /** How far from the edge of its block a spot is at least, so that it is not on the next one. */
+    private static final double EDGE = 1e-6;
 
-    /** None where nothing is in reach, or only the inner side of stairs, say, which no canvas is on. */
+    /** None where nothing that holds paint is in reach. */
     public static Optional<Aim> of(Player player, double reach) {
-        Vec3 eye = player.getEyePosition();
-        // Where the client says it looks. The game's own view goes by the head, which turns a tick later.
-        Vec3 look = Vec3.directionFromRotation(player.getXRot(), player.getYRot());
-        BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(look.scale(reach)),
-            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        if (hit.getType() != HitResult.Type.BLOCK || player.isSpectator()
-            || !isOnFace(hit, Walls.within(player.level().getBlockState(hit.getBlockPos())))) {
+        Level level = player.level();
+        BlockHitResult hit = sight(player, reach);
+        BlockPos block = hit.getBlockPos().immutable();
+        BlockState state = level.getBlockState(block);
+        if (hit.getType() != HitResult.Type.BLOCK || player.isSpectator() || !Walls.holds(state)) {
             return Optional.empty();
         }
-        Vec3 at = hit.getLocation();
-        BlockPos block = hit.getBlockPos().immutable();
-        Face face = Face.of(hit.getDirection().get3DDataValue());
+        BlockHitResult sprayed = Walls.kind(state).sprayed(hit, player);
+        Face face = Face.of(sprayed.getDirection().get3DDataValue());
+        Vec3 offset = offset(state, level, block);
+        Vec3 at = sprayed.getLocation().subtract(offset);
+        double x = within(at.x, block.getX()) + offset.x;
+        double y = within(at.y, block.getY()) + offset.y;
+        double z = within(at.z, block.getZ()) + offset.z;
         Brush.Point point = new Brush.Point(face, face.depth(new Face.Cell(block.getX(), block.getY(), block.getZ())),
-            face.across(at.x, at.y, at.z), face.down(at.x, at.y, at.z));
-        return Optional.of(new Aim(block, hit.getDirection(), point, eye.distanceTo(at)));
+            face.across(x, y, z), face.down(x, y, z));
+        return Optional.of(new Aim(block, sprayed.getDirection(), point, hit.getLocation(),
+            player.getEyePosition().distanceTo(hit.getLocation())));
+    }
+
+    /** What ends a spray from a player's eyes: the first that holds paint, or that one bumps into. */
+    public static BlockHitResult sight(Player player, double reach) {
+        Vec3 eye = player.getEyePosition();
+        return player.level().clip(new Sight(eye, eye.add(look(player).scale(reach)), player));
+    }
+
+    /** Where the client says it looks. The game's own view goes by the head, which turns a tick later. */
+    public static Vec3 look(Player player) {
+        return Vec3.directionFromRotation(player.getXRot(), player.getYRot());
+    }
+
+    /** A spot as it is on a block's canvas. A flower's is where the flower is, not in the middle of its block. */
+    public static Spot on(BlockGetter level, BlockPos pos, Direction side, Spot spot) {
+        Vec3 offset = offset(level.getBlockState(pos), level, pos);
+        Face face = Face.of(side.get3DDataValue());
+        return spot.moved((int) -face.across(offset.x, offset.y, offset.z),
+            (int) -face.down(offset.x, offset.y, offset.z));
+    }
+
+    /** How far from its place the game draws a block, as it does with most plants. */
+    public static Vec3 offset(BlockState state, BlockGetter level, BlockPos pos) {
+        //? if >=1.21.11 {
+        /*return state.getOffset(pos);
+        *///?} else
+        return state.getOffset(level, pos);
+    }
+
+    private static double within(double at, int block) {
+        return Math.max(block + EDGE, Math.min(block + 1 - EDGE, at));
     }
 
     /** The canvas's key in its chunk. */
@@ -48,21 +88,30 @@ public record Aim(BlockPos block, Direction side, Brush.Point point, double dist
     }
 
     /** What the canvas has where the player looks. */
-    public byte texel(Canvas canvas) {
-        return canvas.get(texel(point.across()), texel(point.down()));
+    public byte texel(BlockGetter level, Canvas canvas) {
+        Vec3 offset = offset(level.getBlockState(block), level, block);
+        return canvas.get(texel(point.across() - point.face().across(offset.x, offset.y, offset.z)),
+            texel(point.down() - point.face().down(offset.x, offset.y, offset.z)));
     }
 
     private static int texel(long at) {
         return (int) Math.floorMod(at, (long) Spot.BLOCK) * Canvas.SIZE / Spot.BLOCK;
     }
 
-    /** @param within how far within its block the face is */
-    private static boolean isOnFace(BlockHitResult hit, double within) {
-        Direction side = hit.getDirection();
-        BlockPos pos = hit.getBlockPos();
-        double at = side.getAxis().choose(hit.getLocation().x - pos.getX(), hit.getLocation().y - pos.getY(),
-            hit.getLocation().z - pos.getZ());
-        double face = side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 - within : within;
-        return Math.abs(at - face) < ON_FACE;
+    /** Meets whatever holds paint, and is stopped by what one bumps into. */
+    private static final class Sight extends ClipContext {
+        /** Grass around one's head does not get in the way. */
+        private final BlockPos head;
+
+        Sight(Vec3 from, Vec3 to, Player player) {
+            super(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player);
+            head = BlockPos.containing(from);
+        }
+
+        @Override
+        public VoxelShape getBlockShape(BlockState state, BlockGetter level, BlockPos pos) {
+            return pos.equals(head) && state.getCollisionShape(level, pos).isEmpty() ? Shapes.empty()
+                : Walls.target(state, level, pos);
+        }
     }
 }

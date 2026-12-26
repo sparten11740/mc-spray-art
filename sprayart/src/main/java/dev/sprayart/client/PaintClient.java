@@ -131,7 +131,8 @@ public final class PaintClient {
             return;
         }
         // The key can't tell of a click without taking it from the game, and a quick one is up again by now.
-        byte texel = Aim.of(player, PICK_REACH).map(paint::texel).orElse(Texel.BARE);
+        byte texel = Aim.of(player, PICK_REACH).map(aim -> paint.texel(player.level(), aim))
+            .orElse(Texel.BARE);
         if (texel != Texel.BARE && game.options.keyPickItem.consumeClick()) {
             Paint paint = Paint.of(Texel.paint(texel));
             if (CanLoad.hasPaint(player, can, paint)) {

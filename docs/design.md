@@ -67,9 +67,17 @@ Built:
   its color is used up, and is a ring when it is empty, with no jet.
 - Picking a painted block takes its paint, also one that is not on the wheels. Planned: a screen to put other colors
   on them.
-- Paint sits on full, sturdy faces of solid blocks, and of glass, ice and slime. A pane takes it where it runs from
-  end to end of its block, as in a window. Paint on any of these is seen from behind too, and is drawn before the
-  see-through blocks, which tint it from there.
+- Paint sits on any block with a model, also of other mods: cubes, slabs, stairs, fences, leaves, plants. Each side of a
+  block has one canvas, and its paint is on every part of the model that faces that way, as if sprayed from straight
+  ahead. Leaves and plants take color between their holes, and their pattern shows through. An upright plant is sprayed
+  on the side that faces the player, where they look through the middle of it. As each of its leaves has the paint of two
+  sides, the eraser and the washer clean all four.
+- Special kinds of blocks: paint on glass, ice and slime is seen from behind too, and is drawn before the see-through
+  blocks, which tint it from there. Spray goes past torches, rails, wires,
+  signs and the like onto the wall behind them. Chests, beds and others that the game draws as it does creatures hold
+  none.
+- What sticks out of its block, as the head of another mod's snowman may, takes the paint near that edge as in a mirror.
+  It can't be aimed at, as it is outside of the block's outline.
 - More of the same paint builds up. Other paint takes a texel over by chance, the likelier the thicker it lands, and
   never makes it thinner. Edges are speckled and thin paint covers in the end. Nothing blends, as a byte can't hold two
   colors.
@@ -101,24 +109,29 @@ Planned, in this order:
 - The washer gets a tank, refilled at water or a water cauldron.
 - A server setting for whether the washer pushes players.
 - A wet sponge wipes one painted face instead of being placed.
+- Spraying another player colors their model for a while, in Creative and without PvP too. Water takes it off at once.
+  Where PvP is on, the edge of the screen of who is sprayed takes the color too, and the middle stays clear.
 - Aiming at a face that can't be painted shows so. Sneaking sprays on a block that opens when used.
 - Advancements. Stencils and drips come later.
 
 ### When a block changes
 
-A client hides paint while its face is covered or isn't a full one. The server alone takes it away.
+A client hides paint while its face is covered, or where its block has no part that faces that way for now, as with an
+open door. The server alone takes it away.
 
 A mixin in `LevelChunk.setBlockState` sees every change and exits at once in a chunk without paint. It only notes the
 place. The paint is judged at the end of the tick, against the block that is there by then, as a claim or another mod
 may put the block back after the call. A swap made past the hook is found when the chunk
-loads, if the face there is no longer a full one. The block is not saved with the paint, as ids get new names between
+loads, if the block there holds no paint. The block is not saved with the paint, as ids get new names between
 versions and the paint would go with them.
 
 | Change | Paint |
 | --- | --- |
-| Same block, face still sturdy (a lamp or furnace switching) | stays |
+| Same block in another state (a lamp or a door switching, snow that grows) | stays |
 | Copper oxidizes, is waxed or scraped | stays |
-| Another block, air, or the face is no longer sturdy | goes |
+| Kelp or a cave's vine grows, which makes its tip another block | stays |
+| A second slab comes onto the paint of a first | goes |
+| Another block, or air | goes |
 | Moved by a piston, blown up, `/fill` | goes |
 | Covered by another block | stays, not drawn |
 | Written past `setBlockState` by a tool | checked when the chunk loads |
@@ -189,6 +202,16 @@ Built, the simplest that works on every version:
   blocks. They are squares in the same call, and only those that are lit are drawn. A star grows and shrinks and is
   never half-transparent, as the game sorts the squares and would draw some before their paint.
 - Light and whether a face is covered are looked up again every 5 ticks, a fifth of the chunks at a time.
+- A plain cube's side is one square. For any other block the client takes the parts of its model that face the canvas,
+  once when the block changes, and maps the canvas onto them. The server has no models and goes by outlines alone.
+- Those parts are a `Relief`, which blocks that look alike share. It knows which part is in front at each texel: that one
+  decides where there is a hole, how deep a star of glitter lies, and where the light of neon comes from. A canvas has
+  the 64 largest parts of a model at most, and a frame has 16,384.
+- A model that fails, as one of another mod may, shows no paint and is noted in the log once.
+- What is special about a kind of block is a class in `mc/block/`, behind `BlockKind`: whether it holds paint, what
+  changes of the block the paint outlasts, which side is sprayed and which are cleaned, whether it is clear, and an
+  `Effect` on the look of each texel. Aiming, saving and drawing know only the interface, which `BoundariesTest` checks.
+  A new kind is a new class and its place in `BlockKinds`.
 - A player may have all paint shown in pixels as large as those of the game's blocks, 16 across, in the mod's settings.
   Each merges 2 x 2 texels as they are written to the atlas: the paint there is most of, with a hard edge, or none where
   they are covered by less than two fifths. The world keeps the fine paint, others see it as they like, and drawing costs

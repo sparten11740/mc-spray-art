@@ -1,20 +1,24 @@
 package dev.sprayart.client;
 
 import dev.sprayart.mc.Aim;
+import dev.sprayart.mc.block.BlockKind;
 import dev.sprayart.net.PaintMessage;
 import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.Face;
 import dev.sprayart.paint.Glow;
+import dev.sprayart.paint.Relief;
 import dev.sprayart.paint.Texel;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** The paint the server told this client of, in the level it is in. */
@@ -29,7 +33,8 @@ final class ClientPaint {
     static final class PaintedChunk {
         final int x;
         final int z;
-        final Map<Integer, ClientCanvas> canvases = new HashMap<>();
+        /** The last to change is drawn last, as on a leaf that has the paint of two sides the newer one is on top. */
+        final Map<Integer, ClientCanvas> canvases = new LinkedHashMap<>();
 
         PaintedChunk(int x, int z) {
             this.x = x;
@@ -46,8 +51,9 @@ final class ClientPaint {
         /** Its tiles of the atlas, or -1: for the paint in the light of its place, and for neon, which has its own. */
         int tile = -1;
         int neonTile = -1;
-        /** The texels where its glitter flashes, counted in rows. */
+        /** The texels where its glitter flashes, counted in rows, and how far within the block the stars are. */
         int[] glints = {};
+        double[] glintDepths = {};
         /** Whether the tiles and glints show an older look, and the texels across a pixel there. */
         boolean stale = true;
         int pixel = 1;
@@ -59,9 +65,10 @@ final class ClientPaint {
         /** Whether its block is there and open to view, and the light on it, both looked up now and then. */
         boolean shown;
         int light;
-        /** Whether it is seen through its block from behind, and how far within that it is, in blocks. */
-        boolean clear;
-        double within;
+        /** What it is on, or null for a whole side of a cube. */
+        Surface surface;
+        /** How paint behaves there, or null until it was looked up. */
+        BlockKind kind;
         /** Whether the camera is behind it in this frame. */
         boolean behind;
 
@@ -69,6 +76,15 @@ final class ClientPaint {
             this.pos = pos;
             this.face = face;
             side = Direction.from3DDataValue(face.ordinal());
+        }
+
+        /** How far within its block a texel is, in blocks. Not a number where no paint is seen, whatever is there. */
+        double depth(int texel) {
+            if (surface == null) {
+                return 0;
+            }
+            Relief relief = surface.relief();
+            return kind.isClear() || relief.shade(texel) > 0 ? relief.depth(texel) : Double.NaN;
         }
     }
 
@@ -88,19 +104,34 @@ final class ClientPaint {
         }
     }
 
+    /** To be called as a canvas changes, or the block behind it. */
+    void moved(ClientCanvas canvas) {
+        canvas.stale = true;
+        if (NeonLight.mayShine()) {
+            unsearched.add(canvas);
+        }
+    }
+
     /** Finds the neon on so many canvases that have changed. */
     void searchForNeon(int most) {
         Iterator<ClientCanvas> next = unsearched.iterator();
         for (int searched = 0; searched < most && next.hasNext(); searched++) {
             ClientCanvas canvas = next.next();
             next.remove();
-            changed(canvas);
-            Canvas look = Canvas.unpack(canvas.look);
-            Face.Cell block = new Face.Cell(canvas.pos.getX(), canvas.pos.getY(), canvas.pos.getZ());
-            canvas.glow = look == null ? null : Glow.of(look, block, canvas.face);
-            canvas.cell = canvas.glow == null ? null : Glow.Cell.of(block, canvas.face);
-            changed(canvas);
+            // One whose block is not known yet comes again as it is.
+            if (canvas.kind != null) {
+                search(canvas);
+            }
         }
+    }
+
+    private void search(ClientCanvas canvas) {
+        changed(canvas);
+        Canvas look = Canvas.unpack(canvas.look);
+        Face.Cell block = new Face.Cell(canvas.pos.getX(), canvas.pos.getY(), canvas.pos.getZ());
+        canvas.glow = look == null ? null : Glow.of(look, block, canvas.face, canvas::depth);
+        canvas.cell = canvas.glow == null ? null : Glow.Cell.of(block, canvas.face);
+        changed(canvas);
     }
 
     /** Takes in what the server said. Canvases that go are handed to the atlas, to free their tiles. */
@@ -134,22 +165,21 @@ final class ClientPaint {
             }
             return;
         }
-        ClientCanvas canvas = chunk.canvases.computeIfAbsent(key, made -> new ClientCanvas(
+        ClientCanvas known = chunk.canvases.remove(key);
+        ClientCanvas canvas = known != null ? known : new ClientCanvas(
             new BlockPos((chunk.x << 4) + ChunkPaint.x(key), ChunkPaint.y(key), (chunk.z << 4) + ChunkPaint.z(key)),
-            Face.of(ChunkPaint.face(key))));
+            Face.of(ChunkPaint.face(key)));
+        chunk.canvases.put(key, canvas);
         canvas.look = look;
-        canvas.stale = true;
-        if (NeonLight.mayShine()) {
-            unsearched.add(canvas);
-        }
+        moved(canvas);
     }
 
     /** What is painted where a player looks. */
-    byte texel(Aim aim) {
+    byte texel(BlockGetter level, Aim aim) {
         PaintedChunk chunk = chunks.get(place(aim.block().getX() >> 4, aim.block().getZ() >> 4));
         ClientCanvas canvas = chunk == null ? null : chunk.canvases.get(aim.key());
         Canvas look = canvas == null ? null : Canvas.unpack(canvas.look);
-        return look == null ? Texel.BARE : aim.texel(look);
+        return look == null ? Texel.BARE : aim.texel(level, look);
     }
 
     private static long place(int chunkX, int chunkZ) {

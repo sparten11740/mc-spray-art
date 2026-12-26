@@ -122,16 +122,16 @@ public final class Graffiti {
         painted.replaced.forEach((pos, before) -> {
             BlockState after = painted.chunk.getBlockState(pos);
             if (before != after) {
-                keep(painted, pos, Walls.isSame(before, after));
+                keep(painted, pos, before, after);
             }
         });
         painted.replaced.clear();
     }
 
-    /** Leaves paint on a block's faces where the block is the same and they still hold it. */
-    private void keep(PaintedChunk painted, BlockPos pos, boolean same) {
+    /** Leaves paint on the sides that are the same as before. */
+    private void keep(PaintedChunk painted, BlockPos pos, BlockState before, BlockState after) {
         for (Direction side : Direction.values()) {
-            if (!same || !Walls.holds(painted.chunk, pos, side)) {
+            if (!Walls.keeps(after) || !Walls.kind(before).keeps(before, after, side)) {
                 remove(painted, ChunkPaint.key(pos.getX() & 15, pos.getY(), pos.getZ() & 15, side.get3DDataValue()));
             }
         }
@@ -165,8 +165,8 @@ public final class Graffiti {
         if (paint != null && !paint.isEmpty()) {
             PaintedChunk painted = sync.watch(level, chunk);
             // A tool may have changed the blocks while the chunk was not loaded.
-            List.copyOf(paint.keys()).stream().filter(key -> !Walls.holds(chunk, painted.pos(key),
-                Direction.from3DDataValue(ChunkPaint.face(key)))).forEach(key -> remove(painted, key));
+            List.copyOf(paint.keys()).stream().filter(key -> !Walls.keeps(chunk.getBlockState(painted.pos(key))))
+                .forEach(key -> remove(painted, key));
         }
     }
 

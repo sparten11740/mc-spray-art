@@ -4,7 +4,9 @@
 
 - A spray can that paints walls. Others nearby see its mist and hear it rattle and hiss too.
 - Plain paint, glitter and neon, with eight colors of each on a wheel to choose from with a flick of the mouse.
-- Glass and glass panes take paint too, and it shows on both sides.
+- Paint goes on blocks of any shape, also from other mods: stairs, slabs, fences, leaves and plants. It colors leaves
+  without filling the gaps between them.
+- Paint on glass shows on both sides.
 - Graffiti can be shown in large pixels like those of Minecraft's blocks. Each player chooses in the mod's settings.
 - Glitter sparkles as you walk past it.
 - Neon glows in the dark. With Luminel, it also lights up its surroundings.

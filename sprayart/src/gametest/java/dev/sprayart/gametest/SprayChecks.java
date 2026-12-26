@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 //? if <1.21
 /*import java.util.UUID;*/
+import java.util.stream.IntStream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,7 +51,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -60,10 +60,10 @@ final class SprayChecks {
     private static final int MIDDLE = Canvas.SIZE / 2;
     private static final Paint LIME = new Paint(Finish.NEON, PaintColor.LIME);
     private final GameTestHelper helper;
-    private final ServerLevel level;
-    private final ServerPlayer player;
+    final ServerLevel level;
+    final ServerPlayer player;
     /** The block to spray on, to the south of the player at the height of the eyes. */
-    private final BlockPos wall;
+    final BlockPos wall;
 
     private SprayChecks(GameTestHelper helper) {
         this.helper = helper;
@@ -139,29 +139,7 @@ final class SprayChecks {
         spray();
         require(texel() == Texel.BARE, "one who may not build may not paint");
         player.setGameMode(GameType.SURVIVAL);
-        checkGlass();
-    }
-
-    /** Glass takes paint, and panes where they run from end to end of their block. */
-    private void checkGlass() {
-        BlockState pane = Blocks.GLASS_PANE.defaultBlockState();
-        for (BlockState glass : List.of(Blocks.GLASS.defaultBlockState(), Blocks.TINTED_GLASS.defaultBlockState(),
-            throughout(pane))) {
-            become(glass);
-            spray();
-            require(texel() != Texel.BARE, glass + " takes paint");
-        }
-        become(pane);
-        require(texel() == Texel.BARE, "paint goes with the pane next to its own");
-        for (BlockState none : List.of(pane, throughout(Blocks.IRON_BARS.defaultBlockState()))) {
-            become(none);
-            spray();
-            require(texel() == Texel.BARE, none + " takes no paint");
-        }
-    }
-
-    private static BlockState throughout(BlockState pane) {
-        return pane.setValue(IronBarsBlock.WEST, true).setValue(IronBarsBlock.EAST, true);
+        new ShapeChecks(this).run();
     }
 
     /** A can is empty when new, and a dye lasts for 30 seconds. Gives back one with plenty of the tests' paint. */
@@ -310,17 +288,17 @@ final class SprayChecks {
     }
 
     /** Sets the wall and lets the tick end. */
-    private void become(Block block) {
+    void become(Block block) {
         become(block.defaultBlockState());
     }
 
-    private void become(BlockState state) {
+    void become(BlockState state) {
         level.setBlockAndUpdate(wall, state);
         Graffiti.of(level.getServer()).tick();
     }
 
     /** Uses the can for three ticks, as the game does for one who holds the key. */
-    private void spray() {
+    void spray() {
         ItemStack can = player.getMainHandItem();
         can.use(level, player, InteractionHand.MAIN_HAND);
         require(player.isUsingItem(), "the can is in use while its player holds the key");
@@ -335,31 +313,39 @@ final class SprayChecks {
     private int painted(int width) {
         heard(ToolMessage.Kind.WIDTH, width);
         spray();
-        int painted = 0;
-        for (int at = 0; at < Canvas.SIZE * Canvas.SIZE; at++) {
-            painted += texel(at % Canvas.SIZE, at / Canvas.SIZE) == Texel.BARE ? 0 : 1;
-        }
+        int painted = texels();
         heard(ToolMessage.Kind.UNDO, 0);
         return painted;
     }
 
-    private void heard(ToolMessage.Kind kind, int value) {
+    void heard(ToolMessage.Kind kind, int value) {
         Graffiti.of(level.getServer()).heard(player, new ToolMessage(kind, value).encode());
+    }
+
+    /** How many texels of the wall have paint. */
+    private int texels() {
+        return texels(wall, Direction.NORTH);
+    }
+
+    int texels(BlockPos pos, Direction side) {
+        Canvas canvas = canvas(pos, side);
+        return canvas == null ? 0 : (int) IntStream.range(0, Canvas.SIZE * Canvas.SIZE)
+            .filter(at -> canvas.get(at % Canvas.SIZE, at / Canvas.SIZE) != Texel.BARE).count();
     }
 
     /** The texel in the middle of the face that the player looks at. */
     private byte texel() {
-        return texel(MIDDLE, MIDDLE);
+        Canvas canvas = canvas(wall, Direction.NORTH);
+        return canvas == null ? Texel.BARE : canvas.get(MIDDLE, MIDDLE);
     }
 
-    private byte texel(int x, int y) {
-        ChunkPaint paint = PaintStorage.get().existing(level.getChunkAt(wall));
-        int key = ChunkPaint.key(wall.getX() & 15, wall.getY(), wall.getZ() & 15, Direction.NORTH.get3DDataValue());
-        Canvas canvas = paint == null ? null : paint.get(key);
-        return canvas == null ? Texel.BARE : canvas.get(x, y);
+    private Canvas canvas(BlockPos pos, Direction side) {
+        ChunkPaint paint = PaintStorage.get().existing(level.getChunkAt(pos));
+        return paint == null ? null
+            : paint.get(ChunkPaint.key(pos.getX() & 15, pos.getY(), pos.getZ() & 15, side.get3DDataValue()));
     }
 
-    private static void require(boolean holds, String what) {
+    static void require(boolean holds, String what) {
         if (!holds) {
             throw new IllegalStateException("Expected that " + what);
         }

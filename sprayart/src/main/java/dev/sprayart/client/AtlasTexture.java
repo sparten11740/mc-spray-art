@@ -82,6 +82,16 @@ final class AtlasTexture extends AbstractTexture {
         image.setPixelRGBA(x, y, argb & 0xFF00FF00 | (argb & 0xFF) << 16 | argb >> 16 & 0xFF);
     }
 
+    /** A pixel of an image, as {@link #set} takes it. */
+    static int get(NativeImage image, int x, int y) {
+        //? if >=1.21.4 {
+        /*return image.getPixel(x, y);
+        *///?} else {
+        int abgr = image.getPixelRGBA(x, y);
+        return abgr & 0xFF00FF00 | (abgr & 0xFF) << 16 | abgr >> 16 & 0xFF;
+        //?}
+    }
+
     /** Writes a tile where its left upper corner is given. */
     void write(NativeImage tile, int left, int top) {
         //? if >=26.4 {

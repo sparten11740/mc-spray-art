@@ -63,14 +63,14 @@ public final class Sprayer {
             return;
         }
         ServerLevel level = (ServerLevel) player.level();
-        boolean stopped = tool.tool() == Spot.Tool.WATER && splash(player, level, tool.reach());
-        Aim aim = stopped ? null : Aim.of(player, tool.reach()).orElse(null);
+        double reach = tool.tool() == Spot.Tool.WATER ? splash(player, level, tool.reach()) : tool.reach();
+        Aim aim = Aim.of(player, reach).orElse(null);
         if (aim == null) {
             last = null;
             return;
         }
         Brush brush = tool.brush(aim.distance(), player.getUseItem());
-        Brush.Wall wall = (block, spot) -> paint(player, level, new BlockHit(pos(block), aim.side()), spot);
+        Brush.Wall wall = new Side(player, level, aim.side());
         if (last != null && last.isLevelWith(aim.point()) && isNear(last, aim.point())) {
             seed += brush.line(last, aim.point(), PUFFS_A_TICK, seed, wall);
         } else {
@@ -79,16 +79,16 @@ public final class Sprayer {
         last = aim.point();
     }
 
-    /** What water does on its way to the wall. Whether it got no farther than some creature or thing. */
-    private boolean splash(ServerPlayer player, ServerLevel level, double reach) {
+    /** What water does on its way to the wall. How far it got, which is no farther than some creature or thing. */
+    private double splash(ServerPlayer player, ServerLevel level, double reach) {
         Jet jet = Jet.of(player, reach);
         Predicate<BlockPos> may = pos -> mayUse(player, level, new BlockHit(pos, Direction.UP));
         Water.dowse(player, level, jet, may);
         if (jet.entity() == null) {
-            return false;
+            return reach;
         }
         Water.hit(player, level, jet, reach, may);
-        return true;
+        return jet.length();
     }
 
     /** The newest stroke nearby, on every canvas where the player may still paint. The rest of it is given up. */
@@ -125,6 +125,39 @@ public final class Sprayer {
         }
     }
 
+    /** The sides of all blocks that face as the one the player aims at. */
+    private final class Side implements Brush.Wall {
+        private final ServerPlayer player;
+        private final ServerLevel level;
+        private final Direction side;
+
+        Side(ServerPlayer player, ServerLevel level, Direction side) {
+            this.player = player;
+            this.level = level;
+            this.side = side;
+        }
+
+        @Override
+        public Spot on(Face.Cell block, Spot spot) {
+            BlockPos pos = pos(block);
+            return level.isLoaded(pos) ? Aim.on(level, pos, side, spot) : spot;
+        }
+
+        @Override
+        public void paint(Face.Cell block, Spot spot) {
+            BlockPos pos = pos(block);
+            if (!level.isLoaded(pos)) {
+                return;
+            }
+            if (spot.tool() == Spot.Tool.CAN) {
+                Sprayer.this.paint(player, level, new BlockHit(pos, side), spot);
+            } else {
+                Walls.kind(level.getBlockState(pos)).clean(side, spot,
+                    (each, cleaned) -> Sprayer.this.paint(player, level, new BlockHit(pos, each), cleaned));
+            }
+        }
+    }
+
     private void paint(ServerPlayer player, ServerLevel level, BlockHit block, Spot spot) {
         BlockPos pos = block.pos;
         LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
@@ -147,10 +180,10 @@ public final class Sprayer {
             && player.mayUseItemAt(block.pos, block.side, player.getUseItem()) && isAllowed(player, level, block);
     }
 
-    /** A face that holds paint, with none right before it that would take it instead. */
+    /** A block that holds paint, but not a whole face of it right behind another block's. */
     private static boolean isWall(ServerLevel level, BlockHit block) {
-        return Walls.holds(level, block.pos, block.side)
-            && !Walls.holds(level, block.pos.relative(block.side), block.side.getOpposite());
+        return Walls.holds(level.getBlockState(block.pos)) && !(Walls.isFull(level, block.pos, block.side)
+            && Walls.isFull(level, block.pos.relative(block.side), block.side.getOpposite()));
     }
 
     private boolean isAllowed(ServerPlayer player, ServerLevel level, BlockHit block) {

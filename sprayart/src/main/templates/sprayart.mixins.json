@@ -6,6 +6,9 @@
   "mixins": [
     "LevelChunkMixin"
   ],
+  "client": [
+    "client.SpriteContentsAccessor"
+  ],
   "injectors": {
     "defaultRequire": 0
   }

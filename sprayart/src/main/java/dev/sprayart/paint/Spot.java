@@ -61,6 +61,16 @@ public record Spot(Tool tool, int u, int v, int radius, int paint, int strength,
         return new Spot(tool, u - across * BLOCK, v - down * BLOCK, radius, paint, strength, seed);
     }
 
+    /** The same spot farther across and down the canvas. */
+    public Spot moved(int across, int down) {
+        return new Spot(tool, u + across, v + down, radius, paint, strength, seed);
+    }
+
+    /** The same spot as far from the right as this is from the left. */
+    public Spot mirrored() {
+        return new Spot(tool, BLOCK - u, v, radius, paint, strength, seed);
+    }
+
     /** Whether its circle reaches the canvas. */
     public boolean touches() {
         int du = u - Math.max(0, Math.min(BLOCK, u));

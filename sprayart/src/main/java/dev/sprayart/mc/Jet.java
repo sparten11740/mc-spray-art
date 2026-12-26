@@ -10,7 +10,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The way of a washer's water, which ends at the first thing it hits.
+ * The way of a washer's water, which ends at the first thing it hits. It goes through grass, and washes that too.
  *
  * @param entity what it hits before any block, or null
  */
@@ -18,9 +18,8 @@ public record Jet(Vec3 from, Vec3 to, Entity entity) {
     /** From a player's eyes, as they look. */
     public static Jet of(Player player, double reach) {
         Vec3 eye = player.getEyePosition();
-        Vec3 look = Vec3.directionFromRotation(player.getXRot(), player.getYRot());
-        Vec3 end = player.level().clip(new ClipContext(eye, eye.add(look.scale(reach)), ClipContext.Block.COLLIDER,
-            ClipContext.Fluid.NONE, player)).getLocation();
+        Vec3 end = player.level().clip(new ClipContext(eye, eye.add(Aim.look(player).scale(reach)),
+            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end, new AABB(eye, end).inflate(1),
             Jet::stops, eye.distanceToSqr(end));
         return hit == null ? new Jet(eye, end, null) : new Jet(eye, hit.getLocation(), hit.getEntity());

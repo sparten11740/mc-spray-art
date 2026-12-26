@@ -4,9 +4,13 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.sprayart.SprayArt;
 import dev.sprayart.client.ClientPaint.ClientCanvas;
 import dev.sprayart.paint.Canvas;
+import dev.sprayart.paint.Effect;
 import dev.sprayart.paint.Glint;
+import dev.sprayart.paint.Holes;
 import dev.sprayart.paint.Paint;
+import dev.sprayart.paint.Relief;
 import dev.sprayart.paint.Texel;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.SplittableRandom;
 import net.minecraft.resources.ResourceLocation;
@@ -113,10 +117,13 @@ final class PaintAtlas {
         Canvas paint = Canvas.unpack(canvas.look);
         paint = paint != null && canvas.pixel > 1 ? paint.pixelated() : paint;
         boolean neon = paint != null && paint.has(Texel::isNeon);
-        boolean other = paint != null && paint.has(texel -> texel != Texel.BARE && !Texel.isNeon(texel));
+        Effect effect = paint == null ? Effect.NONE : effect(canvas, paint);
+        boolean other = paint != null
+            && (effect.marksWall() || paint.has(texel -> texel != Texel.BARE && !Texel.isNeon(texel)));
         // Where there is no room for two tiles, neon is on the one with the other paint, no brighter than that.
         boolean apart = neon && (!other || free + tiles(canvas) > 1);
-        canvas.glints = paint == null ? new int[0] : fill(canvas, paint, apart);
+        canvas.glints = paint == null ? new int[0] : fill(canvas, paint, effect, apart);
+        canvas.glintDepths = Arrays.stream(canvas.glints).mapToDouble(texel -> starDepth(canvas, texel)).toArray();
         boolean lit = other || neon && !apart;
         // First what goes, as its tile may be the only one for what comes.
         canvas.tile = lit ? canvas.tile : free(canvas.tile);
@@ -125,13 +132,26 @@ final class PaintAtlas {
         canvas.neonTile = apart ? put(neonTile, canvas.neonTile) : -1;
     }
 
+    /** What the block does to the look of the paint. */
+    private static Effect effect(ClientCanvas canvas, Canvas paint) {
+        Effect own = canvas.kind.effect(paint, canvas.pixel);
+        Relief relief = canvas.surface == null ? null : canvas.surface.relief();
+        return relief != null && relief.hasHoles() && !canvas.kind.isClear() ? new Holes(relief, own) : own;
+    }
+
+    /** How far within the block a star around a texel is, so that all of it is before the block. */
+    private static double starDepth(ClientCanvas canvas, int texel) {
+        return canvas.surface == null ? 0 : canvas.surface.relief().nearest(texel, Glint.SIDE / 2 * canvas.pixel);
+    }
+
     /**
      * Draws a canvas on the images.
      *
+     * @param effect what its block does to the look of it
      * @param apart whether neon goes on an image of its own
      * @return the texels where glitter flashes
      */
-    private int[] fill(ClientCanvas canvas, Canvas paint, boolean apart) {
+    private int[] fill(ClientCanvas canvas, Canvas paint, Effect effect, boolean apart) {
         // Each canvas has specks of glitter in other places, and in the same ones each time it is written.
         SplittableRandom random = new SplittableRandom(31 * canvas.pos.asLong() + canvas.face.ordinal());
         int pixel = canvas.pixel;
@@ -143,12 +163,12 @@ final class PaintAtlas {
             dices[x / pixel] = first ? random.nextInt(Paint.DICE) : dices[x / pixel];
             int dice = dices[x / pixel];
             byte texel = paint.get(x, y);
-            int argb = texel == Texel.BARE ? 0 : argb(texel, dice);
+            int argb = effect.seen(x, y, texel == Texel.BARE ? 0 : argb(texel, dice));
             boolean glows = apart && Texel.isNeon(texel);
             AtlasTexture.set(tile, x, y, glows ? 0 : argb);
             AtlasTexture.set(neonTile, x, y, glows ? argb : 0);
-            if (first && texel != Texel.BARE && Glint.fits(x, y, pixel)
-                && Paint.of(Texel.paint(texel)).isSpeck(dice)) {
+            if (first && texel != Texel.BARE && Glint.fits(x, y, pixel) && Paint.of(Texel.paint(texel)).isSpeck(dice)
+                && !Double.isNaN(canvas.depth(at))) {
                 specks[flashing++] = at;
             }
         }

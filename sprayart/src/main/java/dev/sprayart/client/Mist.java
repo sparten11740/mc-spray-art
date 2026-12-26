@@ -55,7 +55,7 @@ final class Mist {
         }
         if (SprayTool.isCan(stack)) {
             Vec3 from = inView(player, CAN);
-            Vec3 way = player.pick(tool.reach(), 1, false).getLocation().subtract(from);
+            Vec3 way = Aim.sight(player, tool.reach()).getLocation().subtract(from);
             fly(level.getRandom(), from, way, MIST_A_TICK, CanPaint.of(stack).rgb());
             return;
         }
@@ -65,9 +65,9 @@ final class Mist {
         fly(level.getRandom(), from, jet.to().subtract(from), JET_A_TICK, WATER);
         if (jet.entity() != null) {
             splash(level, jet.to(), jet.direction().scale(-0.1));
-        } else {
-            Aim.of(player, tool.reach()).ifPresent(aim -> washOff(level, aim, jet.to(), paint.texel(aim)));
         }
+        Aim.of(player, jet.entity() == null ? tool.reach() : jet.length())
+            .ifPresent(aim -> washOff(level, aim, paint.texel(level, aim)));
     }
 
     private static void splash(ClientLevel level, Vec3 at, Vec3 speed) {
@@ -75,10 +75,10 @@ final class Mist {
     }
 
     /** Water splashes off the wall, and with it falls the paint it takes. */
-    private static void washOff(ClientLevel level, Aim aim, Vec3 at, byte texel) {
+    private static void washOff(ClientLevel level, Aim aim, byte texel) {
         Direction side = aim.side();
         Vec3 off = new Vec3(side.getStepX(), side.getStepY(), side.getStepZ());
-        Vec3 before = at.add(off.scale(0.1));
+        Vec3 before = aim.at().add(off.scale(0.1));
         splash(level, before, off.scale(0.1));
         if (texel != Texel.BARE) {
             RandomSource random = level.getRandom();

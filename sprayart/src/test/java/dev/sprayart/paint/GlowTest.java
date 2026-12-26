@@ -20,7 +20,7 @@ final class GlowTest {
         for (int at = 0; at < texels; at++) {
             canvas.set(at, Canvas.cell(Texel.of(paint.index(), Texel.FULL), Painters.UNKNOWN));
         }
-        return Glow.of(canvas, new Face.Cell(x, 64, -5), Face.SOUTH);
+        return Glow.of(canvas, new Face.Cell(x, 64, -5), Face.SOUTH, texel -> 0);
     }
 
     private static Glow.Cell cell(int x, int y, int z, Face face) {

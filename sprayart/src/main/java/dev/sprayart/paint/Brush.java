@@ -7,10 +7,18 @@ package dev.sprayart.paint;
  * @param paint its index, and 0 for a tool that has none
  */
 public record Brush(Spot.Tool tool, int radius, int paint, int strength) {
+    /** How far a block may be drawn from its place, as plants are. */
+    private static final int LOOSE = Spot.BLOCK / 4;
+
     /** Takes a spot, seen from the canvas of the block it falls on. */
     @FunctionalInterface
     public interface Wall {
         void paint(Face.Cell block, Spot spot);
+
+        /** The spot as it is on the canvas of a block, which may be drawn a little off its place. */
+        default Spot on(Face.Cell block, Spot spot) {
+            return spot;
+        }
     }
 
     /** A point on a plane of a face. */
@@ -23,19 +31,20 @@ public record Brush(Spot.Tool tool, int radius, int paint, int strength) {
 
     /** One puff, on every canvas that it reaches. */
     public void puff(Point at, int seed, Wall wall) {
-        long bottom = cell(at.down + radius);
-        for (long down = cell(at.down - radius); down <= bottom; down++) {
+        long bottom = cell(at.down + radius + LOOSE);
+        for (long down = cell(at.down - radius - LOOSE); down <= bottom; down++) {
             puffRow(at, down, seed, wall);
         }
     }
 
     private void puffRow(Point at, long down, int seed, Wall wall) {
-        long right = cell(at.across + radius);
-        for (long across = cell(at.across - radius); across <= right; across++) {
-            Spot spot = new Spot(tool, (int) (at.across - across * Spot.BLOCK), (int) (at.down - down * Spot.BLOCK),
-                radius, paint, strength, seed);
+        long right = cell(at.across + radius + LOOSE);
+        for (long across = cell(at.across - radius - LOOSE); across <= right; across++) {
+            Face.Cell block = at.face.block(at.depth, across, down);
+            Spot spot = wall.on(block, new Spot(tool, (int) (at.across - across * Spot.BLOCK),
+                (int) (at.down - down * Spot.BLOCK), radius, paint, strength, seed));
             if (spot.touches()) {
-                wall.paint(at.face.block(at.depth, across, down), spot);
+                wall.paint(block, spot);
             }
         }
     }

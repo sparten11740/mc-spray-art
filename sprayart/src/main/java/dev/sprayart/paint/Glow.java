@@ -2,6 +2,7 @@ package dev.sprayart.paint;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.IntToDoubleFunction;
 
 /**
  * The light that neon paint gives off, of one canvas or of several together. All of it is sums weighted by strength, so
@@ -38,16 +39,21 @@ public final class Glow {
         }
     }
 
-    /** The glow of a canvas, or null where it has no neon. */
-    public static Glow of(Canvas canvas, Face.Cell block, Face face) {
+    /**
+     * The glow of a canvas, or null where none of its neon is seen.
+     *
+     * @param depth how far within the block each texel is, in blocks, and not a number where the block has nothing
+     */
+    public static Glow of(Canvas canvas, Face.Cell block, Face face, IntToDoubleFunction depth) {
         Glow glow = new Glow();
         for (int at = 0; at < Canvas.TEXELS; at++) {
             byte texel = Canvas.texel(canvas.cell(at));
-            if (Texel.isNeon(texel)) {
+            double within = Texel.isNeon(texel) ? depth.applyAsDouble(at) : Double.NaN;
+            if (!Double.isNaN(within)) {
                 double across = (at % Canvas.SIZE + 0.5) / Canvas.SIZE;
                 double down = (at / Canvas.SIZE + 0.5) / Canvas.SIZE;
-                glow.add(texel, block.x() + face.point(0, across, down), block.y() + face.point(1, across, down),
-                    block.z() + face.point(2, across, down));
+                glow.add(texel, block.x() + face.point(0, across, down, within),
+                    block.y() + face.point(1, across, down, within), block.z() + face.point(2, across, down, within));
             }
         }
         return glow.strength == 0 ? null : glow;

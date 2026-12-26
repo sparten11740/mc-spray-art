@@ -5,14 +5,21 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
-/** Keeps loaders, client code and Luminel where they belong, imported or named in full. */
+/** Keeps loaders, client code, Luminel and special blocks where they belong, imported or named in full. */
 final class BoundariesTest {
     private static final Pattern LOADER = Pattern.compile("net\\.(fabricmc|minecraftforge|neoforged)\\.");
     private static final Pattern CLIENT = Pattern.compile("(net\\.minecraft\\.client|com\\.mojang\\.blaze3d)\\.");
     private static final Pattern LUMINEL = Pattern.compile("dev\\.luminel\\.");
+    /** Any class of blocks, all of the game's blocks and their tags, and the kinds behind {@code BlockKind}. */
+    private static final Pattern KIND = Pattern.compile("net\\.minecraft\\.(world\\.level\\.block\\."
+        + "(?!Block;|RenderShape;|state\\.|entity\\.)|tags\\.BlockTags)|mc\\.block\\.(?!BlockKinds?;)\\w+");
+    /** Water puts out what burns, and any block will do to tell that the game has loaded its models anew. */
+    private static final Set<String> KINDS_ELSEWHERE = Set.of("main/java/dev/sprayart/server/Water.java",
+        "main/java/dev/sprayart/client/Models.java");
     private static final Path SRC = Path.of(System.getProperty("sprayart.project"), "src");
 
     @Test
@@ -31,5 +38,8 @@ final class BoundariesTest {
         assertFalse(!path.contains("/platform/") && LOADER.matcher(code).find(), path + " names a loader");
         assertFalse(!path.contains("/client/") && CLIENT.matcher(code).find(), path + " names client code");
         assertFalse(!path.contains("/compat/luminel/") && LUMINEL.matcher(code).find(), path + " names Luminel");
+        boolean mayAsk = !path.startsWith("main/") || path.contains("/mc/block/") || KINDS_ELSEWHERE.contains(path);
+        assertFalse(!mayAsk && KIND.matcher(code).find(),
+            path + " asks for a kind of block, which a class in mc/block/ is for");
     }
 }

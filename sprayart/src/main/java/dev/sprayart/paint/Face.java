@@ -80,6 +80,35 @@ public enum Face {
         return this == UP || this == SOUTH || this == EAST ? 1 : 0;
     }
 
+    /** The same for a point that is so far behind the canvas, in blocks. */
+    double point(int axis, double across, double down, double within) {
+        double at = point(axis, across, down);
+        return axis != normal ? at : at > 0 ? at - within : at + within;
+    }
+
+    /** Where a point within a block is on its canvas, from 0 at the left to 1. The reverse of {@link #point}. */
+    double fromLeft(double x, double y, double z) {
+        double at = along(acrossAxis, x, y, z);
+        return acrossSign > 0 ? at : 1 - at;
+    }
+
+    /** Where a point within a block is on its canvas, from 0 at the top to 1. */
+    double fromTop(double x, double y, double z) {
+        double at = along(downAxis, x, y, z);
+        return downSign > 0 ? at : 1 - at;
+    }
+
+    /** How far behind the canvas a point within a block is, in blocks. */
+    double within(double x, double y, double z) {
+        return point(normal, 0, 0) - outward(x, y, z);
+    }
+
+    /** How far a way leads out of the block through this face. */
+    double outward(double x, double y, double z) {
+        double at = along(normal, x, y, z);
+        return point(normal, 0, 0) > 0 ? at : -at;
+    }
+
     private static double along(int axis, double x, double y, double z) {
         return axis == 0 ? x : axis == 1 ? y : z;
     }
