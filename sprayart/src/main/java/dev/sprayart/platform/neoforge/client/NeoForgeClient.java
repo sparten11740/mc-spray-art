@@ -3,6 +3,8 @@ package dev.sprayart.platform.neoforge.client;
 import dev.sprayart.client.PaintClient;
 import dev.sprayart.client.SettingsScreen;
 import dev.sprayart.mc.BytesPayload;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -49,7 +51,12 @@ public final class NeoForgeClient {
         //?}
     }
 
+    /** To a server without the mod nothing is sent, as NeoForge would stop the game for it. */
     private static void send(byte[] message) {
+        ClientPacketListener server = Minecraft.getInstance().getConnection();
+        if (server == null || !server.hasChannel(BytesPayload.Tool.TYPE)) {
+            return;
+        }
         //? if >=1.21.11 {
         /*ClientPacketDistributor.sendToServer(new BytesPayload.Tool(message));
         *///?} else

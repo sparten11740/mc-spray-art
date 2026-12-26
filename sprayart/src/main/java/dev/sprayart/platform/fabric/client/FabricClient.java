@@ -65,7 +65,9 @@ final class FabricClient {
 
     //? if >=1.21 {
     private static void send(byte[] message) {
-        ClientPlayNetworking.send(new BytesPayload.Tool(message));
+        if (ClientPlayNetworking.canSend(BytesPayload.Tool.TYPE)) {
+            ClientPlayNetworking.send(new BytesPayload.Tool(message));
+        }
     }
 
     private static void receive() {
@@ -74,8 +76,10 @@ final class FabricClient {
     }
     //?} else {
     /*private static void send(byte[] message) {
-        FriendlyByteBuf buffer = PacketByteBufs.create();
-        ClientPlayNetworking.send(BytesPayload.TOOL, buffer.writeByteArray(message));
+        if (ClientPlayNetworking.canSend(BytesPayload.TOOL)) {
+            FriendlyByteBuf buffer = PacketByteBufs.create();
+            ClientPlayNetworking.send(BytesPayload.TOOL, buffer.writeByteArray(message));
+        }
     }
 
     // Fabric calls this on the network's thread and takes the buffer back afterwards.
