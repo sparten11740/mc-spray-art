@@ -1,13 +1,15 @@
 package dev.sprayart.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.sprayart.mc.ToolWidth;
 import java.util.stream.IntStream;
 import net.minecraft.client.gui.GuiGraphics;
 
 /** The sizes a tool sprays in, as a row of dots with the chosen one lit, above the key that goes to the next. */
 final class BrushSizes {
-    /** The key, as its cap shows it and as the game's codes for letters have it. */
-    static final char KEY = 'C';
+    /** The key's code, which is another since 26.3, and what its cap shows. */
+    static final int KEY = InputConstants.KEY_C;
+    private static final char CAP = 'C';
     /** Each dot's radius, and where its middle is from that of the row. */
     private static final int[] RADII = {2, 4, 7};
     private static final int[] MIDDLES = {-18, -5, 13};
@@ -24,7 +26,7 @@ final class BrushSizes {
         for (int step = 0; step < ToolWidth.STEPS; step++) {
             dot(graphics, middleX + MIDDLES[step], middleY, RADII[step], step == chosen ? LIT : UNLIT);
         }
-        KeyCap.draw(graphics, KEY, middleX, keyTop, true);
+        KeyCap.draw(graphics, CAP, middleX, keyTop, true);
     }
 
     private static void dot(GuiGraphics graphics, int x, int y, int radius, int argb) {
