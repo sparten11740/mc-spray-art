@@ -136,7 +136,7 @@ final class SprayChecks {
 
     /** A can is empty when new, and a dye lasts for 30 seconds. Gives back one with plenty of the tests' paint. */
     private ItemStack checkSurvival(ItemStack empty) {
-        for (String recipe : List.of("spray_can", LoadCanRecipe.PATH)) {
+        for (String recipe : List.of("spray_can", "pressure_washer", "eraser", LoadCanRecipe.PATH)) {
             require(hasRecipe(PaintItem.id(recipe)), "there is a recipe " + recipe);
         }
         empty.use(level, player, InteractionHand.MAIN_HAND);

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:sponge",
+    "minecraft:slime_ball"
+  ],
+  "category": "equipment",
+  "result": {
+    "id": "sprayart:eraser"
+  }
+}

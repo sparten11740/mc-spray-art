@@ -78,7 +78,8 @@ Built:
 - Paint is used up by the quarter of a second, and paid for as it begins. So the item changes, and is sent, 4 times a
   second and not 20. The bar below its picture shows how much is left of the color it is set to.
 - In Creative a can needs no paint and uses none up.
-- An eraser with a sharp edge, for fine corrections.
+- An eraser with a sharp edge, for fine corrections. It is made of a sponge and a slimeball, the washer of three iron
+  ingots, a piston and a bucket.
 - A pressure washer for large pieces: a jet of water, wider than a can's spot and from 8 blocks away (guess), that thins
   paint until the wall is bare. Paint falls in drops where it is taken off. The jet is a stroke like the can's, with the
   same checks, undo and sync.
@@ -98,7 +99,7 @@ Planned, in this order:
 - A server setting for whether the washer pushes players.
 - A wet sponge wipes one painted face instead of being placed.
 - Aiming at a face that can't be painted shows so. Sneaking sprays on a block that opens when used.
-- Recipes for the washer and the eraser, and an advancement. Stencils and drips come later.
+- Advancements. Stencils and drips come later.
 
 ### When a block changes
 

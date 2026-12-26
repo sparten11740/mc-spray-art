@@ -25,33 +25,45 @@ function write(format, path, data) {
   writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
 }
 
-/** The recipes, and what puts the can's in the recipe book. The one that loads a can is code. */
+/** The recipes, and what puts them in the recipe book. The one that loads a can is code. */
 function recipes(format) {
   const old = format === "1.20.1";
   const plain = format === "1.21.4" || format === "26.1";
   const ingredient = (id) => plain ? id : id.startsWith("#") ? { tag: id.slice(1) } : { item: id };
   const [folder, unlocks] = old ? ["recipes", "advancements"] : ["recipe", "advancement"];
-  const can = `${mod}:spray_can`;
-  write(format, `data/${mod}/${folder}/load_can.json`, { type: `${mod}:load_can` });
-  write(format, `data/${mod}/${folder}/spray_can.json`, {
-    type: "minecraft:crafting_shaped",
-    category: "equipment",
-    pattern: [" B ", "IGI", " I "],
-    key: { B: ingredient("#minecraft:buttons"), G: ingredient("minecraft:gunpowder"),
-      I: ingredient("minecraft:iron_ingot") },
-    result: old ? { item: can } : { id: can },
-  });
-  write(format, `data/${mod}/${unlocks}/recipes/tools/spray_can.json`, {
-    parent: "minecraft:recipes/root",
-    criteria: {
-      has_gunpowder: {
-        trigger: "minecraft:inventory_changed",
-        conditions: { items: [{ items: ["minecraft:gunpowder"] }] },
+  // Having the item named by unlock shows the recipe.
+  const craft = (name, unlock, shape) => {
+    const item = `${mod}:${name}`;
+    write(format, `data/${mod}/${folder}/${name}.json`,
+      { ...shape, category: "equipment", result: old ? { item } : { id: item } });
+    write(format, `data/${mod}/${unlocks}/recipes/tools/${name}.json`, {
+      parent: "minecraft:recipes/root",
+      criteria: {
+        [`has_${unlock}`]: {
+          trigger: "minecraft:inventory_changed",
+          conditions: { items: [{ items: [`minecraft:${unlock}`] }] },
+        },
+        has_the_recipe: { trigger: "minecraft:recipe_unlocked", conditions: { recipe: item } },
       },
-      has_the_recipe: { trigger: "minecraft:recipe_unlocked", conditions: { recipe: can } },
-    },
-    requirements: [["has_the_recipe", "has_gunpowder"]],
-    rewards: { recipes: [can] },
+      requirements: [["has_the_recipe", `has_${unlock}`]],
+      rewards: { recipes: [item] },
+    });
+  };
+  const iron = ingredient("minecraft:iron_ingot");
+  write(format, `data/${mod}/${folder}/load_can.json`, { type: `${mod}:load_can` });
+  craft("spray_can", "gunpowder", {
+    type: "minecraft:crafting_shaped",
+    pattern: [" B ", "IGI", " I "],
+    key: { B: ingredient("#minecraft:buttons"), G: ingredient("minecraft:gunpowder"), I: iron },
+  });
+  craft("pressure_washer", "piston", {
+    type: "minecraft:crafting_shaped",
+    pattern: ["III", " PB"],
+    key: { I: iron, P: ingredient("minecraft:piston"), B: ingredient("minecraft:bucket") },
+  });
+  craft("eraser", "sponge", {
+    type: "minecraft:crafting_shapeless",
+    ingredients: ["minecraft:sponge", "minecraft:slime_ball"].map(ingredient),
   });
 }
 

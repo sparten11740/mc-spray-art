@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "equipment",
   "pattern": [
     " B ",
     "IGI",
@@ -11,6 +10,7 @@
     "G": "minecraft:gunpowder",
     "I": "minecraft:iron_ingot"
   },
+  "category": "equipment",
   "result": {
     "id": "sprayart:spray_can"
   }

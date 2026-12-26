@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "equipment",
   "pattern": [
     " B ",
     "IGI",
@@ -17,6 +16,7 @@
       "item": "minecraft:iron_ingot"
     }
   },
+  "category": "equipment",
   "result": {
     "item": "sprayart:spray_can"
   }
