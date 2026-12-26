@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,6 +41,7 @@ public final class Sprayer {
     private final Graffiti graffiti;
     private final Map<BlockHit, Answer> answers = new HashMap<>();
     private final Stroke stroke = new Stroke();
+    private final Awards awards = new Awards();
     /** The tick of the player's client to answer. */
     private int ticked = NONE;
     /** The number of the tick to spray next. The client's last one, or one more for each that it sent none for. */
@@ -100,6 +102,7 @@ public final class Sprayer {
 
     /** Ends a tick, once its paint was sent. A mod may have kept the player from using the tool at all. */
     void answer(ServerPlayer player) {
+        awards.give(player);
         if (ticked >= 0) {
             Platform.get().sendPaint(player, new DoneMessage(ticked, denied || !player.isUsingItem()).encode());
             ticked = NONE;
@@ -160,18 +163,42 @@ public final class Sprayer {
         if (chunk == null || !mayUse(player, block)) {
             return false;
         }
-        int key = ChunkPaint.key(pos.getX() & 15, pos.getY(), pos.getZ() & 15, block.side.get3DDataValue());
+        int key = key(block);
         if (spot.tool() == Spot.Tool.CAN || Graffiti.hasPaint(chunk, key)) {
-            Place place = new Place(block.level.dimension(), pos.getX() >> 4, pos.getZ() >> 4, key);
-            graffiti.change(block.level, chunk, key, paint -> graffiti.histories().record(player.getUUID(), place,
-                patch -> paint.paint(key, spot, patch)));
+            change(player, block, chunk, spot.tool(), (paint, patch) -> paint.paint(key, spot, patch));
         }
         return spot.tool() != Spot.Tool.CAN || Graffiti.hasRoom(chunk, key);
     }
 
-    boolean mayWipe(ServerPlayer player, Aim aim) {
+    /** Takes all paint off a side of a block, where the player may, in a stroke of its own. Whether there was any. */
+    boolean wipe(ServerPlayer player, Aim aim) {
         BlockHit block = new BlockHit((ServerLevel) player.level(), aim.block(), aim.side());
-        return !isBanned(player) && mayPaint(player, block);
+        LevelChunk chunk = block.level.getChunkAt(block.pos);
+        boolean painted = Graffiti.hasPaint(chunk, aim.key());
+        if (painted && !isBanned(player) && mayPaint(player, block)) {
+            graffiti.histories().begin(player.getUUID());
+            change(player, block, chunk, Spot.Tool.ERASER, (paint, patch) -> paint.clear(aim.key(), null, patch));
+            graffiti.histories().begin(player.getUUID());
+        }
+        return painted;
+    }
+
+    /**
+     * Changes a canvas as part of the player's stroke.
+     *
+     * @param change whether it did anything
+     */
+    private void change(ServerPlayer player, BlockHit block, LevelChunk chunk, Spot.Tool tool,
+        BiPredicate<ChunkPaint, Patch> change) {
+        int key = key(block);
+        Place place = new Place(block.level.dimension(), block.pos.getX() >> 4, block.pos.getZ() >> 4, key);
+        graffiti.change(block.level, chunk, key, paint -> graffiti.histories().record(player.getUUID(), place,
+            patch -> awards.note(change.test(paint, patch), block.pos, tool, patch, !paint.keys().contains(key))));
+    }
+
+    private static int key(BlockHit block) {
+        BlockPos pos = block.pos;
+        return ChunkPaint.key(pos.getX() & 15, pos.getY(), pos.getZ() & 15, block.side.get3DDataValue());
     }
 
     private boolean mayPaint(ServerPlayer player, BlockHit block) {

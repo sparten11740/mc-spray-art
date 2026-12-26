@@ -1,0 +1,19 @@
+{
+  "parent": "sprayart:fresh_paint",
+  "display": {
+    "icon": {
+      "id": "minecraft:magenta_dye"
+    },
+    "title": {
+      "translate": "advancements.sprayart.going_over.title"
+    },
+    "description": {
+      "translate": "advancements.sprayart.going_over.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

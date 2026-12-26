@@ -230,15 +230,7 @@ public final class Graffiti {
 
     /** Takes all paint off a side of a block, where the player may, in a stroke of its own. Whether there was any. */
     public boolean wipe(ServerPlayer player, Aim aim) {
-        ServerLevel level = (ServerLevel) player.level();
-        LevelChunk chunk = level.getChunkAt(aim.block());
-        boolean painted = hasPaint(chunk, aim.key());
-        if (painted && sprayer(player).mayWipe(player, aim)) {
-            histories.begin(player.getUUID());
-            clean(sync.watch(level, chunk), aim.key(), null, player.getUUID());
-            histories.begin(player.getUUID());
-        }
-        return painted;
+        return sprayer(player).wipe(player, aim);
     }
 
     private boolean clean(PaintedChunk painted, int key, UUID painter, UUID owner) {

@@ -79,6 +79,29 @@ function recipes(format) {
   });
 }
 
+/** The advancements and their pictures. The code says when a player has one, as no trigger of the game knows. */
+const ADVANCEMENTS = Object.entries({
+  fresh_paint: `${mod}:spray_can`,
+  going_over: "minecraft:magenta_dye",
+  local_artist: "minecraft:bell",
+  clean_slate: `${mod}:pressure_washer`,
+});
+
+function advancements(format) {
+  const old = format === "1.20.1";
+  const background = isSince(format, "1.21.4") ? "minecraft:block/bricks" : "minecraft:textures/block/bricks.png";
+  const [[root]] = ADVANCEMENTS;
+  for (const [name, item] of ADVANCEMENTS) {
+    const text = (part) => ({ translate: `advancements.${mod}.${name}.${part}` });
+    write(format, `data/${mod}/${old ? "advancements" : "advancement"}/${name}.json`, {
+      ...(name !== root && { parent: `${mod}:${root}` }),
+      display: { icon: old ? { item } : { id: item }, title: text("title"), description: text("description"),
+        ...(name === root && { background }) },
+      criteria: { done: { trigger: "minecraft:impossible" } },
+    });
+  }
+}
+
 /** The washer's model, and the one for while it is in use. */
 function washer(format) {
   const model = `${mod}:item/pressure_washer`;
@@ -110,6 +133,7 @@ for (const format of FORMATS) {
     }
   }
   recipes(format);
+  advancements(format);
   // Forge 1.20.1 loads a mod's files as a pack only with this beside them.
   if (format === "1.20.1") {
     write(format, "pack.mcmeta", { pack: { description: "Spray Art's assets and data", pack_format: 15 } });

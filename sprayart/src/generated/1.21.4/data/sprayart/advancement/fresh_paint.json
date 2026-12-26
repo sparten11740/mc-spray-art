@@ -1,0 +1,19 @@
+{
+  "display": {
+    "icon": {
+      "id": "sprayart:spray_can"
+    },
+    "title": {
+      "translate": "advancements.sprayart.fresh_paint.title"
+    },
+    "description": {
+      "translate": "advancements.sprayart.fresh_paint.description"
+    },
+    "background": "minecraft:block/bricks"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

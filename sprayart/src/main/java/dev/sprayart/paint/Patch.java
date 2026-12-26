@@ -25,6 +25,13 @@ public final class Patch {
         this.track = track;
     }
 
+    /** Whether any of what the stroke changed was painted by another player, as far as is known. */
+    public boolean isOnOthers() {
+        int own = Painters.number(owner);
+        return touched.stream().map(at -> Canvas.painter(before[at]))
+            .anyMatch(painter -> painter != Painters.UNKNOWN && painter != own);
+    }
+
     /** Notes how the stroke changed a cell. */
     void note(int at, int old, int now, boolean water) {
         if (before == null) {

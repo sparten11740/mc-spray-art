@@ -1,0 +1,19 @@
+{
+  "parent": "sprayart:fresh_paint",
+  "display": {
+    "icon": {
+      "id": "minecraft:bell"
+    },
+    "title": {
+      "translate": "advancements.sprayart.local_artist.title"
+    },
+    "description": {
+      "translate": "advancements.sprayart.local_artist.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

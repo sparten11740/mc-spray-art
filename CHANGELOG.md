@@ -19,6 +19,7 @@
 - A wet sponge wipes the side of a block clean.
 - Spray other players, who wear your color until it fades or water washes it off. Where PvP is on, it also gets into the
   edge of their view.
+- Four advancements.
 - Undo for your last strokes, as long as you are near them.
 - Paint goes when its block is broken or replaced, and stays on copper that ages.
 - `/sprayart` for operators: who painted a wall, taking paint off an area, and banning a player from painting.

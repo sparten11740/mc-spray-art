@@ -113,6 +113,8 @@ Built:
   speckles as well, and its middle stays clear. The newest paint colors all of it. The server decides and tells everyone
   in the level (`paint/Stain`, `server/Stains`), no more than every other tick, and clients let it wear off. PvP rules
   that another mod adds are not asked, as to ask would count as an attack.
+- Four advancements: for a first wall, for painting over someone else's graffiti, for spraying in a village, and for
+  taking all of someone else's graffiti off a side of a block. `server/Awards` looks for each until the player has it.
 - Undo (Z) takes back a player's last strokes, one at a time, up to 20 strokes and 128 canvases. It takes the newest
   that has a part within 16 blocks of the player and leaves those farther away, as nobody sees what they undo there. A
   message says when none is near. Each texel has its strokes in a stack, and undo takes one out: it is as if that stroke

@@ -15,9 +15,5 @@ None of them needs to know who built a block, which the game doesn't save.
 
 | Name | For |
 | --- | --- |
-| Fresh Paint | Spraying a first wall |
-| Going Over | Painting over someone else's graffiti |
-| Local Artist | Spraying a house in a village |
-| Clean Slate | Washing off someone else's graffiti, on any wall |
 | Caught Red-Handed | Getting close to another player with stained hands |
 | Gotcha | Hosing down someone who has stained hands |

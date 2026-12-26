@@ -351,9 +351,44 @@ final class SprayChecks {
             other.setGameMode(GameType.CREATIVE);
             other.setPos(Vec3.atBottomCenterOf(wall.north().below()));
             checkOther(other);
+            checkAwards(other);
         } finally {
             level.getServer().getPlayerList().remove(other);
         }
+    }
+
+    /** The other player stands right before the wall. */
+    private void checkAwards(ServerPlayer other) {
+        require(has("fresh_paint"), "a first spray earns an advancement");
+        require(!has("going_over") && !has("clean_slate") && !has("local_artist"), "one's own paint earns no other");
+        ItemStack can = player.getMainHandItem();
+        other.setItemInHand(InteractionHand.MAIN_HAND, can.copy());
+        other.setXRot(player.getXRot());
+        other.setYRot(player.getYRot());
+        spray(other);
+        require(texels() > 0, "the other player paints the wall");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WET_SPONGE));
+        useOnWall();
+        Graffiti.of(level.getServer()).tick();
+        require(has("clean_slate") && !has("going_over"), "wiping off another's paint earns an advancement");
+        spray(other);
+        player.setItemInHand(InteractionHand.MAIN_HAND, can);
+        other.setPos(other.position().add(0, 10, 0));
+        spray();
+        require(has("going_over"), "painting over another's paint earns an advancement");
+        require(!has("local_artist"), "there is no village here");
+        become(Blocks.AIR);
+        become(Blocks.STONE);
+    }
+
+    private boolean has(String award) {
+        var all = level.getServer().getAdvancements();
+        //? if >=1.21 {
+        var advancement = all.get(PaintItem.id(award));
+        //?} else
+        /*var advancement = all.getAdvancement(PaintItem.id(award));*/
+        require(advancement != null, "there is the advancement " + award);
+        return player.getAdvancements().getOrStartProgress(advancement).isDone();
     }
 
     private void checkOther(ServerPlayer other) {
@@ -407,13 +442,17 @@ final class SprayChecks {
 
     /** Uses the can for three ticks, as the game does for one who holds the key. */
     void spray() {
-        ItemStack can = player.getMainHandItem();
-        can.use(level, player, InteractionHand.MAIN_HAND);
-        require(player.isUsingItem(), "the can is in use while its player holds the key");
+        spray(player);
+    }
+
+    private void spray(ServerPlayer painter) {
+        ItemStack can = painter.getMainHandItem();
+        can.use(level, painter, InteractionHand.MAIN_HAND);
+        require(painter.isUsingItem(), "the can is in use while its player holds the key");
         for (int tick = 0; tick < 3; tick++) {
-            can.onUseTick(level, player, player.getUseItemRemainingTicks());
+            can.onUseTick(level, painter, painter.getUseItemRemainingTicks());
         }
-        player.releaseUsingItem();
+        painter.releaseUsingItem();
         Graffiti.of(level.getServer()).tick();
     }
 
