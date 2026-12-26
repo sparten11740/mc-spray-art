@@ -362,7 +362,13 @@ function checkBench() {
   play(`${click("Fill")}wait 10t`);
   picture("Filled at the bench");
   assert.equal(canPaint(), "neon.12a5b7");
-  play("close; wait 5t; server gamemode creative @p; server setblock 0 -60 3 air; wait 5t");
+  play(`server gamemode creative @p; wait 5t; key press key.keyboard.1; wait 2t; ${click("Fill")}wait 10t`);
+  picture("Filled at the bench in Creative");
+  assert.equal(canPaint(), "matte.12a5b7");
+  const isOpen = () => Boolean(play("?screen full").rows?.some((row) => row.label === "Fill"));
+  assert(isOpen(), "The bench's screen closed by itself");
+  play("server setblock 0 -60 3 air; wait 5t");
+  assert(!isOpen(), "The bench's screen is still open without a bench");
   play("?server fill -6 -60 4 6 -56 4 stone_bricks; server tp @p 0.5 -60 1.8 0 0; wait 10t; "
     + "turn -20 0; key down key.use; turn 20 0 15t; key up key.use; wait 10t");
   picture("A wall in a mixed color");

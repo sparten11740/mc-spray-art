@@ -3,6 +3,7 @@ package dev.sprayart.client;
 import dev.sprayart.mc.CanLoad;
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.Mixing;
+import dev.sprayart.mc.MixingBench;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.paint.Load;
 import dev.sprayart.paint.Paint;
@@ -14,6 +15,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -48,6 +50,7 @@ final class MixingScreen extends WorldScreen {
     private static final int HAVING = 0xFF5A5E68;
     private static final int FAINT = 0x60FFFFFF;
     private final Player player;
+    private final BlockPos bench;
     private final BiConsumer<Integer, Paint> filling;
     private final Places places;
     private final Mixer mixer;
@@ -57,9 +60,11 @@ final class MixingScreen extends WorldScreen {
     private boolean writing;
 
     /** @param filling fills a place of the can with a paint */
-    MixingScreen(KeyMapping key, Player player, ItemStack can, BiConsumer<Integer, Paint> filling) {
+    MixingScreen(KeyMapping key, Player player, BlockPos bench, ItemStack can,
+        BiConsumer<Integer, Paint> filling) {
         super(Component.translatable("block.sprayart.color_mixing_bench"), key);
         this.player = player;
+        this.bench = bench;
         this.filling = filling;
         Paint now = CanPaint.of(can);
         places = new Places(CanLoad.of(can), now.finish(), now, player.getAbilities().instabuild);
@@ -94,7 +99,7 @@ final class MixingScreen extends WorldScreen {
     @Override
     public void tick() {
         Optional<ItemStack> can = SprayTool.held(player).filter(SprayTool::isCan);
-        if (can.isEmpty()) {
+        if (can.isEmpty() || !MixingBench.isAt(player, bench)) {
             onClose();
             return;
         }

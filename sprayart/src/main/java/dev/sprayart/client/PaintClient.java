@@ -8,7 +8,6 @@ import dev.sprayart.mc.Aim;
 import dev.sprayart.mc.CanLoad;
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.ClientLink;
-import dev.sprayart.mc.Mixing;
 import dev.sprayart.mc.Overlay;
 import dev.sprayart.mc.PaintItem;
 import dev.sprayart.mc.Sponge;
@@ -38,6 +37,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 //? if <1.21.4
 import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
@@ -201,23 +201,16 @@ public final class PaintClient {
         toServer.accept(ToolMessage.place(place, paint).encode());
     }
 
-    /** Opens what a bench is for, where the player has a can in hand. */
-    private void mix() {
+    /** Opens what the bench there is for, where the player has a can in hand. */
+    private void mix(BlockPos bench) {
         LocalPlayer player = Minecraft.getInstance().player;
         ItemStack can = SprayTool.held(player).filter(SprayTool::isCan).orElse(null);
         if (can == null) {
             Overlay.show(player, Component.translatable("message.sprayart.bench"));
         } else {
-            open(new MixingScreen(color, player, can, (place, paint) -> mix(player, place, paint)));
+            open(new MixingScreen(color, player, bench, can,
+                (place, paint) -> toServer.accept(ToolMessage.mix(place, paint).encode())));
         }
-    }
-
-    /** In Creative the can changes here at once. Else it takes dyes, which are the server's to count. */
-    private void mix(LocalPlayer player, int place, Paint paint) {
-        if (player.getAbilities().instabuild) {
-            SprayTool.held(player).filter(SprayTool::isCan).ifPresent(can -> Mixing.fill(player, can, place, paint));
-        }
-        toServer.accept(ToolMessage.mix(place, paint).encode());
     }
 
     private void widen(ItemStack tool, int step) {

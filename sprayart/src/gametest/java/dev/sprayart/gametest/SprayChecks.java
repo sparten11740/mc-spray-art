@@ -235,9 +235,18 @@ final class SprayChecks {
             new ItemStack(Items.GLOW_INK_SAC));
         price.forEach(player.getInventory()::add);
         heard(asked.kind(), asked.value());
-        require(ItemStack.matches(before, can), "a can is filled at a bench alone");
         BlockPos place = wall.east(2);
         level.setBlockAndUpdate(place, ((BlockItem) MixingBench.item()).getBlock().defaultBlockState());
+        heard(asked.kind(), asked.value());
+        require(ItemStack.matches(before, can), "a can is filled at a bench in use alone");
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(place), Direction.NORTH, place, false);
+        player.gameMode.useItemOn(player, level, can, InteractionHand.MAIN_HAND, hit);
+        require(!player.isUsingItem(), "a bench is used before the can");
+        Vec3 near = player.position();
+        player.setPos(near.x, near.y, near.z - 9);
+        heard(asked.kind(), asked.value());
+        require(ItemStack.matches(before, can), "a can is not filled from far away");
+        player.setPos(near.x, near.y, near.z);
         heard(asked.kind(), asked.value());
         require(CanPaint.of(can).equals(teal), "a can is set to what it is filled with");
         require(CanLoad.of(can).paints(Finish.NEON).indexOf(teal) == 3, "a mix takes the place that was asked for");
@@ -252,6 +261,13 @@ final class SprayChecks {
         List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(place).inflate(1));
         require(drops.stream().anyMatch(drop -> drop.getItem().is(MixingBench.item())), "a bench drops itself");
         drops.forEach(ItemEntity::discard);
+        player.getInventory().add(dye(DyeColor.RED));
+        player.getInventory().add(dye(DyeColor.YELLOW));
+        player.getInventory().add(dye(DyeColor.BLUE));
+        ToolMessage plain = ToolMessage.mix(3, Paint.mixed(Finish.MATTE, 0x12A5B7));
+        heard(plain.kind(), plain.value());
+        require(CanPaint.of(can).equals(teal), "a bench that is gone fills nothing");
+        player.getInventory().clearContent();
         player.setItemInHand(InteractionHand.MAIN_HAND, before);
     }
 

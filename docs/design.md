@@ -105,8 +105,9 @@ Built:
   use on it opens a screen for the can in hand, which has its wheel, a field to mix a color in, bars for red, green and
   blue, and six digits as in web pages. A fill takes a red, a yellow and a blue dye, with an amethyst shard for glitter
   or a glow ink sac for neon, and lasts as long as three dyes. Paint that has to make room moves to an empty place of
-  the wheel, or is poured out where there is none, which the screen says before. The client asks, and the server checks
-  that a bench is near and takes the dyes. In Creative it takes none.
+  the wheel, or is poured out where there is none, which the screen says before. The client asks and
+  changes nothing by itself. The server remembers which bench a player used, checks that they are still at it, and takes
+  the dyes. In Creative it takes none. The screen closes when the bench is gone or too far away.
 - An eraser with a sharp edge, for fine corrections. It is made of a sponge and a slimeball, the washer of three iron
   ingots, a piston and a bucket.
 - A pressure washer for large pieces: a jet of water, about a block wide and from 8 blocks away (guess), that thins

@@ -4,9 +4,12 @@ package dev.sprayart.mc;
 /*import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 *///?}
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 //? if <1.21
 /*import net.minecraft.world.InteractionHand;*/
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -25,8 +28,10 @@ import net.minecraft.world.phys.BlockHitResult;
 public final class MixingBench extends Block {
     /** Its name within the mod. */
     public static final String PATH = "color_mixing_bench";
-    /** How far from the player one may be, in blocks along each axis. */
-    private static final int NEAR = 6;
+    /** How far from a player's feet its middle may be, in blocks, which is farther than they reach in Creative. */
+    private static final int NEAR = 8;
+    /** Where each player used one last, on the server. */
+    private static final Map<Player, BlockPos> USED = new WeakHashMap<>();
     private static Block block;
     private static Item item;
 
@@ -60,20 +65,22 @@ public final class MixingBench extends Block {
         return item;
     }
 
-    /** Whether a player is at one. */
-    static boolean isNear(Player player) {
-        BlockPos at = player.blockPosition();
-        for (BlockPos pos : BlockPos.betweenClosed(at.offset(-NEAR, -NEAR, -NEAR), at.offset(NEAR, NEAR, NEAR))) {
-            if (player.level().getBlockState(pos).is(block)) {
-                return true;
-            }
-        }
-        return false;
+    /** Whether there is one at that place, and the player still at it. */
+    public static boolean isAt(Player player, BlockPos pos) {
+        return pos.closerToCenterThan(player.position(), NEAR) && player.level().getBlockState(pos).is(block);
     }
 
-    private static InteractionResult open(Level level) {
+    /** Whether a player on the server is still at the one that they used last. */
+    static boolean isInUse(ServerPlayer player) {
+        BlockPos pos = USED.get(player);
+        return pos != null && isAt(player, pos);
+    }
+
+    private static InteractionResult open(Level level, BlockPos pos, Player player) {
         if (level.isClientSide()) {
-            ClientLink.openBench();
+            ClientLink.openBench(pos);
+        } else {
+            USED.put(player, pos);
         }
         return InteractionResult.SUCCESS;
     }
@@ -82,13 +89,13 @@ public final class MixingBench extends Block {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
         BlockHitResult hit) {
-        return open(level);
+        return open(level, pos, player);
     }
     //?} else {
     /*@Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
         BlockHitResult hit) {
-        return open(level);
+        return open(level, pos, player);
     }
     *///?}
 }

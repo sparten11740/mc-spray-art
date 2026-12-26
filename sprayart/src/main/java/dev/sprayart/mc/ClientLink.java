@@ -2,12 +2,13 @@ package dev.sprayart.mc;
 
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import net.minecraft.core.BlockPos;
 
 /** What the client's half gives the loader's code, which both sides load. On a server nobody ever sets it. */
 public final class ClientLink {
     private static Consumer<byte[]> receiver = bytes -> { };
     private static Predicate<Aim> painted = aim -> false;
-    private static Runnable bench = () -> { };
+    private static Consumer<BlockPos> bench = pos -> { };
 
     private ClientLink() {
     }
@@ -23,13 +24,13 @@ public final class ClientLink {
     }
 
     /** The client's half opens the screen of a bench from here on. */
-    public static void mixWith(Runnable client) {
+    public static void mixWith(Consumer<BlockPos> client) {
         bench = client;
     }
 
-    /** This client's player used a bench. */
-    static void openBench() {
-        bench.run();
+    /** This client's player used the bench there. */
+    static void openBench(BlockPos pos) {
+        bench.accept(pos);
     }
 
     /** Whether this client knows of paint there. */
