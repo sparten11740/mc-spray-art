@@ -1,5 +1,8 @@
 package dev.sprayart.client;
 
+//? if <1.21 {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///?}
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
@@ -43,6 +46,15 @@ public final class SettingsScreen extends Screen {
         return Component.translatable("screen.sprayart.pixels",
             Component.translatable("screen.sprayart.pixels." + (ClientSettings.isPixelated() ? "large" : "fine")));
     }
+
+    // The later ones draw what is behind a screen by themselves.
+    //? if <1.21 {
+    /*@Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
+        super.render(graphics, mouseX, mouseY, partialTick);
+    }
+    *///?}
 
     @Override
     public void onClose() {
