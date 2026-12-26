@@ -16,6 +16,8 @@ import net.minecraft.server.level.ServerPlayer;
 
 /** The paint on players. All in the same level as one of them are told of it. */
 final class Stains {
+    /** For how long the viewers are told nothing new, in ticks, while the paint on a player changes. */
+    private static final int REST = 2;
     /** How often it looks who came into the level, in ticks. */
     private static final int LOOK_EVERY = 20;
     private final Map<UUID, Stained> stained = new HashMap<>();
@@ -77,7 +79,7 @@ final class Stains {
             return false;
         }
         ServerLevel level = (ServerLevel) player.level();
-        if (level != on.level || on.stain.isNewsTo(on.told)) {
+        if (level != on.level || on.ticks >= REST && on.stain.isNewsTo(on.told)) {
             // Everyone is told anew.
             on.level = level;
             on.told = on.stain;

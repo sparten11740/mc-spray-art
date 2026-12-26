@@ -14,8 +14,11 @@ final class StainedPlayers {
     }
 
     static void tell(StainMessage message) {
-        STAINS.put(message.player(), message.stain());
-        STAINS.values().removeIf(Stain::isGone);
+        if (message.stain().isGone()) {
+            STAINS.remove(message.player());
+        } else {
+            STAINS.put(message.player(), message.stain());
+        }
     }
 
     static void tick() {
