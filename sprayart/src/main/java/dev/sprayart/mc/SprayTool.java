@@ -120,12 +120,13 @@ public final class SprayTool extends Item {
         if (!(user instanceof ServerPlayer sprayer)) {
             return;
         }
+        Graffiti graffiti = Graffiti.of(level.getServer());
         // The first tick of a puff pays for all of it, so the item changes, and is sent, only so often.
-        if (isCan(stack) && left % PUFF == 0 && !CanLoad.use(sprayer, stack)) {
+        if (!graffiti.goesOn(sprayer) || isCan(stack) && left % PUFF == 0 && !CanLoad.use(sprayer, stack)) {
             sprayer.stopUsingItem();
             return;
         }
-        Graffiti.of(level.getServer()).spray(sprayer, this);
+        graffiti.spray(sprayer, this);
     }
 
     /** Whether the hand goes down and up again for what changed on a tool: not for paint that was used up. */

@@ -72,8 +72,13 @@ public final class Graffiti {
 
     /** The player starts to use a tool. */
     public void begin(ServerPlayer player) {
-        sprayer(player).begin();
+        sprayer(player).begin(player);
         histories.begin(player.getUUID());
+    }
+
+    /** Whether the player may go on with what they began, or else is to stop. */
+    public boolean goesOn(ServerPlayer player) {
+        return sprayer(player).goesOn(player);
     }
 
     /** The player used a tool for another tick. */

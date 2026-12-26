@@ -39,6 +39,8 @@ public final class Sprayer {
     private final Stroke stroke = new Stroke();
     /** The tick of the player's client to answer. */
     private int ticked = NONE;
+    /** Where the stroke began. */
+    private ServerLevel level;
 
     /** One side of a block. */
     private record BlockHit(BlockPos pos, Direction side) {
@@ -52,10 +54,16 @@ public final class Sprayer {
         this.graffiti = graffiti;
     }
 
-    void begin() {
+    void begin(ServerPlayer player) {
         stroke.begin();
     }
 
+        level = (ServerLevel) player.level();
+    }
+
+    /** Whether the stroke is not over. Before 1.21.11 a tool stays in use as its player dies or goes elsewhere. */
+    boolean goesOn(ServerPlayer player) {
+        return player.isAlive() && player.level() == level;
     void spray(ServerPlayer player, SprayTool tool) {
         if (isBanned(player)) {
             return;
