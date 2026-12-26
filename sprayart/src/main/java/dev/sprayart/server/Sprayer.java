@@ -39,6 +39,8 @@ public final class Sprayer {
     private final Stroke stroke = new Stroke();
     /** The tick of the player's client to answer. */
     private int ticked = NONE;
+    /** The number of the tick to spray next. The client's last one, or one more for each that it sent none for. */
+    private int tick;
     /** Where the stroke began. */
     private ServerLevel level;
 
@@ -56,32 +58,33 @@ public final class Sprayer {
 
     void begin(ServerPlayer player) {
         stroke.begin();
-    }
-
         level = (ServerLevel) player.level();
     }
 
     /** Whether the stroke is not over. Before 1.21.11 a tool stays in use as its player dies or goes elsewhere. */
     boolean goesOn(ServerPlayer player) {
         return player.isAlive() && player.level() == level;
+    }
+
     void spray(ServerPlayer player, SprayTool tool) {
         if (isBanned(player)) {
             return;
         }
-        ServerLevel level = (ServerLevel) player.level();
         Jet jet = tool.jet(player);
         if (tool.tool() == Spot.Tool.WATER) {
             splash(player, level, jet, tool.reach());
         } else if (jet.entity() instanceof ServerPlayer other) {
             graffiti.stains().spray(player, other, CanPaint.of(player.getUseItem()));
         }
-        stroke.go(player, tool, jet.free(tool.reach()),
+        stroke.go(player, tool, tick, jet.free(tool.reach()),
             (pos, side, spot) -> paint(player, level, new BlockHit(pos, side), spot));
+        tick = (tick + 1) % DoneMessage.TICKS;
     }
 
     /** The player's client wants to hear when the server is done with one of its ticks. */
-    void heard(int tick) {
-        ticked = tick;
+    void heard(int number) {
+        ticked = number;
+        tick = number;
     }
 
     /** Ends a tick, once its paint was sent. */

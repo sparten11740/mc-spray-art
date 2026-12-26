@@ -1,5 +1,6 @@
 package dev.sprayart.paint;
 
+import java.util.Arrays;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
@@ -133,6 +134,11 @@ public final class Canvas {
     /** Whether any texel is such a one. */
     public boolean has(Predicate<Byte> kind) {
         return IntStream.of(cells).anyMatch(cell -> kind.test(texel(cell)));
+    }
+
+    /** Whether each texel is the same, and by the same painter where one is known. */
+    boolean looksLike(Canvas other) {
+        return Arrays.equals(cells, other.cells);
     }
 
     public boolean isBare() {

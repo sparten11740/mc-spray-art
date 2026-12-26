@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
  * client, which shows it at once. Both do so alike, down to the speckles.
  */
 public final class Stroke {
-    /** What one tick may paint at most, however fast the player turns. */
+    /** What one tick may paint at most, however fast the player turns. Water on two walls shares it. */
     private static final int PUFFS_A_TICK = 16;
     /** A line longer than this, in 1/256 of a block, starts anew: the player looked elsewhere. */
     private static final int LONGEST_LINE = 3 * Spot.BLOCK;
@@ -36,42 +36,43 @@ public final class Stroke {
     /**
      * Goes on for a tick to where the player looks now.
      *
+     * @param tick the client's number of it, which varies the speckles alike on both sides
      * @param reach how far, in blocks, as water may end before the reach of its tool
      */
-    public void go(Player player, SprayTool tool, double reach, Spots spots) {
+    public void go(Player player, SprayTool tool, int tick, double reach, Spots spots) {
         Aim aim = Aim.of(player, reach).orElse(null);
-        line.go(player, tool, aim, spots);
-        if (tool.tool() == Spot.Tool.WATER) {
-            behind.go(player, tool, Aim.past(player, reach)
-                .filter(wall -> aim != null && !wall.block().equals(aim.block())).orElse(null), spots);
-        }
+        Aim wall = aim == null || tool.tool() != Spot.Tool.WATER ? null
+            : Aim.past(player, reach).filter(past -> !past.block().equals(aim.block())).orElse(null);
+        Puffs puffs = new Puffs(player, tool, tick, wall == null ? PUFFS_A_TICK : PUFFS_A_TICK / 2, spots);
+        line.go(puffs, aim);
+        behind.go(puffs, wall);
+    }
+
+    /** What comes out in a tick, and no more than so much of it on each wall. */
+    private record Puffs(Player player, SprayTool tool, int tick, int most, Spots spots) {
     }
 
     /** What is between two ticks on one wall. */
     private static final class Line {
         private Brush.Point last;
-        /** For how many ticks the player has looked at the same point. */
-        private int stays;
 
         void begin() {
             last = null;
-            stays = 0;
         }
 
         /** @param aim where the player looks, or null where that is nothing with paint */
-        void go(Player player, SprayTool tool, Aim aim, Spots spots) {
+        void go(Puffs puffs, Aim aim) {
             if (aim == null) {
                 begin();
                 return;
             }
             Brush.Point point = aim.point();
-            Brush brush = tool.brush(aim.distance(), player.getUseItem());
-            Brush.Wall wall = new Side(player, aim.side(), spots);
-            stays = point.equals(last) ? stays + 1 : 0;
+            Brush brush = puffs.tool.brush(aim.distance(), puffs.player.getUseItem());
+            Brush.Wall wall = new Side(puffs.player, aim.side(), puffs.spots);
             if (last != null && last.isLevelWith(point) && isNear(last, point)) {
-                brush.line(last, point, PUFFS_A_TICK, stays, wall);
+                brush.line(last, point, puffs.most, puffs.tick, wall);
             } else {
-                brush.puff(point, stays, wall);
+                brush.puff(point, puffs.tick, wall);
             }
             last = point;
         }

@@ -200,7 +200,9 @@ final class ClientPaint {
         if (!known) {
             unseen.add(canvas);
         }
-        moved(canvas);
+        if (canvas.sketch.takeChange()) {
+            moved(canvas);
+        }
     }
 
     /** Puts a spot on a canvas before the server does. */
@@ -210,8 +212,13 @@ final class ClientPaint {
         int z = pos.getZ() >> 4;
         PaintedChunk chunk = chunks.getOrDefault(place(x, z), new PaintedChunk(x, z));
         ClientCanvas known = chunk.canvases.get(key);
+        if (known == null && spot.tool() != Spot.Tool.CAN) {
+            // There is nothing to clean.
+            return;
+        }
         ClientCanvas canvas = known != null ? known : new ClientCanvas(chunk, key);
-        if (canvas.sketch.guess(tick, spot)) {
+        canvas.sketch.guess(tick, spot);
+        if (canvas.sketch.isOpen() && !canvas.sketch.isBare()) {
             chunks.put(place(x, z), chunk);
             guessedOn.add(canvas);
             show(canvas, atlas);
@@ -230,7 +237,7 @@ final class ClientPaint {
                 answers.add(answer);
                 show(canvas, atlas);
             }
-            if (!canvas.sketch.isGuessed()) {
+            if (!canvas.sketch.isOpen()) {
                 guessedOn.remove(canvas);
             }
             if (canvas.chunk.canvases.isEmpty()) {

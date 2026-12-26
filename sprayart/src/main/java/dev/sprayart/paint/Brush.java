@@ -29,18 +29,18 @@ public record Brush(Spot.Tool tool, int radius, int paint, int strength) {
         }
 
         /** Varies the speckles from point to point, and from puff to puff at the same one. */
-        private int seed(int stays) {
-            return (int) (across * 0x9E3779B1L + down * 0x85EBCA77L) + stays * 0xC2B2AE35;
+        private int seed(int tick) {
+            return (int) (across * 0x9E3779B1L + down * 0x85EBCA77L) + tick * 0xC2B2AE35;
         }
     }
 
     /**
      * One puff, on every canvas that it reaches.
      *
-     * @param stays how many there were at this point right before
+     * @param tick varies the speckles where one follows another at the same point
      */
-    public void puff(Point at, int stays, Wall wall) {
-        int seed = at.seed(stays);
+    public void puff(Point at, int tick, Wall wall) {
+        int seed = at.seed(tick);
         long bottom = cell(at.down + radius + LOOSE);
         for (long down = cell(at.down - radius - LOOSE); down <= bottom; down++) {
             puffRow(at, down, seed, wall);
@@ -63,14 +63,14 @@ public record Brush(Spot.Tool tool, int radius, int paint, int strength) {
      * The puffs of a line, close enough to look like one, but for its start, which was painted before.
      *
      * @param most how many puffs it may take. A longer line has gaps, as from a hand that moves too fast
-     * @param stays how many puffs there were at its end right before, where it starts there too
+     * @param tick varies the speckles, as in a single puff
      */
-    public void line(Point from, Point to, int most, int stays, Wall wall) {
+    public void line(Point from, Point to, int most, int tick, Wall wall) {
         double length = Math.hypot(to.across - from.across, to.down - from.down);
         int puffs = (int) Math.max(1, Math.min(most, Math.ceil(length * 3 / radius)));
         for (int puff = 1; puff <= puffs; puff++) {
             puff(new Point(to.face, to.depth, between(from.across, to.across, puff, puffs),
-                between(from.down, to.down, puff, puffs)), stays, wall);
+                between(from.down, to.down, puff, puffs)), tick, wall);
         }
     }
 

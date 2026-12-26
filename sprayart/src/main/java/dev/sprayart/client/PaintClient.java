@@ -108,6 +108,7 @@ public final class PaintClient {
             paint.clear();
             atlas.clear();
             StainedPlayers.clear();
+            guesses.clear();
         }
     }
 
@@ -116,11 +117,14 @@ public final class PaintClient {
         Minecraft game = Minecraft.getInstance();
         enter(game.level);
         if (level != null) {
-            guesses.tick(game.player);
-            StainedPlayers.tick();
             renderer.tick(level, ticks);
             neonLight.tick(level, ticks++);
+            // Before the guesses, as paint falls off the wall in its color.
             sprays.tick(level);
+            if (!game.isPaused()) {
+                guesses.tick(game.player);
+                StainedPlayers.tick();
+            }
         }
         LocalPlayer player = game.player;
         ItemStack held = player == null ? null : SprayTool.held(player).orElse(null);

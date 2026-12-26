@@ -5,17 +5,19 @@ import java.util.Deque;
 
 /**
  * How a canvas looks to a player who paints on it: as the server has it, and on top the player's own spots that the
- * server has yet to answer. Whatever the server says takes the place of what was guessed.
+ * server has yet to answer. Whatever the server says takes the place of what was guessed, once it has answered.
  */
 public final class Sketch {
     /** As the server has it, packed, or no bytes where it is bare. */
     private byte[] look = {};
     /** The oldest first. */
-    private final Deque<Guess> guesses = new ArrayDeque<>();
-    /** How it looks with these, or null without any. */
+    private final Deque<Guess> guesses = new ArrayDeque<>(0);
+    /** How it looks with these, kept while the player's tool is on it, or null. */
     private Canvas guessed;
     /** Whether the server told of it since it last answered. */
     private boolean told;
+    /** Whether it looks another way since this was asked. */
+    private boolean changed;
 
     /** A spot that the player's tool puts there in some tick. */
     private record Guess(int tick, Spot spot) {
@@ -34,46 +36,60 @@ public final class Sketch {
         return look.length == 0 && guesses.isEmpty();
     }
 
-    /** Whether the server has yet to answer. */
-    public boolean isGuessed() {
-        return !guesses.isEmpty();
+    /** Whether the player's tool is on it, so that the server's answers matter. */
+    public boolean isOpen() {
+        return guessed != null;
     }
 
-    /** Takes in how the server has it, packed, or no bytes where it is bare. */
+    /** Whether it looks another way since this was last asked. */
+    public boolean takeChange() {
+        boolean was = changed;
+        changed = false;
+        return was;
+    }
+
+    /**
+     * Takes in how the server has it, packed, or no bytes where it is bare. With guesses on it, that is seen as soon as
+     * the server answers, which it does right after, and mostly is what was guessed.
+     */
     public void tell(byte[] now) {
         look = now;
         told = true;
-        guessAgain();
+        if (guesses.isEmpty()) {
+            guessed = null;
+            changed = true;
+        }
     }
 
-    /** Puts a spot on it before the server does. Whether that changed anything. */
-    public boolean guess(int tick, Spot spot) {
-        Canvas now = seen();
-        boolean changed = now != null && spot.paint(now);
-        if (changed) {
+    /** Puts a spot on it before the server does. */
+    public void guess(int tick, Spot spot) {
+        guessed = seen();
+        if (guessed != null && spot.paint(guessed)) {
+            // What it told before is no answer to this.
+            told &= !guesses.isEmpty();
             guesses.add(new Guess(tick, spot));
-            guessed = now;
+            changed = true;
         }
-        return changed;
     }
 
     /** The server is done with a tick, so what it told shows all that came of the guesses up to then. */
     public Answer answered(int tick) {
-        if (!guesses.removeIf(guess -> guess.tick <= tick)) {
-            return Answer.NONE;
+        Answer answer = Answer.NONE;
+        if (guesses.removeIf(guess -> guess.tick <= tick)) {
+            answer = told ? Answer.PAINTED : Answer.REFUSED;
+            told = false;
+            Canvas before = guessed;
+            guessed = null;
+            Canvas now = seen();
+            if (now != null) {
+                guesses.forEach(guess -> guess.spot.paint(now));
+            }
+            guessed = now;
+            changed |= now == null || !now.looksLike(before);
         }
-        Answer answer = told ? Answer.PAINTED : Answer.REFUSED;
-        told = false;
-        guessAgain();
+        if (guesses.isEmpty()) {
+            guessed = null;
+        }
         return answer;
-    }
-
-    private void guessAgain() {
-        guessed = null;
-        Canvas now = guesses.isEmpty() ? null : seen();
-        if (now != null) {
-            guesses.forEach(guess -> guess.spot.paint(now));
-        }
-        guessed = now;
     }
 }

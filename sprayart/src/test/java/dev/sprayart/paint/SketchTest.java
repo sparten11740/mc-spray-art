@@ -45,13 +45,15 @@ class SketchTest {
     @Test
     void aGuessIsSeenUntilTheServerAnswers() {
         assertTrue(sketch.isBare());
-        assertTrue(sketch.guess(1, spot(LEFT)));
+        sketch.guess(1, spot(LEFT));
+        assertTrue(sketch.takeChange());
         assertSeen(spot(LEFT));
         assertFalse(sketch.isBare());
         sketch.tell(look(spot(LEFT)));
         assertEquals(Answer.PAINTED, sketch.answered(1));
+        assertFalse(sketch.takeChange(), "what was guessed right needs no new look");
         assertSeen(spot(LEFT));
-        assertFalse(sketch.isGuessed());
+        assertFalse(sketch.isOpen());
         assertEquals(Answer.NONE, sketch.answered(2));
     }
 
@@ -61,16 +63,26 @@ class SketchTest {
         sketch.guess(2, spot(RIGHT));
         sketch.tell(look(spot(LEFT)));
         assertEquals(Answer.PAINTED, sketch.answered(1));
-        assertTrue(sketch.isGuessed());
+        assertTrue(sketch.isOpen());
         assertSeen(spot(LEFT), spot(RIGHT));
     }
 
     @Test
     void whatTheServerRefusesGoes() {
         sketch.guess(1, spot(LEFT));
+        assertTrue(sketch.takeChange());
         assertEquals(Answer.REFUSED, sketch.answered(1));
+        assertTrue(sketch.takeChange());
         assertTrue(sketch.isBare());
         assertSeen();
+    }
+
+    @Test
+    void paintFromBeforeIsNoAnswer() {
+        sketch.tell(look(spot(RIGHT)));
+        sketch.guess(1, spot(LEFT));
+        assertEquals(Answer.REFUSED, sketch.answered(1));
+        assertSeen(spot(RIGHT));
     }
 
     @Test
@@ -82,7 +94,29 @@ class SketchTest {
             assertFalse(full.isBare());
         }
         sketch.tell(look(full));
-        assertFalse(sketch.guess(1, spot));
-        assertFalse(sketch.isGuessed());
+        assertTrue(sketch.takeChange());
+        sketch.guess(1, spot);
+        assertFalse(sketch.takeChange());
+        assertEquals(Answer.NONE, sketch.answered(1));
+        assertFalse(sketch.isOpen());
+    }
+
+    /** What another player paints there meanwhile is seen with the next answer. */
+    @Test
+    void othersPaintComesWithTheAnswer() {
+        sketch.guess(1, spot(LEFT));
+        sketch.guess(2, spot(LEFT));
+        assertTrue(sketch.takeChange());
+        sketch.tell(look(spot(RIGHT), spot(LEFT)));
+        assertFalse(sketch.takeChange());
+        assertEquals(Answer.PAINTED, sketch.answered(1));
+        assertTrue(sketch.takeChange());
+        assertSeen(spot(RIGHT), spot(LEFT), spot(LEFT));
+        sketch.tell(look(spot(RIGHT)));
+        assertEquals(Answer.PAINTED, sketch.answered(2));
+        assertSeen(spot(RIGHT));
+        sketch.tell(new byte[0]);
+        assertTrue(sketch.takeChange());
+        assertTrue(sketch.isBare());
     }
 }

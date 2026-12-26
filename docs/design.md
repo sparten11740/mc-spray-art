@@ -181,11 +181,13 @@ Built:
 - A client with the mod can join a server without it, and the other way round.
 
 A painter sees their own paint at once. Their client works out the same stroke with the same code (`mc/Stroke`), and
-puts it on top of what the server told (`paint/Sketch`). Speckles come from the place on the wall and not from a count,
-so both sides have the same ones. After the paint of a tick the server sends one byte, the last tick it heard of, and
-the client drops its guesses up to there: what the server sent holds, right or wrong. Without an answer they go after 5
-seconds. Where the server refuses paint three times, for a ban or protected land, the client stops guessing until the
-key is pressed again. Undo, others' paint and what paint costs are the server's alone.
+puts it on top of what the server told (`paint/Sketch`). Speckles come from the place on the wall and the number of the
+client's tick, so both sides have the same ones. After the paint of a tick the server sends one byte, the last tick it
+heard of, and the client drops its guesses up to there: what the server sent holds, right or wrong. Mostly it is what
+was guessed, and nothing is drawn anew. Without an answer they go after 5 seconds, and there are no new ones after 2.
+Where the server refuses paint three times, for a ban or protected land, the client stops guessing until the key is
+pressed again. Along the border of a claim the refused side may flicker while the other is painted. Undo, others' paint
+and what paint costs are the server's alone.
 
 ## Moderation
 
