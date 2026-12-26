@@ -47,7 +47,11 @@ final class Audience {
         return anew;
     }
 
-    /** Who comes back to the level has forgotten. */
+    /** A player came into a level, and knows nothing of those who are there. */
+    void arrived(ServerPlayer viewer) {
+        knowing.remove(viewer.getUUID());
+    }
+
     private void look(byte[] message) {
         Set<UUID> there = new HashSet<>();
         for (ServerPlayer viewer : level.players()) {

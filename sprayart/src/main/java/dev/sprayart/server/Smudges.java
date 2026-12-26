@@ -112,6 +112,10 @@ final class Smudges {
         return server.overworld().getGameTime();
     }
 
+    void arrived(ServerPlayer viewer) {
+        smudged.values().forEach(on -> on.audience.arrived(viewer));
+    }
+
     void tick(MinecraftServer server) {
         if (server.getTickCount() % PULSE == 0) {
             smudged.entrySet().removeIf(each -> !pulse(server, each.getKey(), each.getValue()));

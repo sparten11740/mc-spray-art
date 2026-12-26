@@ -35,8 +35,6 @@ final class PaintSync {
     private static final byte[] BARE = {};
     private final Map<LevelChunk, PaintedChunk> chunks = new HashMap<>();
     private final Map<UUID, Deque<Backlog>> backlogs = new HashMap<>();
-    /** Where each player was a tick ago. */
-    private final Map<UUID, ServerLevel> levels = new HashMap<>();
     private int ticks;
 
     /** The canvases of a chunk that a player has yet to be sent. */
@@ -66,7 +64,6 @@ final class PaintSync {
     }
 
     void tick(MinecraftServer server) {
-        follow(server);
         boolean look = ticks++ % LOOK_EVERY == 0;
         for (Iterator<PaintedChunk> all = chunks.values().iterator(); all.hasNext();) {
             PaintedChunk painted = all.next();
@@ -85,21 +82,11 @@ final class PaintSync {
             !sendBacklog(server.getPlayerList().getPlayer(each.getKey()), each.getValue()));
     }
 
-    /**
-     * Whoever is in another level now sees no more of the one before. Their client dropped its paint by itself, and
-     * would take a word about it to be about the chunk at the same place in the new level.
-     */
-    private void follow(MinecraftServer server) {
-        levels.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            ServerLevel now = (ServerLevel) player.level();
-            ServerLevel before = levels.put(player.getUUID(), now);
-            if (before != null && before != now) {
-                backlogs.remove(player.getUUID());
-                // One who respawned counts as the same, as the game compares players by their number.
-                chunks.values().forEach(painted -> painted.viewers.remove(player));
-            }
-        }
+    /** A player came into a level. A word about the one before would seem to be about the same place in this one. */
+    void arrived(ServerPlayer player) {
+        backlogs.remove(player.getUUID());
+        // One who respawned counts as the same, as the game compares players by their number.
+        chunks.values().forEach(painted -> painted.viewers.remove(player));
     }
 
     private static void sendChanges(PaintedChunk painted) {

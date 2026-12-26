@@ -43,6 +43,7 @@ public final class Graffiti {
     private final MinecraftServer server;
     private final Map<UUID, Sprayer> sprayers = new HashMap<>();
     private final Histories<Place> histories = new Histories<>();
+    private final Arrivals arrivals = new Arrivals();
     private final PaintSync sync = new PaintSync();
     private final Stains stains = new Stains();
     private final Smudges smudges;
@@ -171,6 +172,11 @@ public final class Graffiti {
                 sprayers.remove(player);
                 histories.forget(player);
             }
+        }
+        for (ServerPlayer player : arrivals.tick(server)) {
+            sync.arrived(player);
+            stains.arrived(player);
+            smudges.arrived(player);
         }
         sync.tick(server);
         stains.tick(server);

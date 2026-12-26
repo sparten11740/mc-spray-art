@@ -46,6 +46,10 @@ final class Stains {
         return on == null ? null : on.stain;
     }
 
+    void arrived(ServerPlayer viewer) {
+        stained.values().forEach(on -> on.audience.arrived(viewer));
+    }
+
     void tick(MinecraftServer server) {
         stained.entrySet().removeIf(each -> !tick(server, each.getKey(), each.getValue()));
     }
