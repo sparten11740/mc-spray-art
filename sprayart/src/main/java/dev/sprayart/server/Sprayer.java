@@ -83,6 +83,8 @@ public final class Sprayer {
         } else if (jet.entity() instanceof ServerPlayer other) {
             graffiti.stains().spray(player, other, CanPaint.of(player.getUseItem()));
         }
+        long now = level.getGameTime();
+        answers.values().removeIf(answer -> answer.until <= now);
         Set<Boolean> allowed = new HashSet<>();
         stroke.go(player, tool, tick, jet.free(tool.reach()),
             (pos, side, spot) -> allowed.add(paint(player, new BlockHit(level, pos, side), spot)));
@@ -96,10 +98,10 @@ public final class Sprayer {
         tick = number;
     }
 
-    /** Ends a tick, once its paint was sent. */
+    /** Ends a tick, once its paint was sent. A mod may have kept the player from using the tool at all. */
     void answer(ServerPlayer player) {
         if (ticked >= 0) {
-            Platform.get().sendPaint(player, new DoneMessage(ticked, denied).encode());
+            Platform.get().sendPaint(player, new DoneMessage(ticked, denied || !player.isUsingItem()).encode());
             ticked = NONE;
         }
     }
@@ -155,7 +157,7 @@ public final class Sprayer {
     private boolean paint(ServerPlayer player, BlockHit block, Spot spot) {
         BlockPos pos = block.pos;
         LevelChunk chunk = block.level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-        if (chunk == null || !isAllowed(player, block)) {
+        if (chunk == null || !mayUse(player, block)) {
             return false;
         }
         int key = ChunkPaint.key(pos.getX() & 15, pos.getY(), pos.getZ() & 15, block.side.get3DDataValue());
@@ -184,8 +186,8 @@ public final class Sprayer {
 
     private boolean isAllowed(ServerPlayer player, BlockHit block) {
         long now = block.level.getGameTime();
-        answers.values().removeIf(answer -> answer.until <= now);
-        return answers.computeIfAbsent(block, asked -> new Answer(ask(player, asked), now + ANSWER_HOLDS)).yes;
+        return answers.compute(block, (asked, known) -> known != null && known.until > now ? known
+            : new Answer(ask(player, asked), now + ANSWER_HOLDS)).yes;
     }
 
     private static boolean ask(ServerPlayer player, BlockHit block) {

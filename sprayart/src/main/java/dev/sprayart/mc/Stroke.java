@@ -21,7 +21,7 @@ public final class Stroke {
     /** Water goes through grass, and so has a line on the wall behind it too. */
     private final Line behind = new Line();
 
-    /** Takes the spots on canvases that a player may paint by the game's own rules. */
+    /** Takes the spots on canvases. Whether the player may paint there is up to it. */
     @FunctionalInterface
     public interface Spots {
         void put(BlockPos pos, Direction side, Spot spot);
@@ -113,7 +113,7 @@ public final class Stroke {
         }
 
         private void put(BlockPos pos, Direction on, Spot spot) {
-            if (Walls.isOpen(player.level(), pos, on) && isAllowed(player, pos, on)) {
+            if (Walls.isOpen(player.level(), pos, on)) {
                 spots.put(pos, on, spot);
             }
         }

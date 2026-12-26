@@ -6,9 +6,12 @@ import dev.sprayart.mc.Stroke;
 import dev.sprayart.net.DoneMessage;
 import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.Paint;
+import dev.sprayart.paint.Spot;
 import java.util.Objects;
 import java.util.function.Consumer;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -61,9 +64,15 @@ final class Guesses {
         toServer.accept(new ToolMessage(ToolMessage.Kind.TICK, now % DoneMessage.TICKS));
         waiting++;
         boolean goesOn = Objects.equals(begun, paint(held)) && tool.hasSupply(player, held);
-        if (goesOn && waiting <= SLOW && !denied) {
-            stroke.go(player, tool, now % DoneMessage.TICKS, tool.jet(player).free(tool.reach()),
-                (pos, side, spot) -> paint.guess(pos, side, spot, now, atlas));
+        boolean guesses = goesOn && waiting <= SLOW && !denied;
+        // The line goes on without guesses too, or the next one would start where the last one was.
+        stroke.go(player, tool, now % DoneMessage.TICKS, tool.jet(player).free(tool.reach()),
+            guesses ? (pos, side, spot) -> guess(player, pos, side, spot) : (pos, side, spot) -> { });
+    }
+
+    private void guess(LocalPlayer player, BlockPos pos, Direction side, Spot spot) {
+        if (Stroke.isAllowed(player, pos, side)) {
+            paint.guess(pos, side, spot, now, atlas);
         }
     }
 
