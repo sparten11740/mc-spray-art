@@ -247,10 +247,19 @@ final class ClientPaint {
         return !guessedOn.isEmpty();
     }
 
+    /** Whether there is paint on the side of a block that a player looks at. */
+    boolean isPainted(Aim aim) {
+        return canvas(aim) != null;
+    }
+
+    private ClientCanvas canvas(Aim aim) {
+        PaintedChunk chunk = chunks.get(place(aim.block().getX() >> 4, aim.block().getZ() >> 4));
+        return chunk == null ? null : chunk.canvases.get(aim.key());
+    }
+
     /** What is painted where a player looks. */
     byte texel(BlockGetter level, Aim aim) {
-        PaintedChunk chunk = chunks.get(place(aim.block().getX() >> 4, aim.block().getZ() >> 4));
-        ClientCanvas canvas = chunk == null ? null : chunk.canvases.get(aim.key());
+        ClientCanvas canvas = canvas(aim);
         Canvas look = canvas == null ? null : canvas.sketch.seen();
         return look == null ? Texel.BARE : aim.texel(level, look);
     }

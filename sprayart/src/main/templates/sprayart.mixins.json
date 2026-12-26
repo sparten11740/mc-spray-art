@@ -4,6 +4,7 @@
   "package": "dev.sprayart.mixin",
   "compatibilityLevel": "JAVA_${java_version}",${mixin_refmap}
   "mixins": [
+    "BlockItemMixin",
     "LevelChunkMixin"
   ],
   "client": [

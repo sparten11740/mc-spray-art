@@ -64,6 +64,7 @@ public final class PaintClient {
         this.toServer = toServer;
         guesses = new Guesses(paint, atlas, message -> toServer.accept(message.encode()));
         ClientLink.receiveWith(this::received);
+        ClientLink.lookWith(paint::isPainted);
     }
 
     private static KeyMapping key(String name, int key) {

@@ -1,5 +1,6 @@
 package dev.sprayart.server;
 
+import dev.sprayart.mc.Aim;
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.Jet;
 import dev.sprayart.mc.Overlay;
@@ -164,6 +165,11 @@ public final class Sprayer {
                 patch -> paint.paint(key, spot, patch)));
         }
         return true;
+    }
+
+    boolean mayWipe(ServerPlayer player, Aim aim) {
+        BlockHit block = new BlockHit((ServerLevel) player.level(), aim.block(), aim.side());
+        return !isBanned(player) && mayPaint(player, block);
     }
 
     private boolean mayPaint(ServerPlayer player, BlockHit block) {

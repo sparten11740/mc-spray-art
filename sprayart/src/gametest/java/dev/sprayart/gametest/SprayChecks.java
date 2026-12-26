@@ -50,12 +50,14 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** A player on a real server sprays a wall, takes it back, and paints nothing where they may not. */
@@ -137,6 +139,7 @@ final class SprayChecks {
         }
         checkBlocks();
         checkCommands();
+        checkSponge();
         checkTank();
         checkWater();
         checkOther();
@@ -258,6 +261,28 @@ final class SprayChecks {
 
     static ItemStack washer() {
         return ready(PaintItem.PRESSURE_WASHER);
+    }
+
+    /** A wet sponge wipes the side of a block as one stroke, and is placed where there is no paint. */
+    private void checkSponge() {
+        ItemStack can = player.getMainHandItem();
+        spray();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WET_SPONGE));
+        useOnWall();
+        require(texels() == 0, "a wet sponge wipes all paint off");
+        require(level.getBlockState(wall.north()).isAir(), "a sponge that wipes is not placed");
+        heard(ToolMessage.Kind.UNDO, 0);
+        require(texel() != Texel.BARE, "undo brings back what a sponge took");
+        useOnWall();
+        useOnWall();
+        require(!level.getBlockState(wall.north()).isAir(), "a sponge is placed on a bare wall");
+        level.setBlockAndUpdate(wall.north(), Blocks.AIR.defaultBlockState());
+        player.setItemInHand(InteractionHand.MAIN_HAND, can);
+    }
+
+    private void useOnWall() {
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(wall).add(0, 0, -0.5), Direction.NORTH, wall, false);
+        player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
     }
 
     /** A new washer is empty. Still water fills it, and so does a cauldron, level by level. */
