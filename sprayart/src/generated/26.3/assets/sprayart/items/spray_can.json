@@ -1,17 +1,36 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "sprayart:item/spray_can",
-    "tints": [
-      {
-        "type": "minecraft:constant",
-        "value": 16777215
-      },
-      {
-        "type": "minecraft:custom_model_data",
-        "index": 0,
-        "default": 11546150
-      }
-    ]
+    "type": "minecraft:condition",
+    "property": "minecraft:using_item",
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "sprayart:item/spray_can_in_use",
+      "tints": [
+        {
+          "type": "minecraft:constant",
+          "value": 16777215
+        },
+        {
+          "type": "minecraft:custom_model_data",
+          "index": 0,
+          "default": 11546150
+        }
+      ]
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "sprayart:item/spray_can",
+      "tints": [
+        {
+          "type": "minecraft:constant",
+          "value": 16777215
+        },
+        {
+          "type": "minecraft:custom_model_data",
+          "index": 0,
+          "default": 11546150
+        }
+      ]
+    }
   }
 }

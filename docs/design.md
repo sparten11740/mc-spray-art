@@ -58,6 +58,8 @@ Built:
 - One spray can with plain paint, glitter and neon. Its label shows the color. Hold use to spray a wall within 6
   blocks, a little farther than hands reach: farther away the spot is wider and thinner. A mist in the can's color flies
   to the wall, and the can hisses. Everyone nearby sees and hears it.
+- Others see a tool in use held out with a straight arm, toward what the player looks at. As that alone says where the
+  tool is, `client/Grip` knows it without the model, and mist and water start at the nozzle in every pose.
 - Holding V opens a wheel with eight colors of one kind of paint. A flick of the mouse turns a jet of paint to one,
   however far it goes, and letting go takes it. The keys 1 to 3, or a click on one of the three cans right of it, show
   the wheel of another kind, where the same direction is about the same color. Letting go without a flick takes the last

@@ -9,6 +9,7 @@
   ],
   "client": [
     "client.HudMixin",
+    "client.HumanoidModelMixin",
     "client.PlayerRendererMixin",
     "client.SpriteContentsAccessor"
   ],

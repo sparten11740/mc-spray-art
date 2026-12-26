@@ -13,17 +13,26 @@ const TINTS = [
   { type: "minecraft:constant", value: 0xffffff },
   { type: "minecraft:custom_model_data", index: 0, default: 0xb02e26 },
 ];
-/** The can is held upright, its nozzle toward the wall. */
+/** The can is held upright, its nozzle toward the wall, at the end of a straight arm when others see it in use. */
 const UPRIGHT = {
   thirdperson_righthand: { rotation: [72, 0, 0], translation: [0, 2, 1], scale: [0.45, 0.45, 0.45] },
   firstperson_righthand: { rotation: [0, -28, 8], translation: [-3.3, 2.9, 0], scale: [0.4, 0.4, 0.4] },
 };
-/** The washer in use points ahead, its trigger below: toward what one looks at, and in another's hand at the hip. */
+const UPRIGHT_IN_USE = {
+  ...UPRIGHT,
+  thirdperson_righthand: { rotation: [0, 0, 0], translation: [0, 2, 1], scale: [0.45, 0.45, 0.45] },
+};
+/** The washer in use points ahead, its trigger below: toward what one looks at, and in another's hand as the arm. */
 const AHEAD = {
-  thirdperson_righthand: { rotation: [72, 95, -38], translation: [-0.4, 4, 0.4], scale: [0.85, 0.85, 0.85] },
-  thirdperson_lefthand: { rotation: [72, -85, 38], translation: [-0.4, 4, 0.4], scale: [0.85, 0.85, 0.85] },
+  thirdperson_righthand: { rotation: [0, 95, -38], translation: [-0.4, 0.5, -2.6], scale: [0.85, 0.85, 0.85] },
+  thirdperson_lefthand: { rotation: [0, -85, 38], translation: [-0.4, 0.5, -2.6], scale: [0.85, 0.85, 0.85] },
   firstperson_righthand: { rotation: [0, 107, -34], translation: [0, 3, 0], scale: [0.68, 0.68, 0.68] },
   firstperson_lefthand: { rotation: [0, -73, 34], translation: [0, 3, 0], scale: [0.68, 0.68, 0.68] },
+};
+/** What the items that are not just a picture look like. One with a look in use has a second model for that. */
+const LOOKS = {
+  spray_can: { layers: ["", "_label"], tints: TINTS, display: UPRIGHT, inUse: UPRIGHT_IN_USE },
+  pressure_washer: { parent: "handheld", inUse: AHEAD },
 };
 
 /** Whether a format is this one or a later one. */
@@ -104,35 +113,30 @@ function advancements(format) {
   }
 }
 
-/** The washer's model, and the one for while it is in use. */
-function washer(format) {
-  const model = `${mod}:item/pressure_washer`;
-  const held = { parent: "minecraft:item/handheld", textures: { layer0: model } };
+/** An item's model, the one for while it is in use, and since 1.21.4 what says when each is shown. */
+function look(format, item) {
+  const { parent = "generated", layers = [""], tints, display, inUse } = LOOKS[item] ?? {};
+  const model = `${mod}:item/${item}`;
+  const textures = Object.fromEntries(layers.map((layer, at) => [`layer${at}`, model + layer]));
+  const held = { parent: `minecraft:item/${parent}`, textures, ...(display && { display }) };
   const defined = isSince(format, "1.21.4");
   // Before items had definitions, a model names another for where a property that the code sets is 1.
   const overrides = [{ predicate: { [`${mod}:in_use`]: 1 }, model: `${model}_in_use` }];
-  write(format, `assets/${mod}/models/item/pressure_washer.json`, defined ? held : { ...held, overrides });
-  write(format, `assets/${mod}/models/item/pressure_washer_in_use.json`, { ...held, display: AHEAD });
+  write(format, `assets/${mod}/models/item/${item}.json`, inUse && !defined ? { ...held, overrides } : held);
+  if (inUse) {
+    write(format, `assets/${mod}/models/item/${item}_in_use.json`, { ...held, display: inUse });
+  }
   if (defined) {
-    const shown = (name) => ({ type: "minecraft:model", model: name });
-    write(format, `assets/${mod}/items/pressure_washer.json`, { model: { type: "minecraft:condition",
-      property: "minecraft:using_item", on_true: shown(`${model}_in_use`), on_false: shown(model) } });
+    const shown = (name) => ({ type: "minecraft:model", model: name, ...(tints && { tints }) });
+    write(format, `assets/${mod}/items/${item}.json`, { model: inUse ? { type: "minecraft:condition",
+      property: "minecraft:using_item", on_true: shown(`${model}_in_use`), on_false: shown(model) } : shown(model) });
   }
 }
 
 rmSync(GENERATED, { recursive: true, force: true });
 for (const format of FORMATS) {
-  washer(format);
-  for (const item of ITEMS.filter((name) => name !== "pressure_washer")) {
-    const model = `${mod}:item/${item}`;
-    const can = item === "spray_can";
-    const label = can ? { layer1: `${model}_label` } : {};
-    write(format, `assets/${mod}/models/item/${item}.json`,
-      { parent: "minecraft:item/generated", textures: { layer0: model, ...label }, ...(can && { display: UPRIGHT }) });
-    if (isSince(format, "1.21.4")) {
-      const tints = can ? { tints: TINTS } : {};
-      write(format, `assets/${mod}/items/${item}.json`, { model: { type: "minecraft:model", model, ...tints } });
-    }
+  for (const item of ITEMS) {
+    look(format, item);
   }
   recipes(format);
   advancements(format);

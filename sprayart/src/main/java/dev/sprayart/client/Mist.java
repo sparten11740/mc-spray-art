@@ -14,8 +14,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -27,7 +25,7 @@ final class Mist {
     /** The colors of water in the air. */
     private static final int[] WATER = {0xF4FBFF, 0xBFE6FF, 0x8CCBF2};
     private static final int MIST_A_TICK = 5;
-    private static final int JET_A_TICK = 14;
+    private static final int JET_A_TICK = 20;
     /** How long a droplet takes to the wall, in ticks. */
     private static final int FLIGHT = 4;
     private static final float DROPLET = 0.35f;
@@ -38,10 +36,11 @@ final class Mist {
     private static final int FALL = 12;
     private static final double FALLING = 0.12;
 
-    /** Where nozzles are, in blocks aside, up and ahead: from the eyes, or in another's hand from the feet. */
+    /** Where nozzles are, in blocks aside, up and ahead: from one's own eyes, or from the shoulder of another. */
     private static final Vec3 CAN = new Vec3(0.37, -0.22, 0.7);
+    private static final Vec3 CAN_OF_OTHERS = new Vec3(0, 0.32, 0.6);
     private static final Vec3 WASHER = new Vec3(0.43, -0.25, 1.14);
-    private static final Vec3 HIP = new Vec3(0.29, 0.93, 1.03);
+    private static final Vec3 WASHER_OF_OTHERS = new Vec3(0, 0.13, 1.2);
     /** How much nearer a washer's nozzle is for each block to the wall, or its jet would start behind a close one. */
     private static final double CLOSEST = 0.7;
 
@@ -56,13 +55,14 @@ final class Mist {
         }
         Jet jet = tool.jet(player);
         if (SprayTool.isCan(stack)) {
-            Vec3 from = inView(player, CAN);
+            Vec3 from = isOwnView(player) ? Grip.fromEyes(player, CAN) : Grip.fromShoulder(player, CAN_OF_OTHERS);
             Vec3 to = jet.entity() == null ? Aim.sight(player, tool.reach()).getLocation() : jet.to();
             fly(level.getRandom(), from, to.subtract(from), SPREAD, MIST_A_TICK, CanPaint.of(stack).rgb());
             return;
         }
         double near = Math.min(1, jet.length() * CLOSEST);
-        Vec3 from = isOwnView(player) ? inView(player, WASHER.scale(near)) : atHip(player);
+        Vec3 from = isOwnView(player) ? Grip.fromEyes(player, WASHER.scale(near))
+            : Grip.fromShoulder(player, WASHER_OF_OTHERS.scale(near));
         fly(level.getRandom(), from, jet.to().subtract(from), JET_SPREAD, JET_A_TICK, WATER);
         if (jet.entity() != null) {
             splash(level, jet.to(), jet.direction().scale(-0.1));
@@ -116,23 +116,5 @@ final class Mist {
     private static boolean isOwnView(Player player) {
         Minecraft game = Minecraft.getInstance();
         return player == game.getCameraEntity() && game.options.getCameraType().isFirstPerson();
-    }
-
-    /** A place seen from a player's eyes. */
-    private static Vec3 inView(Player player, Vec3 place) {
-        return from(player, player.getEyePosition(), player.getViewVector(1), player.getUpVector(1), place);
-    }
-
-    /** Where a washer's nozzle is that others see, which the body turns and the head doesn't. */
-    private static Vec3 atHip(Player player) {
-        return from(player, player.position(), Vec3.directionFromRotation(0, player.yBodyRot), new Vec3(0, 1, 0), HIP);
-    }
-
-    /** @param place how far aside, on the side of the hand in use, up and ahead */
-    private static Vec3 from(Player player, Vec3 origin, Vec3 ahead, Vec3 up, Vec3 place) {
-        boolean mainHand = player.getUsedItemHand() == InteractionHand.MAIN_HAND;
-        boolean rightHand = mainHand == (player.getMainArm() == HumanoidArm.RIGHT);
-        return origin.add(ahead.cross(up).scale(rightHand ? place.x : -place.x)).add(up.scale(place.y))
-            .add(ahead.scale(place.z));
     }
 }

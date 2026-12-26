@@ -39,5 +39,13 @@
         0.4
       ]
     }
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "sprayart:in_use": 1
+      },
+      "model": "sprayart:item/spray_can_in_use"
+    }
+  ]
 }
