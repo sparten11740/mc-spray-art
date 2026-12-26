@@ -3,11 +3,8 @@ package dev.sprayart.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.sprayart.mc.CanLoad;
 import dev.sprayart.mc.CanPaint;
-import dev.sprayart.paint.Dial;
 import dev.sprayart.paint.Finish;
-import dev.sprayart.paint.Load;
 import dev.sprayart.paint.Paint;
-import dev.sprayart.paint.Palette;
 import java.util.List;
 import java.util.stream.IntStream;
 import net.minecraft.client.KeyMapping;
@@ -27,21 +24,14 @@ final class PaletteScreen extends WorldScreen {
     static final char CAP = 'E';
     /** Half of what the sign for it is across. */
     static final int ICON = 8;
-    private static final Dial DIAL = new Dial(Palette.SIZE);
-    /** From the middle of the screen, which has 320 pixels of the interface across at least. */
-    private static final int WHEEL = -86;
-    private static final int RADIUS = 52;
+    /** From the middle of the screen to the paints. */
     private static final int PAINTS = 4;
-    private static final int CANS = 122;
-    private static final int KEYS = 148;
-    private static final int CANS_APART = 34;
     /** The paints are in squares, so many in a row. */
     private static final int IN_A_ROW = 4;
     private static final int SQUARE = 16;
     private static final int APART = 24;
     private static final int TITLE = 14;
     private static final int ABOUT = 28;
-    private static final int NAME_BELOW = 17;
     private static final int DONE_WIDE = 120;
     private static final int DONE_HIGH = 20;
     private static final int DONE_ABOVE = 28;
@@ -50,10 +40,8 @@ final class PaletteScreen extends WorldScreen {
     private static final int GRAY = 0xFFB4B8C0;
     private static final int OPAQUE = 0xFF000000;
     private final Placing placing;
-    private Load load;
-    private Finish kind;
-    /** Where on the wheel the next paint goes. */
-    private int place;
+    /** Of which the next paint goes to the one that is chosen. */
+    private final Places places;
     private boolean held;
 
     /** Has a paint take a place on the can's wheel. */
@@ -65,15 +53,8 @@ final class PaletteScreen extends WorldScreen {
     PaletteScreen(KeyMapping key, ItemStack can, Finish kind, boolean held, Placing placing) {
         super(Component.translatable("screen.sprayart.palette"), key);
         this.placing = placing;
-        this.kind = kind;
         this.held = held;
-        take(CanLoad.of(can));
-        place = Math.max(0, load.paints(kind).indexOf(CanPaint.of(can)));
-    }
-
-    private void take(Load now) {
-        load = now;
-        WheelTexture.show(new WheelTexture.Shown(load, true));
+        places = new Places(CanLoad.of(can), kind, CanPaint.of(can), true);
     }
 
     /** Four small squares in the colors of the wheel's first paints. */
@@ -99,7 +80,7 @@ final class PaletteScreen extends WorldScreen {
     /** All paints of the kind that is shown. */
     private List<Paint> paints() {
         return IntStream.range(0, Paint.COUNT).filter(Paint::exists).mapToObj(Paint::of)
-            .filter(paint -> paint.finish() == kind).toList();
+            .filter(paint -> paint.finish() == places.kind()).toList();
     }
 
     private int squareX(int index) {
@@ -108,10 +89,6 @@ final class PaletteScreen extends WorldScreen {
 
     private int squareY(int index) {
         return height / 2 - 2 * APART + (APART - SQUARE) / 2 + index / IN_A_ROW * APART;
-    }
-
-    private int canY(Finish finish) {
-        return height / 2 + (finish.ordinal() - 1) * CANS_APART;
     }
 
     /** The paint whose square is at a point, or null. */
@@ -123,13 +100,6 @@ final class PaletteScreen extends WorldScreen {
 
     private static boolean isIn(double right, double below) {
         return Math.min(right, below) >= 0 && Math.max(right, below) < SQUARE;
-    }
-
-    /** The place of the wheel at a point, or -1. */
-    private int placeAt(double x, double y) {
-        double right = x - width / 2.0 - WHEEL;
-        double below = y - height / 2.0;
-        return Math.abs(Math.hypot(right, below) - RADIUS) <= WheelTexture.CHOSEN ? DIAL.at(right, below) : -1;
     }
 
     @Override
@@ -146,36 +116,18 @@ final class PaletteScreen extends WorldScreen {
             }
             return true;
         }
-        for (Finish finish : Finish.values()) {
-            if (keyCode == InputConstants.KEY_1 + finish.ordinal()
-                || keyCode == InputConstants.KEY_NUMPAD1 + finish.ordinal()) {
-                kind = finish;
-                return true;
-            }
-        }
-        return false;
+        return places.pressed(keyCode);
     }
 
     @Override
     boolean clicked(double x, double y) {
         Paint paint = paintAt(x, y);
         if (paint != null) {
-            take(load.placed(place, paint));
-            placing.place(place, paint);
+            places.take(places.load().placed(places.place(), paint), true);
+            placing.place(places.place(), paint);
             return true;
         }
-        if (placeAt(x, y) >= 0) {
-            place = placeAt(x, y);
-            return true;
-        }
-        for (Finish finish : Finish.values()) {
-            boolean across = Math.abs(x - width / 2.0 - CANS) <= WheelTexture.CAN;
-            if (across && Math.abs(y - canY(finish)) <= CANS_APART / 2.0) {
-                kind = finish;
-                return true;
-            }
-        }
-        return false;
+        return places.clicked(x - width / 2.0, y - height / 2.0);
     }
 
     @Override
@@ -184,26 +136,14 @@ final class PaletteScreen extends WorldScreen {
         graphics.drawCenteredString(font, title, width / 2, TITLE, WHITE);
         graphics.drawCenteredString(font, Component.translatable("screen.sprayart.palette.about"), width / 2, ABOUT,
             GRAY);
-        List<Paint> wheel = load.paints(kind);
-        for (int index = 0; index < wheel.size(); index++) {
-            WheelTexture.blot(graphics, kind, index, index == place,
-                width / 2 + WHEEL + (int) Math.round(RADIUS * DIAL.right(index)),
-                height / 2 + (int) Math.round(RADIUS * DIAL.below(index)));
-        }
         Paint pointed = paintAt(mouseX, mouseY);
-        Paint named = pointed != null ? pointed : wheel.get(place);
-        WheelTexture.can(graphics, named, width / 2 + WHEEL, height / 2 - 4, 255);
-        graphics.drawCenteredString(font, PaintClient.name(named), width / 2 + WHEEL, height / 2 + NAME_BELOW, WHITE);
+        places.draw(graphics, font, pointed != null ? pointed : places.paint(), width / 2, height / 2);
+        List<Paint> wheel = places.paints();
         List<Paint> paints = paints();
         for (int index = 0; index < paints.size(); index++) {
             Paint paint = paints.get(index);
-            int edge = paint.equals(wheel.get(place)) ? WHITE : wheel.contains(paint) ? GRAY : OPAQUE;
+            int edge = paint.equals(places.paint()) ? WHITE : wheel.contains(paint) ? GRAY : OPAQUE;
             square(graphics, paint, squareX(index), squareY(index), edge);
-        }
-        for (Finish finish : Finish.values()) {
-            boolean lit = finish == kind;
-            WheelTexture.can(graphics, load.paints(finish).get(place), width / 2 + CANS, canY(finish), lit ? 255 : 128);
-            KeyCap.draw(graphics, (char) ('1' + finish.ordinal()), width / 2 + KEYS, canY(finish), lit);
         }
     }
 
