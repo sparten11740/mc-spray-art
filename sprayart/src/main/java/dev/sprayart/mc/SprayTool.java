@@ -4,12 +4,14 @@ import dev.sprayart.paint.Brush;
 import dev.sprayart.paint.Spot;
 import dev.sprayart.server.Graffiti;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 //? if <1.21.4
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -33,8 +35,10 @@ public final class SprayTool extends Item {
      * @param reach in blocks
      * @param near the spot's radius in 1/256 of a block, as is far
      * @param dense how much lands in the middle of the spot, as is thin
+     * @param stops what gets it in place of the wall
      */
-    public record Nozzle(Spot.Tool tool, double reach, int near, int far, int dense, int thin) {
+    public record Nozzle(Spot.Tool tool, double reach, int near, int far, int dense, int thin,
+        Predicate<Entity> stops) {
     }
 
     SprayTool(Properties properties, Nozzle nozzle, Supply supply) {
@@ -63,13 +67,9 @@ public final class SprayTool extends Item {
         return nozzle.reach;
     }
 
-    /** What comes out as its player looks. Both end at a player, who gets it, and water at all that it can push. */
+    /** What comes out as its player looks. */
     public Jet jet(Player player) {
-        return Jet.of(player, nozzle.reach, entity -> switch (nozzle.tool) {
-            case CAN -> Jet.isPlayer(entity);
-            case WATER -> Jet.isLoose(entity) || Jet.isPlayer(entity);
-            case ERASER -> false;
-        });
+        return Jet.of(player, nozzle.reach, nozzle.stops);
     }
 
     /** What it puts on a wall so many blocks away, as it is set. */
