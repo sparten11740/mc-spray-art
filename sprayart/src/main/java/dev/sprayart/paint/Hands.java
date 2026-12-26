@@ -85,7 +85,10 @@ public record Hands(List<Smear> smears, long sprayed) {
         List<Look> looks = new ArrayList<>();
         for (int at = 0; at < left.size(); at++) {
             int covered = total(left.subList(at, left.size()));
-            looks.add(new Look(left.get(at).paint, Math.min(StainArt.STEPS - 1, covered * StainArt.STEPS / FULL)));
+            Look look = new Look(left.get(at).paint, Math.min(StainArt.STEPS - 1, covered * StainArt.STEPS / FULL));
+            // What covers as much is on the very same pixels, and hides the one before.
+            looks.removeIf(before -> before.step == look.step);
+            looks.add(look);
         }
         return looks;
     }

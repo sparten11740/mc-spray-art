@@ -29,6 +29,7 @@ final class HandsTest {
         Hands both = sprayed(sprayed(few, BLUE, 600), RED, 595);
         assertEquals(List.of(new Hands.Smear(RED, 600), new Hands.Smear(BLUE, 600)), both.smears());
         assertEquals(List.of(new Hands.Look(RED, 7), new Hands.Look(BLUE, 4)), both.looks(0));
+        assertEquals(List.of(new Hands.Look(BLUE, 2)), sprayed(few, BLUE, 300).looks(0));
         Hands blue = sprayed(both, BLUE, 599);
         assertEquals(List.of(new Hands.Smear(RED, 1), new Hands.Smear(BLUE, 1199)), blue.smears());
         assertEquals(List.of(new Hands.Smear(BLUE, Hands.FULL)), sprayed(blue, BLUE, 50).smears());
