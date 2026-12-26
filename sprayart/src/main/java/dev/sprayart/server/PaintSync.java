@@ -28,6 +28,8 @@ import net.minecraft.world.level.chunk.LevelChunk;
 final class PaintSync {
     /** What a player is sent at most a tick of the paint that was there before, in bytes. */
     private static final int BYTES_A_TICK = 16 * 1024;
+    /** What a message has about at most, in bytes. The client takes several times as much. */
+    private static final int BYTES_A_MESSAGE = 64 * 1024;
     /** How often it looks who has a chunk. */
     private static final int LOOK_EVERY = 5;
     private static final byte[] BARE = {};
@@ -106,8 +108,9 @@ final class PaintSync {
         }
         painted.touched = false;
         ChunkPaint paint = PaintStorage.get().existing(painted.chunk);
-        if (!painted.viewers.isEmpty() && !painted.changed.isEmpty()) {
-            byte[] message = message(painted, paint, painted.changed.iterator(), Integer.MAX_VALUE).encode();
+        Iterator<Integer> changed = painted.changed.iterator();
+        while (!painted.viewers.isEmpty() && changed.hasNext()) {
+            byte[] message = message(painted, paint, changed, BYTES_A_MESSAGE).encode();
             painted.viewers.forEach(viewer -> Platform.get().sendPaint(viewer, message));
         }
         painted.changed.clear();
