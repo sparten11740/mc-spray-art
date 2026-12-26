@@ -12,6 +12,10 @@ public final class Canvas {
     /** The texels across. */
     public static final int SIZE = 32;
     static final int TEXELS = SIZE * SIZE;
+    /** The texels across a pixel of the game's own blocks. */
+    public static final int PIXEL = 2;
+    /** Two fifths of what covers a pixel, all its texels' coverage together. */
+    private static final int ENOUGH = PIXEL * PIXEL * Texel.FULL * 2 / 5;
     private static final int TEXEL_BITS = 8;
     private final int[] cells = new int[TEXELS];
     private int painted;
@@ -83,6 +87,47 @@ public final class Canvas {
             }
         }
         return changed;
+    }
+
+    /**
+     * The same paint in pixels as large as those of the game's own blocks, {@link #PIXEL} texels across. Each has one
+     * paint and covers the wall, or is bare where little is on it.
+     */
+    public Canvas pixelated() {
+        Canvas pixels = new Canvas();
+        for (int at = 0; at < TEXELS; at++) {
+            int corner = at / SIZE / PIXEL * PIXEL * SIZE + at % SIZE / PIXEL * PIXEL;
+            pixels.set(at, at == corner ? pixel(at) : pixels.cells[corner]);
+        }
+        return pixels;
+    }
+
+    private int pixel(int corner) {
+        int best = 0;
+        int most = 0;
+        int all = 0;
+        for (int in = 0; in < PIXEL * PIXEL; in++) {
+            byte texel = texel(cells[within(corner, in)]);
+            int much = texel == Texel.BARE ? 0 : much(corner, Texel.paint(texel));
+            all += Texel.coverage(texel);
+            best = much > most ? Texel.paint(texel) : best;
+            most = Math.max(most, much);
+        }
+        return all < ENOUGH ? 0 : cell(Texel.of(best, Texel.FULL), Painters.UNKNOWN);
+    }
+
+    /** How much of a paint is on a pixel, all its texels' coverage together. */
+    private int much(int corner, int paint) {
+        int much = 0;
+        for (int in = 0; in < PIXEL * PIXEL; in++) {
+            byte texel = texel(cells[within(corner, in)]);
+            much += texel != Texel.BARE && Texel.paint(texel) == paint ? Texel.coverage(texel) : 0;
+        }
+        return much;
+    }
+
+    private static int within(int corner, int texel) {
+        return corner + texel / PIXEL * SIZE + texel % PIXEL;
     }
 
     /** Whether any texel is such a one. */

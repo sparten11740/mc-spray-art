@@ -188,6 +188,10 @@ Built, the simplest that works on every version:
   blocks. They are squares in the same call, and only those that are lit are drawn. A star grows and shrinks and is
   never half-transparent, as the game sorts the squares and would draw some before their paint.
 - Light and whether a face is covered are looked up again every 5 ticks, a fifth of the chunks at a time.
+- A player may have all paint shown in pixels as large as those of the game's blocks, 16 across, in the mod's settings.
+  Each merges 2 x 2 texels as they are written to the atlas: the paint there is most of, with a hard edge, or none where
+  they are covered by less than two fifths. The world keeps the fine paint, others see it as they like, and drawing costs
+  the same. The choice is in `config/sprayart.json`. The settings open from the list of mods, on Fabric with Mod Menu.
 
 Planned, as far as measurements ask for it:
 

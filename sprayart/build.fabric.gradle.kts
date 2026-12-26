@@ -39,6 +39,9 @@ repositories {
     maven("https://maven.parchmentmc.org") {
         content { includeGroup("org.parchmentmc.data") }
     }
+    maven("https://maven.terraformersmc.com/releases") {
+        content { includeGroup("com.terraformersmc") }
+    }
 }
 
 dependencies {
@@ -53,6 +56,8 @@ dependencies {
     }
     modImplementation("net.fabricmc:fabric-loader:${prop("fabric_loader_version")}")
     modImplementation("net.fabricmc.fabric-api:fabric-api:${prop("fabric_api_version")}")
+    // Its button for the settings, for those who have Mod Menu.
+    modCompileOnly("com.terraformersmc:modmenu:${prop("modmenu_version")}") { isTransitive = false }
 }
 
 // Blockpilot in the client run, for tools/playtest.mjs, when asked for with -Psprayart.blockpilot=<version>.

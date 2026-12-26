@@ -39,7 +39,7 @@ final class PaintRenderer {
     private static final int CORNERS = 4;
     /** Glitter flashes no farther away than this, in blocks. A star there is a few pixels. */
     private static final double GLINTS_FAR = 16;
-    /** How much of a canvas a star takes, and of the atlas. */
+    /** How much of a canvas a star takes where a pixel is a texel, and of the atlas. */
     private static final double STAR = (double) Glint.SIDE / Canvas.SIZE;
     private static final float STAR_IN_ATLAS = (float) STAR / PaintAtlas.ACROSS;
     /** How far before the paint it is, in blocks, so that neither flickers. */
@@ -172,18 +172,19 @@ final class PaintRenderer {
     /** The stars that are lit now. They have no half-transparent texels, so they may be drawn before their paint. */
     private static void glints(Frame frame, ClientCanvas canvas, double turns) {
         int own = canvas.pos.hashCode();
+        double side = STAR * canvas.pixel;
         for (int texel : canvas.glints) {
             int star = Glint.star(own + texel, turns);
             if (star < 0) {
                 continue;
             }
-            double left = (double) (texel % Canvas.SIZE - Glint.SIDE / 2) / Canvas.SIZE;
-            double top = (double) (texel / Canvas.SIZE - Glint.SIDE / 2) / Canvas.SIZE;
+            double left = (double) (texel % Canvas.SIZE - Glint.SIDE / 2 * canvas.pixel) / Canvas.SIZE;
+            double top = (double) (texel / Canvas.SIZE - Glint.SIDE / 2 * canvas.pixel) / Canvas.SIZE;
             float from = star * STAR_IN_ATLAS;
             for (int corner = 0; corner < CORNERS; corner++) {
                 int across = across(canvas, corner);
                 int down = down(corner);
-                corner(frame, canvas, left + across * STAR, top + down * STAR, LIFT, from + across * STAR_IN_ATLAS,
+                corner(frame, canvas, left + across * side, top + down * side, LIFT, from + across * STAR_IN_ATLAS,
                     down * STAR_IN_ATLAS, WHITE, canvas.light);
             }
         }

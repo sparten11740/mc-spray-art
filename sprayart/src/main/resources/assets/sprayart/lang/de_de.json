@@ -36,6 +36,11 @@
   "paint.sprayart.neon.red": "Neonrot",
   "paint.sprayart.neon.white": "Neon-Warmweiß",
   "paint.sprayart.neon.yellow": "Neon-Zitronengelb",
+  "screen.sprayart.pixels": "Farbpixel: %s",
+  "screen.sprayart.pixels.about": "Zeigt alle Graffiti in Pixeln, die so groß sind wie die von Minecrafts Blöcken. Nur du siehst sie so",
+  "screen.sprayart.pixels.fine": "Fein",
+  "screen.sprayart.pixels.large": "Groß wie bei Blöcken",
+  "screen.sprayart.settings": "Spray-Art-Einstellungen",
   "subtitles.sprayart.rattle": "Sprühdose klappert",
   "subtitles.sprayart.spray": "Sprühdose zischt",
   "subtitles.sprayart.water": "Hochdruckreiniger sprüht"

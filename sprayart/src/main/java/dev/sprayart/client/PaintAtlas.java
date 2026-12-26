@@ -36,6 +36,8 @@ final class PaintAtlas {
     private NativeImage neonTile;
     /** The white specks of the canvas that is being written. */
     private final int[] specks = new int[TILE * TILE];
+    /** The chance that each pixel of its current row has, which decides its shade of glitter. */
+    private final int[] dices = new int[TILE];
 
     /** A name within the mod. */
     static ResourceLocation id(String path) {
@@ -54,7 +56,8 @@ final class PaintAtlas {
      * any, as the atlas may be full.
      */
     boolean show(ClientCanvas canvas) {
-        if (canvas.stale && written < MOST_A_FRAME && free + tiles(canvas) > 0) {
+        boolean old = canvas.stale || canvas.pixel != ClientSettings.pixel();
+        if (old && written < MOST_A_FRAME && free + tiles(canvas) > 0) {
             written++;
             write(canvas);
         }
@@ -106,7 +109,9 @@ final class PaintAtlas {
             writeStars();
         }
         canvas.stale = false;
+        canvas.pixel = ClientSettings.pixel();
         Canvas paint = Canvas.unpack(canvas.look);
+        paint = paint != null && canvas.pixel > 1 ? paint.pixelated() : paint;
         boolean neon = paint != null && paint.has(Texel::isNeon);
         boolean other = paint != null && paint.has(texel -> texel != Texel.BARE && !Texel.isNeon(texel));
         // Where there is no room for two tiles, neon is on the one with the other paint, no brighter than that.
@@ -129,17 +134,21 @@ final class PaintAtlas {
     private int[] fill(ClientCanvas canvas, Canvas paint, boolean apart) {
         // Each canvas has specks of glitter in other places, and in the same ones each time it is written.
         SplittableRandom random = new SplittableRandom(31 * canvas.pos.asLong() + canvas.face.ordinal());
+        int pixel = canvas.pixel;
         int flashing = 0;
         for (int at = 0; at < TILE * TILE; at++) {
             int x = at % TILE;
             int y = at / TILE;
-            int dice = random.nextInt(Paint.DICE);
+            boolean first = x % pixel == 0 && y % pixel == 0;
+            dices[x / pixel] = first ? random.nextInt(Paint.DICE) : dices[x / pixel];
+            int dice = dices[x / pixel];
             byte texel = paint.get(x, y);
             int argb = texel == Texel.BARE ? 0 : argb(texel, dice);
             boolean glows = apart && Texel.isNeon(texel);
             AtlasTexture.set(tile, x, y, glows ? 0 : argb);
             AtlasTexture.set(neonTile, x, y, glows ? argb : 0);
-            if (texel != Texel.BARE && Glint.fits(x, y) && Paint.of(Texel.paint(texel)).isSpeck(dice)) {
+            if (first && texel != Texel.BARE && Glint.fits(x, y, pixel)
+                && Paint.of(Texel.paint(texel)).isSpeck(dice)) {
                 specks[flashing++] = at;
             }
         }

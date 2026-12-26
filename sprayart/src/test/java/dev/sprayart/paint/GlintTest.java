@@ -21,9 +21,12 @@ final class GlintTest {
 
     @Test
     void aStarStaysOnItsCanvas() {
-        assertTrue(Glint.fits(2, 29));
-        assertFalse(Glint.fits(1, 10));
-        assertFalse(Glint.fits(10, 30));
+        assertTrue(Glint.fits(2, 29, 1));
+        assertFalse(Glint.fits(1, 10, 1));
+        assertFalse(Glint.fits(10, 30, 1));
+        assertTrue(Glint.fits(4, 26, 2));
+        assertFalse(Glint.fits(2, 10, 2));
+        assertFalse(Glint.fits(10, 28, 2));
     }
 
     @Test

@@ -36,6 +36,11 @@
   "paint.sprayart.neon.red": "Neon Red",
   "paint.sprayart.neon.white": "Neon Warm White",
   "paint.sprayart.neon.yellow": "Neon Lemon",
+  "screen.sprayart.pixels": "Paint Pixels: %s",
+  "screen.sprayart.pixels.about": "Shows all graffiti in pixels as large as those of Minecraft's blocks. Only you see it this way",
+  "screen.sprayart.pixels.fine": "Fine",
+  "screen.sprayart.pixels.large": "Large, Like Blocks",
+  "screen.sprayart.settings": "Spray Art Settings",
   "subtitles.sprayart.rattle": "Spray can rattles",
   "subtitles.sprayart.spray": "Spray can hisses",
   "subtitles.sprayart.water": "Pressure washer sprays"

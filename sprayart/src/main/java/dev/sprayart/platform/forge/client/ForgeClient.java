@@ -1,9 +1,11 @@
 package dev.sprayart.platform.forge.client;
 
 import dev.sprayart.client.PaintClient;
+import dev.sprayart.client.SettingsScreen;
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.PaintItem;
 import dev.sprayart.platform.forge.ForgePlatform;
+import net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -11,6 +13,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.fml.ModLoadingContext;
 
 /** What Forge sets up on a client alone. */
 public final class ForgeClient {
@@ -19,6 +22,8 @@ public final class ForgeClient {
 
     public static void init(IEventBus modBus) {
         PaintClient client = new PaintClient(ForgePlatform::sendTool);
+        ModLoadingContext.get().registerExtensionPoint(ConfigScreenFactory.class,
+            () -> new ConfigScreenFactory((game, from) -> new SettingsScreen(from)));
         modBus.addListener((RegisterKeyMappingsEvent event) -> client.keys().forEach(event::register));
         modBus.addListener((RegisterColorHandlersEvent.Item event) ->
             event.register(CanPaint::tint, PaintItem.SPRAY_CAN.item()));

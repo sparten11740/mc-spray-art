@@ -13,6 +13,9 @@
     ],
     "client": [
       "dev.sprayart.platform.fabric.client.FabricClientEntrypoint"
+    ],
+    "modmenu": [
+      "dev.sprayart.platform.fabric.client.ModMenuSettings"
     ]
   },
   "mixins": ["${mod_id}.mixins.json"],
@@ -23,6 +26,7 @@
     "java": ">=${java_version}"
   },
   "suggests": {
-    "luminel": "*"
+    "luminel": "*",
+    "modmenu": "*"
   }
 }

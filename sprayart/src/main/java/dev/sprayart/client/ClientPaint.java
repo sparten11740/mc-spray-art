@@ -48,8 +48,9 @@ final class ClientPaint {
         int neonTile = -1;
         /** The texels where its glitter flashes, counted in rows. */
         int[] glints = {};
-        /** Whether the tiles and glints show an older look. */
+        /** Whether the tiles and glints show an older look, and the texels across a pixel there. */
         boolean stale = true;
+        int pixel = 1;
         /** The light of its neon, or null, and with which others it shines. */
         Glow glow;
         Glow.Cell cell;

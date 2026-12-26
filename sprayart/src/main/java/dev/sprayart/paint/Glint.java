@@ -27,9 +27,14 @@ public final class Glint {
         return arm < SIZES && (across == 0 || down == 0) && across + down <= arm;
     }
 
-    /** Whether a star around a texel is on its canvas as a whole. */
-    public static boolean fits(int x, int y) {
-        return Math.min(x, y) >= SIDE / 2 && Math.max(x, y) < Canvas.SIZE - SIDE / 2;
+    /**
+     * Whether a star around a pixel is on its canvas as a whole.
+     *
+     * @param pixel the texels across one, x and y being its first
+     */
+    public static boolean fits(int x, int y, int pixel) {
+        int arm = SIDE / 2 * pixel;
+        return Math.min(x, y) >= arm && Math.max(x, y) + pixel + arm <= Canvas.SIZE;
     }
 
     /** Those of a canvas's white specks that flash, spread over all of them. */

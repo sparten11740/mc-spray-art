@@ -1,10 +1,13 @@
 package dev.sprayart.platform.neoforge.client;
 
 import dev.sprayart.client.PaintClient;
+import dev.sprayart.client.SettingsScreen;
 import dev.sprayart.mc.BytesPayload;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 //? if >=26.1 {
 /*import net.minecraft.world.phys.Vec3;
@@ -26,7 +29,9 @@ public final class NeoForgeClient {
     private NeoForgeClient() {
     }
 
-    public static void init(IEventBus modBus) {
+    public static void init(IEventBus modBus, ModContainer mod) {
+        IConfigScreenFactory settings = (container, from) -> new SettingsScreen(from);
+        mod.registerExtensionPoint(IConfigScreenFactory.class, settings);
         PaintClient client = new PaintClient(NeoForgeClient::send);
         modBus.addListener((RegisterKeyMappingsEvent event) -> client.keys().forEach(event::register));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre event) -> client.beforeTick());

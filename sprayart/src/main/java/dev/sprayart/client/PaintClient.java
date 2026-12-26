@@ -158,7 +158,7 @@ public final class PaintClient {
         toServer.accept(new ToolMessage(ToolMessage.Kind.WIDTH, step).encode());
     }
 
-    private static void open(Screen screen) {
+    static void open(Screen screen) {
         //? if >=26.2 {
         /*Minecraft.getInstance().gui.setScreen(screen);
         *///?} else

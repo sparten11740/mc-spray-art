@@ -5,6 +5,7 @@
 - A spray can that paints walls. Others nearby see its mist and hear it rattle and hiss too.
 - Plain paint, glitter and neon, with eight colors of each on a wheel to choose from with a flick of the mouse.
 - Glass and glass panes take paint too, and it shows on both sides.
+- Graffiti can be shown in large pixels like those of Minecraft's blocks. Each player chooses in the mod's settings.
 - Glitter sparkles as you walk past it.
 - Neon glows in the dark. With Luminel, it also lights up its surroundings.
 - In Survival, a can runs on dyes, loaded in a crafting grid. An amethyst shard makes glitter of them, and a glow ink
