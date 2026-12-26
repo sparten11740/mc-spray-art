@@ -67,7 +67,9 @@ Built:
   its color is used up, and is a ring when it is empty, with no jet.
 - Picking a painted block takes its paint, also one that is not on the wheels. Planned: a screen to put other colors
   on them.
-- Paint sits on full, sturdy faces of blocks that occlude. Glass comes later, as paint is drawn before it.
+- Paint sits on full, sturdy faces of solid blocks, and of glass, ice and slime. A pane takes it where it runs from
+  end to end of its block, as in a window. Paint on any of these is seen from behind too, and is drawn before the
+  see-through blocks, which tint it from there.
 - More of the same paint builds up. Other paint takes a texel over by chance, the likelier the thicker it lands, and
   never makes it thinner. Edges are speckled and thin paint covers in the end. Nothing blends, as a byte can't hold two
   colors.

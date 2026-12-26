@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  * @param distance from the player's eyes, in blocks
  */
 public record Aim(BlockPos block, Direction side, Brush.Point point, double distance) {
-    /** How far a hit may be off the outer side of a block to count as on it. */
+    /** How far a hit may be off the side of a block, or of a pane, to count as on it. */
     private static final double ON_FACE = 1e-4;
 
     /** None where nothing is in reach, or only the inner side of stairs, say, which no canvas is on. */
@@ -30,7 +30,8 @@ public record Aim(BlockPos block, Direction side, Brush.Point point, double dist
         Vec3 look = Vec3.directionFromRotation(player.getXRot(), player.getYRot());
         BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(look.scale(reach)),
             ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        if (hit.getType() != HitResult.Type.BLOCK || player.isSpectator() || !isOnFace(hit)) {
+        if (hit.getType() != HitResult.Type.BLOCK || player.isSpectator()
+            || !isOnFace(hit, Walls.within(player.level().getBlockState(hit.getBlockPos())))) {
             return Optional.empty();
         }
         Vec3 at = hit.getLocation();
@@ -55,11 +56,13 @@ public record Aim(BlockPos block, Direction side, Brush.Point point, double dist
         return (int) Math.floorMod(at, (long) Spot.BLOCK) * Canvas.SIZE / Spot.BLOCK;
     }
 
-    private static boolean isOnFace(BlockHitResult hit) {
+    /** @param within how far within its block the face is */
+    private static boolean isOnFace(BlockHitResult hit, double within) {
         Direction side = hit.getDirection();
         BlockPos pos = hit.getBlockPos();
         double at = side.getAxis().choose(hit.getLocation().x - pos.getX(), hit.getLocation().y - pos.getY(),
             hit.getLocation().z - pos.getZ());
-        return Math.abs(at - (side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 0)) < ON_FACE;
+        double face = side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 - within : within;
+        return Math.abs(at - face) < ON_FACE;
     }
 }

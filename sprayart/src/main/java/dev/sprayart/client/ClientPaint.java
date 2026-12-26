@@ -58,6 +58,11 @@ final class ClientPaint {
         /** Whether its block is there and open to view, and the light on it, both looked up now and then. */
         boolean shown;
         int light;
+        /** Whether it is seen through its block from behind, and how far within that it is, in blocks. */
+        boolean clear;
+        double within;
+        /** Whether the camera is behind it in this frame. */
+        boolean behind;
 
         ClientCanvas(BlockPos pos, Face face) {
             this.pos = pos;

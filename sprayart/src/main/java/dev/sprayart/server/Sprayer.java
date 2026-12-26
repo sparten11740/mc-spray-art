@@ -5,6 +5,7 @@ import dev.sprayart.mc.Jet;
 import dev.sprayart.mc.Overlay;
 import dev.sprayart.mc.Platform;
 import dev.sprayart.mc.SprayTool;
+import dev.sprayart.mc.Walls;
 import dev.sprayart.paint.Brush;
 import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.Face;
@@ -136,7 +137,7 @@ public final class Sprayer {
             && player.mayUseItemAt(block.pos, block.side, player.getUseItem()) && isAllowed(player, level, block);
     }
 
-    /** A full face of a solid block, with nothing solid before it. */
+    /** A face that holds paint, with none right before it that would take it instead. */
     private static boolean isWall(ServerLevel level, BlockHit block) {
         return Walls.holds(level, block.pos, block.side)
             && !Walls.holds(level, block.pos.relative(block.side), block.side.getOpposite());

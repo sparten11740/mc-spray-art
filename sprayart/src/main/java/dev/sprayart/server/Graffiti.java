@@ -6,6 +6,7 @@ import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.PaintStorage;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.ToolWidth;
+import dev.sprayart.mc.Walls;
 import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.Histories;

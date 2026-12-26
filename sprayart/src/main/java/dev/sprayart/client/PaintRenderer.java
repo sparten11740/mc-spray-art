@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.sprayart.client.ClientPaint.ClientCanvas;
 import dev.sprayart.client.ClientPaint.PaintedChunk;
+import dev.sprayart.mc.Walls;
 import dev.sprayart.paint.Canvas;
 import dev.sprayart.paint.Glint;
 import java.util.ArrayList;
@@ -25,7 +26,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 
 /**
  * Draws the canvases near the camera, each a square just before its block's face, all in one go. Neon is on a square of
- * its own there, as bright in the dark as by day.
+ * its own there, as bright in the dark as by day. Paint on glass is seen from behind too.
  */
 final class PaintRenderer {
     /** Farther than this, in blocks, a texel is less than a pixel. */
@@ -35,6 +36,7 @@ final class PaintRenderer {
     /** The most light there is, both from blocks and from the sky, and no shade. */
     private static final int BRIGHT = 0xF000F0;
     private static final int WHITE = 255;
+    private static final int CORNERS = 4;
     /** Glitter flashes no farther away than this, in blocks. A star there is a few pixels. */
     private static final double GLINTS_FAR = 16;
     /** How much of a canvas a star takes, and of the atlas. */
@@ -82,18 +84,22 @@ final class PaintRenderer {
         BlockState state = level.getBlockState(canvas.pos);
         BlockState cover = level.getBlockState(before);
         canvas.state = state;
-        boolean shown = state.canOcclude() && state.isFaceSturdy(level, canvas.pos, canvas.side)
-            && !(cover.canOcclude() && cover.isFaceSturdy(level, before, canvas.side.getOpposite()));
+        canvas.clear = Walls.isClear(state);
+        canvas.within = Walls.within(state);
+        boolean covered = Walls.hides(cover, level, before, canvas.side.getOpposite());
+        boolean shown = Walls.holds(state, level, canvas.pos, canvas.side) && (canvas.clear || !covered);
         if (shown != canvas.shown) {
             canvas.shown = shown;
             paint.changed(canvas);
         }
+        // There is none in a solid block, and paint between that and glass is seen through the glass.
+        BlockPos lit = covered ? canvas.pos : before;
         //? if >=26.2 {
-        /*canvas.light = LightCoordsUtil.getLightCoords(level, before);
+        /*canvas.light = LightCoordsUtil.getLightCoords(level, lit);
         *///?} else if >=26.1 {
-        /*canvas.light = LevelRenderer.getLightCoords(level, before);
+        /*canvas.light = LevelRenderer.getLightCoords(level, lit);
         *///?} else
-        canvas.light = LevelRenderer.getLightColor(level, before);
+        canvas.light = LevelRenderer.getLightColor(level, lit);
     }
 
     /** Finds what the camera may see and has it in the atlas. Whether there is any. */
@@ -105,18 +111,20 @@ final class PaintRenderer {
             double dz = (chunk.z << 4) + 8 - camera.z;
             if (dx * dx + dz * dz < FAR * FAR) {
                 chunk.canvases.values().stream()
-                    .filter(canvas -> canvas.shown && isFaced(canvas, camera) && atlas.show(canvas)).forEach(seen::add);
+                    .filter(canvas -> canvas.shown && isSeen(canvas, camera) && atlas.show(canvas)).forEach(seen::add);
             }
         }
         return !seen.isEmpty();
     }
 
-    /** Whether the camera is before the face and not behind it. */
-    private static boolean isFaced(ClientCanvas canvas, Vec3 camera) {
+    /** Whether the camera is before the face, or behind one that is seen from there. Notes which. */
+    private static boolean isSeen(ClientCanvas canvas, Vec3 camera) {
         BlockPos pos = canvas.pos;
-        return (camera.x - pos.getX() - 0.5) * canvas.side.getStepX()
+        double before = (camera.x - pos.getX() - 0.5) * canvas.side.getStepX()
             + (camera.y - pos.getY() - 0.5) * canvas.side.getStepY()
-            + (camera.z - pos.getZ() - 0.5) * canvas.side.getStepZ() > 0.5;
+            + (camera.z - pos.getZ() - 0.5) * canvas.side.getStepZ() - 0.5 + canvas.within;
+        canvas.behind = before < 0;
+        return before > 0 || canvas.clear;
     }
 
     void draw(ClientLevel level, Vec3 camera, PoseStack.Pose pose, VertexConsumer out) {
@@ -144,10 +152,21 @@ final class PaintRenderer {
         float left = (float) (tile % PaintAtlas.ACROSS) / PaintAtlas.ACROSS;
         float top = (float) (tile / PaintAtlas.ACROSS) / PaintAtlas.ACROSS;
         float side = 1f / PaintAtlas.ACROSS;
-        corner(frame, canvas, 0, 0, 0, left, top, shade, light);
-        corner(frame, canvas, 0, 1, 0, left, top + side, shade, light);
-        corner(frame, canvas, 1, 1, 0, left + side, top + side, shade, light);
-        corner(frame, canvas, 1, 0, 0, left + side, top, shade, light);
+        for (int corner = 0; corner < CORNERS; corner++) {
+            int across = across(canvas, corner);
+            int down = down(corner);
+            corner(frame, canvas, across, down, 0, left + across * side, top + down * side, shade, light);
+        }
+    }
+
+    /** Whether a corner of a square is on its right, 0 or 1. From behind they go the other way round, to be seen. */
+    private static int across(ClientCanvas canvas, int corner) {
+        return (canvas.behind ? CORNERS - 1 - corner : corner) / 2;
+    }
+
+    /** Whether a corner of a square is at its bottom, 0 or 1. */
+    private static int down(int corner) {
+        return (corner + 1) / 2 % 2;
     }
 
     /** The stars that are lit now. They have no half-transparent texels, so they may be drawn before their paint. */
@@ -161,11 +180,12 @@ final class PaintRenderer {
             double left = (double) (texel % Canvas.SIZE - Glint.SIDE / 2) / Canvas.SIZE;
             double top = (double) (texel / Canvas.SIZE - Glint.SIDE / 2) / Canvas.SIZE;
             float from = star * STAR_IN_ATLAS;
-            float to = from + STAR_IN_ATLAS;
-            corner(frame, canvas, left, top, LIFT, from, 0, WHITE, canvas.light);
-            corner(frame, canvas, left, top + STAR, LIFT, from, STAR_IN_ATLAS, WHITE, canvas.light);
-            corner(frame, canvas, left + STAR, top + STAR, LIFT, to, STAR_IN_ATLAS, WHITE, canvas.light);
-            corner(frame, canvas, left + STAR, top, LIFT, to, 0, WHITE, canvas.light);
+            for (int corner = 0; corner < CORNERS; corner++) {
+                int across = across(canvas, corner);
+                int down = down(corner);
+                corner(frame, canvas, left + across * STAR, top + down * STAR, LIFT, from + across * STAR_IN_ATLAS,
+                    down * STAR_IN_ATLAS, WHITE, canvas.light);
+            }
         }
     }
 
@@ -178,16 +198,17 @@ final class PaintRenderer {
 
     /**
      * @param across where on the canvas it is, from 0 to 1, as is down
-     * @param lift how far before the wall, in blocks
+     * @param lift how far before the paint, in blocks, on the camera's side of it
      */
     private static void corner(Frame frame, ClientCanvas canvas, double across, double down, double lift, float u,
         float v, int shade, int light) {
         BlockPos pos = canvas.pos;
         Direction side = canvas.side;
         Vec3 camera = frame.camera;
-        float x = (float) (pos.getX() + canvas.face.point(0, across, down) + lift * side.getStepX() - camera.x);
-        float y = (float) (pos.getY() + canvas.face.point(1, across, down) + lift * side.getStepY() - camera.y);
-        float z = (float) (pos.getZ() + canvas.face.point(2, across, down) + lift * side.getStepZ() - camera.z);
+        double out = (canvas.behind ? -lift : lift) - canvas.within;
+        float x = (float) (pos.getX() + canvas.face.point(0, across, down) + out * side.getStepX() - camera.x);
+        float y = (float) (pos.getY() + canvas.face.point(1, across, down) + out * side.getStepY() - camera.y);
+        float z = (float) (pos.getZ() + canvas.face.point(2, across, down) + out * side.getStepZ() - camera.z);
         //? if >=1.21 {
         frame.out.addVertex(frame.pose, x, y, z).setColor(shade, shade, shade, WHITE).setUv(u, v).setLight(light);
         //?} else {

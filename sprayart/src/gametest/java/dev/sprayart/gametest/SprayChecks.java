@@ -50,7 +50,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** A player on a real server sprays a wall, takes it back, and paints nothing where they may not. */
@@ -129,9 +131,29 @@ final class SprayChecks {
         spray();
         require(texel() == Texel.BARE, "one who may not build may not paint");
         player.setGameMode(GameType.SURVIVAL);
-        level.setBlockAndUpdate(wall, Blocks.GLASS.defaultBlockState());
-        spray();
-        require(texel() == Texel.BARE, "glass takes no paint");
+        checkGlass();
+    }
+
+    /** Glass takes paint, and panes where they run from end to end of their block. */
+    private void checkGlass() {
+        BlockState pane = Blocks.GLASS_PANE.defaultBlockState();
+        for (BlockState glass : List.of(Blocks.GLASS.defaultBlockState(), Blocks.TINTED_GLASS.defaultBlockState(),
+            throughout(pane))) {
+            become(glass);
+            spray();
+            require(texel() != Texel.BARE, glass + " takes paint");
+        }
+        become(pane);
+        require(texel() == Texel.BARE, "paint goes with the pane next to its own");
+        for (BlockState none : List.of(pane, throughout(Blocks.IRON_BARS.defaultBlockState()))) {
+            become(none);
+            spray();
+            require(texel() == Texel.BARE, none + " takes no paint");
+        }
+    }
+
+    private static BlockState throughout(BlockState pane) {
+        return pane.setValue(IronBarsBlock.WEST, true).setValue(IronBarsBlock.EAST, true);
     }
 
     /** A can is empty when new, and a dye lasts for 30 seconds. Gives back one with plenty of the tests' paint. */
@@ -281,7 +303,11 @@ final class SprayChecks {
 
     /** Sets the wall and lets the tick end. */
     private void become(Block block) {
-        level.setBlockAndUpdate(wall, block.defaultBlockState());
+        become(block.defaultBlockState());
+    }
+
+    private void become(BlockState state) {
+        level.setBlockAndUpdate(wall, state);
         Graffiti.of(level.getServer()).tick();
     }
 
