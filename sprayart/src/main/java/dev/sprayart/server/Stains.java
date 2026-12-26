@@ -66,10 +66,8 @@ final class Stains {
             }
             return true;
         }
-        // Paint that water took at once was never seen.
-        if (!on.told.isGone()) {
-            on.audience.end(server, new StainMessage(id, on.stain));
-        }
+        // Also where all that were told of it by now would have it worn off, as one who came later was told of more.
+        on.audience.end(server, new StainMessage(id, on.stain));
         return false;
     }
 }
