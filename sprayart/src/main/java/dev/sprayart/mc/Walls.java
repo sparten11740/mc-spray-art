@@ -26,11 +26,11 @@ public final class Walls {
     }
 
     /**
-     * Whether paint that a block has may stay on it. Beside those that it can come onto, that is any solid block, as
-     * one may be drawn in another way for a time, or was before an update of its mod.
+     * Whether paint that a block has may stay on it. Beside those that it can come onto, that is any that is not seen
+     * now, as a mod may draw one in another way for a time, or since an update.
      */
     public static boolean keeps(BlockState state) {
-        return kind(state).holdsPaint() && (state.getRenderShape() == RenderShape.MODEL || state.canOcclude());
+        return kind(state).holdsPaint();
     }
 
     /** What spray hits of a block: all that is seen of it where it holds paint, or else what one bumps into. */
