@@ -1,17 +1,22 @@
 package dev.sprayart.mixin.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.sprayart.client.StainLayer;
 //? if >=1.21.11 {
 /*import net.minecraft.client.entity.ClientAvatarEntity;
 import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Avatar;
 *///?} else {
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 //?}
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -42,4 +47,18 @@ abstract class PlayerRendererMixin
     private void sprayart$addStain(CallbackInfo info) {
         addLayer(new StainLayer(this));
     }
+
+    //? if >=1.21.11 {
+    /*@Inject(method = "renderHand", at = @At("TAIL"))
+    private void sprayart$paintArm(PoseStack pose, SubmitNodeCollector out, int light, ResourceLocation skin,
+        ModelPart arm, boolean sleeve, CallbackInfo info) {
+        StainLayer.drawArm(pose, out, light, arm);
+    }
+    *///?} else {
+    @Inject(method = "renderHand", at = @At("TAIL"))
+    private void sprayart$paintArm(PoseStack pose, MultiBufferSource out, int light, AbstractClientPlayer player,
+        ModelPart arm, ModelPart sleeve, CallbackInfo info) {
+        StainLayer.drawArm(pose, out, light, player.getUUID(), arm, sleeve);
+    }
+    //?}
 }

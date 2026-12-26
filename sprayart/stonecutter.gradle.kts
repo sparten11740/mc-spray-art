@@ -26,4 +26,5 @@ stonecutter parameters {
     rename("26.4", "com.mojang.brigadier.arguments.IntegerArgumentType;",
         "net.minecraft.commands.arguments.IntegerArgument;")
     rename("26.4", "IntegerArgumentType.", "IntegerArgument.")
+    rename("26.4", "\"renderHand\"", "\"submitHand\"")
 }
