@@ -1,6 +1,7 @@
 package dev.sprayart.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.Window;
 import dev.sprayart.mc.CanLoad;
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.SprayTool;
@@ -18,6 +19,7 @@ import java.util.function.IntConsumer;
 import java.util.stream.IntStream;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -85,7 +87,7 @@ final class ColorWheel extends WorldScreen {
     private Stick stick = new Stick(REACH);
     /** The kind on the wheel. */
     private Finish kind;
-    /** Where the mouse was in the frame before, or null before the first. */
+    /** Where the mouse was when it was last looked at, or null before the first frame. */
     private int[] mouse;
     /** Where the jet points, in turns clockwise from the top. */
     private double turn;
@@ -124,6 +126,25 @@ final class ColorWheel extends WorldScreen {
         }
     }
 
+    /** Where the mouse is now, as no frame may have seen it yet. */
+    private int[] pointer() {
+        MouseHandler hand = Minecraft.getInstance().mouseHandler;
+        Window window = Minecraft.getInstance().getWindow();
+        //? if >=1.21.11 {
+        /*return new int[] {(int) hand.getScaledXPos(window), (int) hand.getScaledYPos(window)};
+        *///?} else {
+        return new int[] {(int) (hand.xpos() * width / window.getScreenWidth()),
+            (int) (hand.ypos() * height / window.getScreenHeight())};
+        //?}
+    }
+
+    private void follow(int[] now) {
+        if (mouse != null) {
+            stick.move(now[0] - mouse[0], now[1] - mouse[1]);
+        }
+        mouse = now;
+    }
+
     @Override
     public void tick() {
         ticks++;
@@ -131,6 +152,8 @@ final class ColorWheel extends WorldScreen {
 
     @Override
     boolean letGo() {
+        // Before the game has the mouse back. A quick flick may be over between two frames.
+        follow(pointer());
         onClose();
         if (current == null) {
             return true;
@@ -257,10 +280,7 @@ final class ColorWheel extends WorldScreen {
             }
             return;
         }
-        if (mouse != null) {
-            stick.move(mouseX - mouse[0], mouseY - mouse[1]);
-        }
-        mouse = new int[] {mouseX, mouseY};
+        follow(new int[] {mouseX, mouseY});
         List<Paint> paints = paints();
         Paint shown = shown();
         int place = paints.indexOf(shown);
