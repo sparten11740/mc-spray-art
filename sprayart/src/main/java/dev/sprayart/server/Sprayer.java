@@ -175,7 +175,8 @@ public final class Sprayer {
      */
     boolean wipe(ServerPlayer player, ItemStack sponge, Aim aim) {
         BlockHit block = new BlockHit((ServerLevel) player.level(), aim.block(), aim.side());
-        if (isBanned(player) || !Stroke.isAllowed(player, sponge, block.pos, block.side)) {
+        if (isBanned(player) || !Walls.isOpen(block.level, block.pos, block.side)
+            || !Stroke.isAllowed(player, sponge, block.pos, block.side)) {
             return false;
         }
         LevelChunk chunk = block.level.getChunkAt(block.pos);

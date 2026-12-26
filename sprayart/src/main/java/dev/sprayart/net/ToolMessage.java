@@ -26,7 +26,9 @@ public record ToolMessage(Kind kind, int value) {
         /** To say when it is done with this tick of the client, in which its tool was in use. */
         TICK(value -> value < DoneMessage.TICKS),
         /** To have a paint at a place of the can's wheel. */
-        PLACE(value -> value / Paint.COUNT < Palette.SIZE && Paint.exists(value % Paint.COUNT));
+        PLACE(value -> value / Paint.COUNT < Palette.SIZE && Paint.exists(value % Paint.COUNT)),
+        /** To know that the key is up which had a sponge wipe. */
+        LET_GO(value -> value == 0);
 
         private final IntPredicate takes;
 

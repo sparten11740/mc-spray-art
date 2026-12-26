@@ -267,7 +267,7 @@ final class SprayChecks {
     private void checkSponge() {
         ItemStack can = player.getMainHandItem();
         spray();
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WET_SPONGE));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WET_SPONGE, 2));
         useOnWall();
         require(texels() == 0, "a wet sponge wipes all paint off");
         require(level.getBlockState(wall.north()).isAir(), "a sponge that wipes is not placed");
@@ -280,6 +280,10 @@ final class SprayChecks {
         useOnWall();
         player.setShiftKeyDown(false);
         require(!level.getBlockState(wall.north()).isAir(), "who sneaks places a sponge");
+        level.setBlockAndUpdate(wall.north(), Blocks.AIR.defaultBlockState());
+        heard(ToolMessage.Kind.LET_GO, 0);
+        useOnWall();
+        require(!level.getBlockState(wall.north()).isAir(), "a sponge is placed on a bare wall once the key was up");
         level.setBlockAndUpdate(wall.north(), Blocks.AIR.defaultBlockState());
         player.setItemInHand(InteractionHand.MAIN_HAND, can);
     }

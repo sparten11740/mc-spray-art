@@ -10,6 +10,7 @@ import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.ClientLink;
 import dev.sprayart.mc.Overlay;
 import dev.sprayart.mc.PaintItem;
+import dev.sprayart.mc.Sponge;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.ToolWidth;
 import dev.sprayart.net.DoneMessage;
@@ -136,6 +137,9 @@ public final class PaintClient {
         }
         LocalPlayer player = game.player;
         ItemStack held = player == null ? null : SprayTool.held(player).orElse(null);
+        if (player != null && !game.options.keyUse.isDown() && Sponge.letGo(player)) {
+            toServer.accept(new ToolMessage(ToolMessage.Kind.LET_GO, 0).encode());
+        }
         while (undo.consumeClick()) {
             if (held != null) {
                 toServer.accept(new ToolMessage(ToolMessage.Kind.UNDO, 0).encode());

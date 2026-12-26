@@ -17,7 +17,8 @@ final class ToolMessageTest {
     void everyMessageReadsBack() {
         for (ToolMessage message : new ToolMessage[] {new ToolMessage(Kind.UNDO, 0), new ToolMessage(Kind.PAINT, 0),
             new ToolMessage(Kind.PAINT, NEON_LIME), new ToolMessage(Kind.WIDTH, 4),
-            new ToolMessage(Kind.TICK, DoneMessage.TICKS - 1), ToolMessage.place(7, Paint.of(NEON_LIME))}) {
+            new ToolMessage(Kind.TICK, DoneMessage.TICKS - 1), new ToolMessage(Kind.LET_GO, 0),
+            ToolMessage.place(7, Paint.of(NEON_LIME))}) {
             assertEquals(message, ToolMessage.decode(message.encode()));
         }
         ToolMessage placed = ToolMessage.place(7, Paint.of(NEON_LIME));
@@ -30,7 +31,8 @@ final class ToolMessageTest {
         int neonGray = NEON_LIME - PaintColor.LIME.ordinal() + PaintColor.GRAY.ordinal();
         int paint = Kind.PAINT.ordinal();
         int place = Kind.PLACE.ordinal();
-        for (int[] bytes : new int[][] {{}, {0}, {0, 0}, {0, 0, 0, 0}, {0, 0, 1}, {-1, 0, 0}, {place + 1, 0, 0},
+        int none = Kind.values().length;
+        for (int[] bytes : new int[][] {{}, {0}, {0, 0}, {0, 0, 0, 0}, {0, 0, 1}, {-1, 0, 0}, {none, 0, 0},
             {paint, -1, -1}, {paint, 0, 48}, {paint, 0, neonGray}, {Kind.TICK.ordinal(), 0, 128}, {place, 0, neonGray},
             {place, 8 * 48 >> 8, 8 * 48 & 255}}) {
             byte[] message = new byte[bytes.length];
