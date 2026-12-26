@@ -153,9 +153,11 @@ function block(format, name) {
   if (isSince(format, "1.21.4")) {
     write(format, `assets/${mod}/items/${name}.json`, { model: { type: "minecraft:model", model } });
   }
+  // The game reads over a name that it doesn't know, so the other form would drop the block from every explosion.
+  const survives = "minecraft:survives_explosion";
+  const where = isSince(format, "26.3") ? { condition: { type: survives } } : { conditions: [{ condition: survives }] };
   write(format, `data/${mod}/${old ? "loot_tables" : "loot_table"}/blocks/${name}.json`, { type: "minecraft:block",
-    pools: [{ rolls: 1, entries: [{ type: "minecraft:item", name: id }],
-      conditions: [{ condition: "minecraft:survives_explosion" }] }] });
+    pools: [{ rolls: 1, entries: [{ type: "minecraft:item", name: id }], ...where }] });
   write(format, `data/minecraft/tags/${old ? "blocks" : "block"}/mineable/axe.json`, { values: [id] });
 }
 

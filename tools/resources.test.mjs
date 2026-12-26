@@ -41,3 +41,17 @@ test("English names every key the code asks for", () => {
   asked.push(...shown.flatMap(({ title, description }) => [title.translate, description.translate]));
   asked.forEach((key) => assert.ok(key in english, key));
 });
+
+/** The game reads over a name that it doesn't know, so the wrong one would go unnoticed. */
+test("a block may be lost in an explosion, as each version of the game writes it", () => {
+  const made = join(TREE, "src/generated");
+  const isNew = (file) => file.split("/")[0].localeCompare("26.3", "en", { numeric: true }) >= 0;
+  const tables = readdirSync(made, { recursive: true }).filter((file) => /loot_tables?\/blocks\/\w+\.json$/.test(file));
+  assert(tables.some(isNew) && !tables.every(isNew));
+  for (const file of tables) {
+    const [pool] = JSON.parse(readFileSync(join(made, file), "utf8")).pools;
+    const survives = "minecraft:survives_explosion";
+    assert.deepEqual(isNew(file) ? pool.condition : pool.conditions,
+      isNew(file) ? { type: survives } : [{ condition: survives }], file);
+  }
+});
