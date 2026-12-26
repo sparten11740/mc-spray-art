@@ -2,6 +2,7 @@ package dev.sprayart.net;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.sprayart.net.ToolMessage.Kind;
 import dev.sprayart.paint.Finish;
@@ -29,6 +30,15 @@ final class ToolMessageTest {
         assertEquals(Paint.of(NEON_LIME), placed.paint());
         assertEquals(7, ToolMessage.place(7, MIXED).place());
         assertEquals(MIXED, ToolMessage.place(7, MIXED).paint());
+    }
+
+    /** Only a forged message has it, and a can couldn't find that paint again. */
+    @Test
+    void aColorOfTheGameIsNeverMixed() {
+        Paint lime = Paint.of(NEON_LIME);
+        int forged = MIXED.index() - MIXED.rgb() + lime.rgb();
+        assertTrue(Paint.of(forged).isMixed());
+        assertEquals(lime, new ToolMessage(Kind.MIX, 2 * Paint.INDICES + forged).paint());
     }
 
     @Test

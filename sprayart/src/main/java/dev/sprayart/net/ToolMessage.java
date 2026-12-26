@@ -63,9 +63,10 @@ public record ToolMessage(Kind kind, int value) {
         return new ToolMessage(kind, place * Paint.INDICES + paint.index());
     }
 
-    /** The paint in the value, for the kinds that have one. */
+    /** The paint in the value, for the kinds that have one. A forged one may call a color of the game's mixed. */
     public Paint paint() {
-        return Paint.of(value % Paint.INDICES);
+        Paint paint = Paint.of(value % Paint.INDICES);
+        return paint.isMixed() ? Paint.mixed(paint.finish(), paint.rgb()) : paint;
     }
 
     /** The place in the value, for the kinds that have one. */
