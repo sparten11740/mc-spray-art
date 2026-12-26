@@ -121,7 +121,7 @@ Built:
   (`paint/Hands`, `server/Smudges`).
 - Six advancements: for a first wall, for painting over someone else's graffiti, for spraying in a village, for taking
   all of someone else's graffiti off a side of a block, for being near another player with paint on the hands, and for
-  washing it off someone. `server/Awards` looks for each until the player has it.
+  washing it off someone. `server/Awards` looks for those about walls until the player has them.
 - Undo (Z) takes back a player's last strokes, one at a time, up to 20 strokes and 128 canvases. It takes the newest
   that has a part within 16 blocks of the player and leaves those farther away, as nobody sees what they undo there. A
   message says when none is near. Each texel has its strokes in a stack, and undo takes one out: it is as if that stroke

@@ -18,7 +18,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.StructureTags;
 
 /**
- * The advancements that a player earns with paint. Each is looked for until they have it, and no longer. Data packs
+ * The advancements that a player earns with paint. Those for paint on a wall are looked for in each stroke until they
+ * have them, and no longer. Others are given where it happens. Data packs
  * may change or drop them, as with the game's own.
  */
 final class Awards {
@@ -31,23 +32,19 @@ final class Awards {
     /** What the player's stroke did in this tick to canvases that it painted, and to those that it left bare. */
     private final Set<Patch> painted = new HashSet<>();
     private final Set<Patch> bared = new HashSet<>();
-    /** What they did in this tick that has nothing to do with a canvas. */
-    private final Set<Award> earned = EnumSet.noneOf(Award.class);
     /** The blocks that they painted in this tick for the first time in their stroke, and all of the stroke. */
     private final Set<BlockPos> places = new HashSet<>();
     private final Set<BlockPos> known = new HashSet<>();
 
-    /** Each has a file of its name. */
+    /** Those for paint on a wall. Each has a file of its name. */
     enum Award {
         FRESH_PAINT((done, player) -> !done.painted.isEmpty()),
         GOING_OVER((done, player) -> done.painted.stream().anyMatch(Patch::isOnOthers)),
         LOCAL_ARTIST((done, player) -> done.places.stream()
             .anyMatch(pos -> isInVillage((ServerLevel) player.level(), pos))),
-        CLEAN_SLATE((done, player) -> done.bared.stream().anyMatch(Patch::isOnOthers)),
-        CAUGHT_RED_HANDED((done, player) -> false),
-        GOTCHA((done, player) -> false);
+        CLEAN_SLATE((done, player) -> done.bared.stream().anyMatch(Patch::isOnOthers));
 
-        /** Whether what the player did to paint in this tick earns it. Others are earned by themselves. */
+        /** Whether what the player did to paint in this tick earns it. */
         private final BiPredicate<Awards, ServerPlayer> test;
 
         Award(BiPredicate<Awards, ServerPlayer> test) {
@@ -89,36 +86,26 @@ final class Awards {
         missing.clear();
         known.clear();
         for (Award award : Award.values()) {
-            var file = file(player, award);
+            var file = file(player, award.file());
             if (file != null && !player.getAdvancements().getOrStartProgress(file).isDone()) {
                 missing.add(award);
             }
         }
     }
 
-    /** Whether to look for it still. */
-    boolean isMissing(Award award) {
-        return missing.contains(award);
-    }
-
-    void earn(Award award) {
-        earned.add(award);
-    }
-
     /** Ends a tick. */
     void give(ServerPlayer player) {
-        if (painted.isEmpty() && bared.isEmpty() && earned.isEmpty()) {
+        if (painted.isEmpty() && bared.isEmpty()) {
             return;
         }
         for (Award award : Set.copyOf(missing)) {
-            if (earned.contains(award) || award.test.test(this, player)) {
+            if (award.test.test(this, player)) {
                 missing.remove(award);
-                give(player, award);
+                give(player, award.file());
             }
         }
         painted.clear();
         bared.clear();
-        earned.clear();
         places.clear();
     }
 
@@ -131,7 +118,8 @@ final class Awards {
         return village.isValid();
     }
 
-    private static void give(ServerPlayer player, Award award) {
+    /** Gives one by its file's name. Who has it keeps it, and hears nothing. */
+    static void give(ServerPlayer player, String award) {
         var file = file(player, award);
         if (file != null) {
             player.getAdvancements().award(file, DONE);
@@ -140,12 +128,12 @@ final class Awards {
 
     /** Null where a data pack dropped it. */
     //? if >=1.21 {
-    private static AdvancementHolder file(ServerPlayer player, Award award) {
-        return player.level().getServer().getAdvancements().get(PaintItem.id(award.file()));
+    private static AdvancementHolder file(ServerPlayer player, String award) {
+        return player.level().getServer().getAdvancements().get(PaintItem.id(award));
     }
     //?} else {
-    /*private static Advancement file(ServerPlayer player, Award award) {
-        return player.level().getServer().getAdvancements().getAdvancement(PaintItem.id(award.file()));
+    /*private static Advancement file(ServerPlayer player, String award) {
+        return player.level().getServer().getAdvancements().getAdvancement(PaintItem.id(award));
     }
     *///?}
 }

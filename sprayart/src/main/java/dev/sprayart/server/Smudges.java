@@ -26,6 +26,9 @@ final class Smudges {
     /** What water takes in that time, in ticks of spraying: all of it in two seconds, and rain in 30. */
     private static final int IN_WATER = Hands.FULL * PULSE / 40;
     private static final int IN_RAIN = Hands.FULL * PULSE / 600;
+    /** How often it is looked who is near those with paint on their hands, in ticks, and how near, in blocks. */
+    private static final int LOOK_EVERY = 20;
+    private static final double CAUGHT_WITHIN = 5;
     private final Path file;
     private final Map<UUID, Smudged> smudged = new HashMap<>();
 
@@ -117,9 +120,26 @@ final class Smudges {
     }
 
     void tick(MinecraftServer server) {
+        smudged.forEach((id, on) -> watch(server.getPlayerList().getPlayer(id), on));
         if (server.getTickCount() % PULSE == 0) {
             smudged.entrySet().removeIf(each -> !pulse(server, each.getKey(), each.getValue()));
         }
+    }
+
+    private static void watch(ServerPlayer player, Smudged on) {
+        if (player == null) {
+            return;
+        }
+        boolean stained = !on.hands.isClean(now(player.level().getServer()));
+        if (stained && player.tickCount % LOOK_EVERY == 0 && isCaught(player)) {
+            Awards.give(player, "caught_red_handed");
+        }
+    }
+
+    /** Whether someone is near enough to see the paint on the player's hands. One who is hidden gives away nothing. */
+    private static boolean isCaught(ServerPlayer player) {
+        return player.level().players().stream().anyMatch(other -> other != player && !other.isSpectator()
+            && !other.isInvisible() && other.closerThan(player, CAUGHT_WITHIN));
     }
 
     /** Whether there is any left. */

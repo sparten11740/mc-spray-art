@@ -53,14 +53,14 @@ public final class Water implements Flow {
             hit(player, level, jet, reach, may);
         }
         if (jet.entity() instanceof ServerPlayer other) {
-            wash(by, other);
+            wash(by.graffiti(), player, other);
         }
     }
 
-    private static void wash(Sprayer by, ServerPlayer other) {
-        by.graffiti().stains().wash(other);
-        if (by.graffiti().smudges().wash(other)) {
-            by.earn(Awards.Award.GOTCHA);
+    private static void wash(Graffiti graffiti, ServerPlayer player, ServerPlayer other) {
+        graffiti.stains().wash(other);
+        if (graffiti.smudges().wash(other)) {
+            Awards.give(player, "gotcha");
         }
     }
 
