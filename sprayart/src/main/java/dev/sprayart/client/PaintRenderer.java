@@ -10,6 +10,7 @@ import dev.sprayart.paint.Glint;
 import dev.sprayart.paint.Piece;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -144,6 +145,10 @@ final class PaintRenderer {
         prepare(camera, NEAR, FAR);
         // What is behind is drawn first, as paint may let some of it through.
         Collections.rotate(seen, -near);
+        if (paint.isGuessing()) {
+            // The player's own paint is on top, for as long as it is new.
+            seen.sort(Comparator.comparing(canvas -> canvas.sketch.isOpen()));
+        }
         return !seen.isEmpty();
     }
 

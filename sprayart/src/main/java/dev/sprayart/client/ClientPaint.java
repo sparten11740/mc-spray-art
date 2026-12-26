@@ -41,7 +41,10 @@ final class ClientPaint {
     static final class PaintedChunk {
         final int x;
         final int z;
-        /** The last to change is drawn last, as on a leaf that has the paint of two sides the newer one is on top. */
+        /**
+         * The last that the server told of is drawn last, as on a leaf that has the paint of two sides the newer one is
+         * on top.
+         */
         final Map<Integer, ClientCanvas> canvases = new LinkedHashMap<>();
 
         PaintedChunk(int x, int z) {
@@ -185,19 +188,20 @@ final class ClientPaint {
             return;
         }
         ClientCanvas canvas = known != null ? known : new ClientCanvas(chunk, key);
+        chunk.canvases.remove(key);
         canvas.sketch.tell(look);
         show(canvas, atlas);
     }
 
-    /** Has a canvas that changed drawn last, or forgets it where there is nothing on it. */
+    /** Has a canvas drawn as it is now, a new one last, or forgets it where there is nothing on it. */
     private void show(ClientCanvas canvas, PaintAtlas atlas) {
-        boolean known = canvas.chunk.canvases.remove(canvas.key) != null;
         if (canvas.sketch.isBare()) {
+            canvas.chunk.canvases.remove(canvas.key);
             drop(canvas, atlas);
             return;
         }
-        canvas.chunk.canvases.put(canvas.key, canvas);
-        if (!known) {
+        canvas.chunk.canvases.putIfAbsent(canvas.key, canvas);
+        if (canvas.state == null) {
             unseen.add(canvas);
         }
         if (canvas.sketch.takeChange()) {
@@ -246,6 +250,11 @@ final class ClientPaint {
         }
         return answers.contains(Sketch.Answer.PAINTED) ? Sketch.Answer.PAINTED
             : answers.isEmpty() ? Sketch.Answer.NONE : Sketch.Answer.REFUSED;
+    }
+
+    /** Whether the player paints, so that some canvases show more than the server told. */
+    boolean isGuessing() {
+        return !guessedOn.isEmpty();
     }
 
     /** What is painted where a player looks. */
