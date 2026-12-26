@@ -6,6 +6,7 @@ import dev.sprayart.net.HandsMessage;
 import dev.sprayart.paint.Hands;
 import dev.sprayart.paint.Paint;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -73,8 +74,11 @@ final class Smudges {
         }
     }
 
-    /** As the server stops. */
+    /** As the server stops. There is no file in a world where nobody ever sprayed. */
     void save() {
+        if (smudged.isEmpty() && !Files.exists(file)) {
+            return;
+        }
         List<String> lines = new ArrayList<>();
         smudged.forEach((player, on) -> lines.add(player + " " + on.hands.sprayed() + on.hands.smears().stream()
             .map(smear -> " " + smear.paint().id() + "=" + smear.amount()).collect(Collectors.joining())));
@@ -126,9 +130,13 @@ final class Smudges {
         }
     }
 
+    /** What can't wait: a player may be alive again soon. */
     private static void watch(ServerPlayer player, Smudged on) {
         if (player == null) {
             return;
+        }
+        if (player.isDeadOrDying()) {
+            on.hands = Hands.CLEAN;
         }
         boolean stained = !on.hands.isClean(now(player.level().getServer()));
         if (stained && player.tickCount % LOOK_EVERY == 0 && isCaught(player)) {
@@ -161,10 +169,7 @@ final class Smudges {
     }
 
     private static Hands rinsed(ServerPlayer player, Hands hands) {
-        if (player.isDeadOrDying()) {
-            return Hands.CLEAN;
-        }
-        if (player.isInWater() || Wells.levels(player.level(), player.blockPosition()) > 0) {
+        if (player.isInWater() || Wells.isFilledCauldron(player.level(), player.blockPosition())) {
             return hands.washed(IN_WATER);
         }
         return player.isInWaterOrRain() ? hands.washed(IN_RAIN) : hands;

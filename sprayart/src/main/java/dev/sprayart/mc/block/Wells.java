@@ -18,6 +18,11 @@ public final class Wells {
     private Wells() {
     }
 
+    /** Whether it is a cauldron with water. In other water one may sit in a boat, and be dry. */
+    public static boolean isFilledCauldron(Level level, BlockPos pos) {
+        return level.getBlockState(pos).is(Blocks.WATER_CAULDRON);
+    }
+
     /** How many levels there are. */
     public static int levels(Level level, BlockPos pos) {
         FluidState fluid = level.getFluidState(pos);
@@ -25,7 +30,7 @@ public final class Wells {
             return ENDLESS;
         }
         BlockState state = level.getBlockState(pos);
-        return state.is(Blocks.WATER_CAULDRON) ? state.getValue(LayeredCauldronBlock.LEVEL) : 0;
+        return isFilledCauldron(level, pos) ? state.getValue(LayeredCauldronBlock.LEVEL) : 0;
     }
 
     /** Takes some of the levels there are out of a cauldron. Whether it let go of them. */
