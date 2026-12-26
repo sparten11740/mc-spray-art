@@ -11,8 +11,8 @@ import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 
 /**
- * Every player's last strokes, to be undone one at a time, newest first. They are kept in memory alone, about 1 MB for
- * a player at the limits below, and twice that where strokes lie on others.
+ * Every player's last strokes, to be undone one at a time, newest first. They are kept in memory alone, about 1.5 MB
+ * for a player at the limits below, and up to twice that where strokes lie on others.
  *
  * @param <P> what names a canvas in the world
  */

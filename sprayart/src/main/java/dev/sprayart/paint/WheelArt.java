@@ -1,6 +1,7 @@
 package dev.sprayart.paint;
 
 import java.util.Random;
+import java.util.stream.IntStream;
 
 /** The pictures of the wheel, each a square of pixels in rows, as alpha, red, green and blue. */
 public final class WheelArt {
@@ -22,6 +23,9 @@ public final class WheelArt {
     private static final int CAN = 32;
     private final int[] pixels = new int[SIDE * SIDE];
 
+    /** Each part of a dark color is below this. */
+    private static final int DARK = 0x30;
+
     private WheelArt() {
     }
 
@@ -36,7 +40,7 @@ public final class WheelArt {
             return blot(paint, (int) Math.round(radius * (SMALLEST + (1 - SMALLEST) * Math.sqrt(share))), seed);
         }
         WheelArt art = new WheelArt();
-        int argb = paint.color() == PaintColor.BLACK && paint.finish() != Finish.NEON ? RIM_COLOR
+        int argb = isDark(paint) && paint.finish() != Finish.NEON ? RIM_COLOR
             : OPAQUE | paint.rgb();
         for (int at = 0; at < SIDE * SIDE; at++) {
             double distance = Math.hypot(at % SIDE - MIDDLE, at / SIDE - MIDDLE);
@@ -45,13 +49,18 @@ public final class WheelArt {
         return art.pixels;
     }
 
+    /** Whether a paint is too dark to be seen before the wheel without a rim. */
+    private static boolean isDark(Paint paint) {
+        return IntStream.of(16, 8, 0).allMatch(shift -> (paint.rgb() >> shift & 0xFF) < DARK);
+    }
+
     /** A blot of paint. Neon shines a little around it, and glitter sparkles. */
     public static int[] blot(Paint paint, int radius, long seed) {
         WheelArt art = new WheelArt();
         Random dice = new Random(seed);
         if (paint.finish() == Finish.NEON) {
             art.shine(paint.rgb(), 0.34, radius * 0.4, radius * 2);
-        } else if (paint.color() == PaintColor.BLACK) {
+        } else if (isDark(paint)) {
             Blot.of(radius + RIM, seed).runs().forEach(run -> art.fill(run, () -> RIM_COLOR));
         }
         Blot.of(radius, seed).runs().forEach(run ->

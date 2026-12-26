@@ -20,12 +20,12 @@ record PackedCanvas(byte[] look, int[] painters, byte[] shares) {
     private static final int MOST_PAINTERS = 255;
 
     static PackedCanvas of(Canvas canvas) {
-        byte[] texels = new byte[Canvas.TEXELS];
+        int[] texels = new int[Canvas.TEXELS];
         byte[] shares = new byte[Canvas.TEXELS];
         int[] painters = {};
         boolean shared = false;
         for (int at = 0; at < Canvas.TEXELS; at++) {
-            int cell = canvas.cell(at);
+            long cell = canvas.cell(at);
             texels[at] = Canvas.texel(cell);
             if (cell == 0) {
                 continue;
@@ -39,7 +39,7 @@ record PackedCanvas(byte[] look, int[] painters, byte[] shares) {
             shares[at] = place == painters.length ? 0 : (byte) (place + 1);
             shared |= shares[at] != 1;
         }
-        return new PackedCanvas(Packing.pack(texels), painters,
+        return new PackedCanvas(Look.pack(texels), painters,
             shared && painters.length > 0 ? Packing.pack(shares) : ONE_PAINTER);
     }
 

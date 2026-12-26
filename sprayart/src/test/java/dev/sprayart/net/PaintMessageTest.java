@@ -41,9 +41,9 @@ final class PaintMessageTest {
             assertThrows(IllegalArgumentException.class, () -> ServerMessage.decode(cut));
         }
         assertThrows(IllegalArgumentException.class, () -> ServerMessage.decode(Arrays.copyOf(good, good.length + 1)));
-        Map<Integer, byte[]> tooLong = Map.of(ChunkPaint.key(0, 0, 0, 0), new byte[1026]);
-        byte[] long1026 = new PaintMessage(0, 0, false, tooLong).encode();
-        assertThrows(IllegalArgumentException.class, () -> ServerMessage.decode(long1026));
+        Map<Integer, byte[]> tooLong = Map.of(ChunkPaint.key(0, 0, 0, 0), new byte[ChunkPaint.LONGEST_LOOK + 1]);
+        byte[] longer = new PaintMessage(0, 0, false, tooLong).encode();
+        assertThrows(IllegalArgumentException.class, () -> ServerMessage.decode(longer));
     }
 
     /** Only the one kind of exception that a receiver expects, whatever arrives. */

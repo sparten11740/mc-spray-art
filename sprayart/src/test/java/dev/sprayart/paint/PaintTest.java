@@ -3,6 +3,7 @@ package dev.sprayart.paint;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,34 @@ final class PaintTest {
             }
         }
         assertEquals(46, IntStream.range(-9, 99).filter(Paint::exists).count());
-        assertEquals(RED, Paint.of("neon.gray", RED));
+        for (String none : new String[] {"neon.gray", "neon", "neon.", "gold.ff8800", "neon.ff880", "neon.-f8800",
+            "neon.ff88001", ""}) {
+            assertEquals(RED, Paint.of(none, RED));
+        }
+    }
+
+    @Test
+    void aMixedPaintReadsBack() {
+        for (Finish finish : Finish.values()) {
+            for (int rgb : new int[] {0, 0x00000A, 0xFF8800, 0xFFFFFF}) {
+                Paint paint = Paint.mixed(finish, rgb);
+                assertTrue(Paint.exists(paint.index()));
+                assertEquals(paint, Paint.of(paint.index()));
+                assertEquals(finish, Paint.finish(paint.index()));
+                assertEquals(paint, Paint.of(paint.id(), RED));
+                assertEquals(rgb, paint.rgb());
+            }
+        }
+        assertEquals("neon.00000a", Paint.mixed(Finish.NEON, 10).id());
+        assertFalse(Paint.exists(Paint.mixed(Finish.NEON, 0xFFFFFF).index() + 1));
+        assertFalse(Paint.exists(Paint.INDICES));
+        assertThrows(IllegalArgumentException.class, () -> Paint.mixed(Finish.MATTE, 0x1000000));
+    }
+
+    @Test
+    void aMixThatIsAColorOfTheGameIsThatOne() {
+        assertEquals(RED, Paint.mixed(Finish.MATTE, RED.rgb()));
+        assertTrue(Paint.mixed(Finish.NEON, RED.rgb()).isMixed());
     }
 
     @Test

@@ -533,7 +533,7 @@ final class SprayChecks {
     }
 
     /** The texel in the middle of the face that the player looks at. */
-    private byte texel() {
+    private int texel() {
         Canvas canvas = canvas(wall, Direction.NORTH);
         return canvas == null ? Texel.BARE : canvas.get(MIDDLE, MIDDLE);
     }

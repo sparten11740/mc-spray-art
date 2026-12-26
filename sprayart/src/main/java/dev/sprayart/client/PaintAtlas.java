@@ -244,7 +244,7 @@ final class PaintAtlas {
             boolean first = x % pixel == 0 && y % pixel == 0;
             dices[x / pixel] = first ? random.nextInt(Paint.DICE) : dices[x / pixel];
             int dice = dices[x / pixel];
-            byte texel = paint.get(x, y);
+            int texel = paint.get(x, y);
             int argb = effect.seen(x, y, texel == Texel.BARE ? 0 : argb(texel, dice));
             boolean glows = apart && Texel.isNeon(texel);
             AtlasTexture.set(tile, x, y, glows ? 0 : argb);
@@ -275,7 +275,7 @@ final class PaintAtlas {
     }
 
     /** @param texel that is painted */
-    private static int argb(byte texel, int dice) {
+    private static int argb(int texel, int dice) {
         return 255 * Texel.coverage(texel) / Texel.FULL << 24 | Paint.of(Texel.paint(texel)).rgb(dice);
     }
 }

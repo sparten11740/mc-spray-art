@@ -7,9 +7,9 @@ import org.junit.jupiter.api.Test;
 
 /** The pixelated look of a canvas has one paint to a pixel, or none. */
 final class CanvasTest {
-    private static final byte THIN_RED = Texel.of(14, 2);
-    private static final byte RED = Texel.of(14, Texel.FULL);
-    private static final byte BLUE = Texel.of(11, Texel.FULL);
+    private static final int THIN_RED = Texel.of(14, 2);
+    private static final int RED = Texel.of(14, Texel.FULL);
+    private static final int BLUE = Texel.of(11, Texel.FULL);
 
     @Test
     void aPixelHasThePaintThereIsMostOf() {
@@ -27,7 +27,7 @@ final class CanvasTest {
     }
 
     /** What the pixel at the lower right becomes with these texels, the same on all four and none beside it. */
-    private static byte pixel(byte... texels) {
+    private static int pixel(int... texels) {
         Canvas canvas = new Canvas();
         int corner = (Canvas.SIZE - Canvas.PIXEL) * (Canvas.SIZE + 1);
         for (int at = 0; at < texels.length; at++) {
@@ -35,7 +35,7 @@ final class CanvasTest {
                 Canvas.cell(texels[at], Painters.UNKNOWN));
         }
         Canvas pixels = canvas.pixelated();
-        byte shown = pixels.get(Canvas.SIZE - 1, Canvas.SIZE - 1);
+        int shown = pixels.get(Canvas.SIZE - 1, Canvas.SIZE - 1);
         for (int at = 0; at < Canvas.SIZE * Canvas.SIZE; at++) {
             int x = at % Canvas.SIZE;
             int y = at / Canvas.SIZE;

@@ -110,7 +110,7 @@ public record Aim(BlockPos block, Direction side, Brush.Point point, Vec3 at, do
     }
 
     /** What the canvas has where the player looks. */
-    public byte texel(BlockGetter level, Canvas canvas) {
+    public int texel(BlockGetter level, Canvas canvas) {
         Vec3 offset = offset(level.getBlockState(block), level, block);
         return canvas.get(texel(point.across() - point.face().across(offset.x, offset.y, offset.z)),
             texel(point.down() - point.face().down(offset.x, offset.y, offset.z)));

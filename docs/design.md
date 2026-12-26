@@ -173,6 +173,9 @@ Built:
 - A canvas is one block face: 32 x 32 texels, one byte each. The byte holds a paint at 5 levels of coverage, or 0 for
   bare: 241 values. There are three kinds of paint: matte and glitter in the 16 dye colors, and neon in 14 colors of
   its own, from the palette of Neon Art. Gray and light gray have no neon.
+- Paint can be of any color as well, in each of the three kinds. A canvas with such paint begins with a table of all the
+  paints on it, and its texels name a place there. They take two bytes each only where more than 51 paints meet. A
+  canvas without a mixed color is saved as before, and versions from before there were any keep the others unseen.
 - Beside each texel the server keeps who painted it, as a number for the player's id. Clients are never sent it.
 - The server owns the paint, in chunk attachments on Fabric and NeoForge and a capability on Forge 1.20.1. These only
   store. Their built-in sync is not used, as it resends the whole value.
@@ -193,7 +196,7 @@ own. The client has no cap on its paint yet.
 Built:
 
 - A client sends no strokes. The server knows who holds use with a can, and where they look, so it aims itself, once a
-  tick. All a client sends is undo, the paint, the width and the number of each tick it sprays in, 2 bytes each. The
+  tick. All a client sends is undo, the paint, the width and the number of each tick it sprays in, 3 bytes for a tick. The
   server refuses paint that does not exist, such as gray neon.
 - A stroke is a line between its points, not dots, so fast movement leaves no gaps. Curves drawn very fast get corners.
 - The server checks the held can, the loaded chunk, reach, line of sight and a paintable face. Permission is checked for

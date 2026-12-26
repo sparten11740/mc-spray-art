@@ -3,17 +3,31 @@ package dev.sprayart.paint;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-/** What a can sprays: a color of one kind. Where there are many, as on a canvas, it goes by its index. */
-public record Paint(Finish finish, PaintColor color) {
-    /** Above every index. Not each below it is a paint. */
+/**
+ * What a can sprays: a color of one kind. Where there are many, as on a canvas, it goes by its index.
+ *
+ * @param color the game's own one, or null where a player mixed it
+ */
+public record Paint(Finish finish, PaintColor color, int rgb) {
+    /** Above every index of a paint in one of the game's colors. Not each below it is a paint. */
     public static final int COUNT = Finish.values().length * PaintColor.COUNT;
+    /** The index of no paint. */
+    public static final int NONE = -1;
+    /** Above every index. */
+    public static final int INDICES = 1 << 27;
     /** How many different dice there are for a texel. */
     public static final int DICE = 256;
     private static final int WHITE = 0xFFFFFF;
+    /** Where the index of a mixed paint has its kind, above its color. */
+    private static final int KIND = 24;
+    /** The index of a mixed paint has this as well, which puts it above all others. */
+    private static final int MIXED = 1 << 26;
+    private static final Finish[] FINISHES = Finish.values();
     /** How much of glitter is white, in percent. */
     private static final int SPECKS = 12;
     private static final Paint[] ALL = IntStream.range(0, COUNT).mapToObj(Paint::make).toArray(Paint[]::new);
@@ -22,42 +36,77 @@ public record Paint(Finish finish, PaintColor color) {
         .collect(Collectors.toUnmodifiableMap(Paint::id, paint -> paint));
 
     public Paint {
-        if (!finish.has(color)) {
-            throw new IllegalArgumentException("No " + finish + " paint is " + color);
+        if (color == null ? rgb < 0 || rgb > WHITE : !finish.has(color) || rgb != finish.rgb(color)) {
+            throw new IllegalArgumentException("No " + finish + " paint is " + color + " " + rgb);
         }
     }
 
+    public Paint(Finish finish, PaintColor color) {
+        this(finish, color, finish.rgb(color));
+    }
+
+    /** Paint of any color, which is one of the game's own where it is the same. */
+    public static Paint mixed(Finish finish, int rgb) {
+        return BY_ID.values().stream().filter(paint -> paint.finish == finish && paint.rgb == rgb).findAny()
+            .orElseGet(() -> new Paint(finish, null, rgb));
+    }
+
     private static Paint make(int index) {
-        Finish finish = Finish.values()[index / PaintColor.COUNT];
+        Finish finish = finish(index);
         PaintColor color = PaintColor.of(index % PaintColor.COUNT);
         return finish.has(color) ? new Paint(finish, color) : null;
     }
 
     public static boolean exists(int index) {
-        return index >= 0 && index < COUNT && ALL[index] != null;
+        return index >= MIXED ? index < INDICES && (index - MIXED) >> KIND < FINISHES.length
+            : index >= 0 && index < COUNT && ALL[index] != null;
     }
 
     /** @param index of a paint that exists */
     public static Paint of(int index) {
-        return ALL[index];
+        return index < COUNT ? ALL[index] : new Paint(finish(index), null, index & WHITE);
+    }
+
+    /** The kind of a paint that exists. */
+    static Finish finish(int index) {
+        return FINISHES[index < COUNT ? index / PaintColor.COUNT : (index - MIXED) >> KIND];
     }
 
     /** The paint of that id, or the other one where there is none. */
     public static Paint of(String id, Paint otherwise) {
-        return BY_ID.getOrDefault(id, otherwise);
+        Paint known = BY_ID.get(id);
+        return known != null ? known : Stream.of(FINISHES).filter(finish -> id.startsWith(prefix(finish)))
+            .flatMap(finish -> color(id.substring(prefix(finish).length())).map(rgb -> mixed(finish, rgb)).stream())
+            .findAny().orElse(otherwise);
+    }
+
+    /** A color from six digits, as in web pages, or nothing where it is something else. */
+    public static Optional<Integer> color(String digits) {
+        boolean fits = digits.length() == 6 && digits.chars().allMatch(digit -> Character.digit(digit, 16) >= 0);
+        return fits ? Optional.of(Integer.parseInt(digits, 16)) : Optional.empty();
+    }
+
+    private static String prefix(Finish finish) {
+        return finish.name().toLowerCase(Locale.ROOT) + ".";
+    }
+
+    public boolean isMixed() {
+        return color == null;
     }
 
     public int index() {
-        return finish.ordinal() * PaintColor.COUNT + color.ordinal();
+        return isMixed() ? MIXED | finish.ordinal() << KIND | rgb
+            : finish.ordinal() * PaintColor.COUNT + color.ordinal();
     }
 
-    /** Its name in saves, such as neon.light_blue. */
+    /** Its name in saves, such as neon.light_blue, or neon.ff8800 where it is mixed. */
     public String id() {
-        return finish.name().toLowerCase(Locale.ROOT) + "." + color.id();
+        return prefix(finish) + (isMixed() ? digits() : color.id());
     }
 
-    public int rgb() {
-        return finish.rgb(color);
+    /** Its color in six digits, as in web pages. */
+    public String digits() {
+        return String.format(Locale.ROOT, "%06x", rgb);
     }
 
     /**
@@ -68,12 +117,12 @@ public record Paint(Finish finish, PaintColor color) {
     public int rgb(int dice) {
         int percent = 100 * dice / DICE;
         if (finish != Finish.GLITTER || percent >= 42) {
-            return rgb();
+            return rgb;
         }
         if (percent >= 30) {
-            return mix(rgb(), 0, 35);
+            return mix(rgb, 0, 35);
         }
-        return percent >= SPECKS ? mix(rgb(), WHITE, 50) : WHITE;
+        return percent >= SPECKS ? mix(rgb, WHITE, 50) : WHITE;
     }
 
     /** What lies on the plain color of glitter for a throw of the dice, as alpha, red, green and blue. */

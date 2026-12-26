@@ -52,7 +52,9 @@ final class ChunkPaintTest {
         ChunkPaint paint = ChunkPaint.load(HexFormat.of().parseHex(saved));
         for (int at = 0; at < texels.length; at++) {
             boolean bare = texels[at] == 0;
-            assertEquals(texels[at], paint.get(KEY).get(at % 32, at / 32));
+            int number = texels[at] & 0xFF;
+            assertEquals(bare ? Texel.BARE : Texel.of((number - 1) / 5, (number - 1) % 5 + 1),
+                paint.get(KEY).get(at % 32, at / 32));
             assertEquals(bare ? null : ANNA, paint.get(KEY).painter(at % 32, at / 32));
             assertEquals(bare ? null : BEN, paint.get(KEY + 1).painter(at % 32, at / 32));
         }
@@ -88,7 +90,7 @@ final class ChunkPaintTest {
         byte[] during = paint.save();
         assertFalse(Arrays.equals(before, during));
         assertTrue(spray(paint, KEY, BEN, new Spot(200, 200, 60, 4, 5, 6)));
-        int[] painted = paint.get(KEY).cells();
+        long[] painted = paint.get(KEY).cells();
         assertArrayEquals(painted, ChunkPaint.load(paint.save()).get(KEY).cells());
         paint.rest();
         assertArrayEquals(painted, paint.get(KEY).cells());

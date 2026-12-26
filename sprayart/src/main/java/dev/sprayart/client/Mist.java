@@ -65,7 +65,7 @@ final class Mist {
     }
 
     /** Water splashes off the wall, and with it falls the paint it takes. */
-    private static void washOff(ClientLevel level, Aim aim, byte texel) {
+    private static void washOff(ClientLevel level, Aim aim, int texel) {
         Direction side = aim.side();
         Vec3 off = new Vec3(side.getStepX(), side.getStepY(), side.getStepZ());
         Vec3 before = aim.at().add(off.scale(0.1));

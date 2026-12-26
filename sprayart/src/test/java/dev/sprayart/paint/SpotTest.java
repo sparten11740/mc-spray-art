@@ -17,23 +17,23 @@ final class SpotTest {
 
     @Test
     void everyTexelReadsBack() {
-        Set<Byte> texels = new HashSet<>(Set.of(Texel.BARE));
+        Set<Integer> texels = new HashSet<>(Set.of(Texel.BARE));
         for (int paint = 0; paint < Paint.COUNT; paint++) {
             for (int coverage = 1; Paint.exists(paint) && coverage <= Texel.FULL; coverage++) {
-                byte texel = Texel.of(paint, coverage);
+                int texel = Texel.of(paint, coverage);
                 assertTrue(texels.add(texel));
                 assertEquals(paint, Texel.paint(texel));
                 assertEquals(coverage, Texel.coverage(texel));
             }
         }
-        for (int value = 0; value < 256; value++) {
-            assertEquals(texels.contains((byte) value), Texel.valid((byte) value), "texel " + value);
-        }
+        int mixed = Paint.mixed(Finish.NEON, 0xFFFFFE).index();
+        assertEquals(mixed, Texel.paint(Texel.of(mixed, 5)));
+        assertEquals(5, Texel.coverage(Texel.of(mixed, 5)));
     }
 
     @Test
     void paintBuildsUpAndOtherPaintTakesOverByChance() {
-        byte solid = Texel.of(RED, 5);
+        int solid = Texel.of(RED, 5);
         assertEquals(Texel.of(RED, 4), Texel.sprayed(Texel.of(RED, 2), RED, 2, 255));
         assertEquals(solid, Texel.sprayed(solid, RED, 4, 0));
         assertEquals(solid, Texel.sprayed(solid, 0, 1, 255));
@@ -128,7 +128,7 @@ final class SpotTest {
         assertFalse(spot.moved(0, -5000).touches());
     }
 
-    private static Canvas wall(byte texel) {
+    private static Canvas wall(int texel) {
         Canvas wall = new Canvas();
         for (int at = 0; at < 1024; at++) {
             wall.set(at, Canvas.cell(texel, Painters.UNKNOWN));

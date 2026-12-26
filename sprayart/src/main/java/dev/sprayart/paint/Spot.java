@@ -118,13 +118,13 @@ public record Spot(Tool tool, int u, int v, int radius, int paint, int strength,
         int du = x * TEXEL + TEXEL / 2 - u;
         int dv = y * TEXEL + TEXEL / 2 - v;
         int at = y * Canvas.SIZE + x;
-        int old = canvas.cell(at);
-        byte texel = after(Canvas.texel(old), du * du + dv * dv, noise(du, dv));
+        long old = canvas.cell(at);
+        int texel = after(Canvas.texel(old), du * du + dv * dv, noise(du, dv));
         if (texel == Canvas.texel(old)) {
             return false;
         }
         // Water leaves the paint to its painter.
-        int now = Canvas.cell(texel, tool == Tool.CAN ? painter : Canvas.painter(old));
+        long now = Canvas.cell(texel, tool == Tool.CAN ? painter : Canvas.painter(old));
         canvas.set(at, now);
         if (patch != null) {
             patch.note(at, old, now, tool == Tool.WATER);
@@ -132,7 +132,7 @@ public record Spot(Tool tool, int u, int v, int radius, int paint, int strength,
         return true;
     }
 
-    private byte after(byte old, int distanceSquared, int noise) {
+    private int after(int old, int distanceSquared, int noise) {
         if (tool == Tool.ERASER) {
             return distanceSquared < radius * radius ? Texel.BARE : old;
         }

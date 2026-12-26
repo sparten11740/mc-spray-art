@@ -24,7 +24,7 @@ final class HistoriesModelTest {
     private static final int STEPS = 400;
 
     /** One change of one texel by a stroke: water that takes some coverage, or else a cell that hides the rest. */
-    private record Write(Object stroke, int cell, int taken) {
+    private record Write(Object stroke, long cell, int taken) {
     }
 
     private final Histories<Integer> histories = new Histories<>();
@@ -101,9 +101,9 @@ final class HistoriesModelTest {
             histories.begin(player);
             current.remove(player);
         }
-        int[] before = cells(place);
+        long[] before = cells(place);
         histories.record(player, place, patch -> paint.paint(place, spot, patch));
-        int[] after = cells(place);
+        long[] after = cells(place);
         for (int at = 0; at < after.length; at++) {
             if (before[at] != after[at]) {
                 Object stroke = current.computeIfAbsent(player, id -> begin(player));
@@ -113,26 +113,26 @@ final class HistoriesModelTest {
     }
 
     /** Water that leaves the wall bare hides what was there, just as the eraser does. */
-    private static void write(List<Write> texel, Object stroke, int cell, boolean water) {
+    private static void write(List<Write> texel, Object stroke, long cell, boolean water) {
         boolean hides = !water || cell == 0;
         texel.removeIf(write -> write.stroke == stroke);
         texel.add(new Write(stroke, cell, hides ? 0 : coverage(look(texel)) - coverage(cell)));
     }
 
-    private static int coverage(int cell) {
+    private static int coverage(long cell) {
         return Texel.coverage(Canvas.texel(cell));
     }
 
-    private static int look(List<Write> texel) {
-        int look = 0;
+    private static long look(List<Write> texel) {
+        long look = 0;
         for (Write write : texel) {
             look = write.taken > 0 ? thinned(look, write.taken) : write.cell;
         }
         return look;
     }
 
-    /** In a cell the coverage is what the texel's number has above a multiple of 7. */
-    private static int thinned(int cell, int taken) {
+    /** In a cell the coverage is lowest, so taking some off leaves the paint and the painter. */
+    private static long thinned(long cell, int taken) {
         return coverage(cell) <= taken ? 0 : cell - taken;
     }
 
@@ -187,7 +187,7 @@ final class HistoriesModelTest {
 
     private void check(String when) {
         for (int place = 0; place < PLACES; place++) {
-            int[] expected = new int[Canvas.TEXELS];
+            long[] expected = new long[Canvas.TEXELS];
             for (int at = 0; at < expected.length; at++) {
                 expected[at] = look(writes.get(place * Canvas.TEXELS + at));
             }
@@ -195,8 +195,8 @@ final class HistoriesModelTest {
         }
     }
 
-    private int[] cells(int place) {
+    private long[] cells(int place) {
         Canvas canvas = paint.get(place);
-        return canvas == null ? new int[Canvas.TEXELS] : canvas.cells().clone();
+        return canvas == null ? new long[Canvas.TEXELS] : canvas.cells().clone();
     }
 }

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Optional;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 class LoadTest {
     private static final Load EMPTY = Load.of(new int[0]);
     private static final Paint RED = new Paint(Finish.MATTE, PaintColor.RED);
+    private static final Paint ORANGE = Paint.mixed(Finish.NEON, 0xFF8800);
     private static final Paint MAGENTA = new Paint(Finish.MATTE, PaintColor.MAGENTA);
 
     private static Load filled(Load load, Paint paint, int dyes) {
@@ -103,13 +105,55 @@ class LoadTest {
     @Test
     void whatNoCanMayHoldIsAnEmptyOne() {
         int[] tooMuch = EMPTY.saved();
-        tooMuch[0] += Load.MOST + 1;
+        tooMuch[1] = Load.MOST + 1;
+        int[] tooLittle = EMPTY.saved();
+        tooLittle[1] = -1;
         int[] twice = EMPTY.saved();
-        twice[1] = twice[0];
+        twice[2] = twice[0];
         int[] wrongKind = EMPTY.saved();
-        wrongKind[0] = new Paint(Finish.NEON, PaintColor.CYAN).index() << 16;
+        wrongKind[0] = new Paint(Finish.NEON, PaintColor.CYAN).index();
         int[] noPaint = EMPTY.saved();
         noPaint[0] = -1;
-        Stream.of(tooMuch, twice, wrongKind, noPaint).forEach(saved -> assertEquals(EMPTY, Load.of(saved)));
+        Stream.of(tooMuch, tooLittle, twice, wrongKind, noPaint, new int[48 + 1], new int[24])
+            .forEach(saved -> assertEquals(EMPTY, Load.of(saved)));
+    }
+
+    /** Players have cans that were filled before there were mixed colors. */
+    @Test
+    void aCanOfOldStillHasItsPaint() {
+        Load load = filled(filled(EMPTY, MAGENTA, 2), RED, 1).used(RED);
+        int[] now = load.saved();
+        int[] old = IntStream.range(0, now.length / 2).map(at -> now[2 * at] << 16 | now[2 * at + 1]).toArray();
+        assertEquals(load, Load.of(old));
+    }
+
+    @Test
+    void aMixTakesThePlaceItIsGiven() {
+        Load mixed = EMPTY.mixed(2, ORANGE, 3 * Load.DYE).orElseThrow();
+        assertEquals(2, mixed.paints(Finish.NEON).indexOf(ORANGE));
+        assertEquals(3 * Load.DYE, mixed.left(ORANGE));
+        assertEquals(mixed, Load.of(mixed.saved()));
+        // More of the same adds up, and moves with it to another place.
+        Load more = mixed.mixed(5, ORANGE, 3 * Load.DYE).orElseThrow();
+        assertEquals(5, more.paints(Finish.NEON).indexOf(ORANGE));
+        assertEquals(6 * Load.DYE, more.left(ORANGE));
+        assertEquals(Optional.empty(), more.mixed(5, ORANGE, 3 * Load.DYE));
+    }
+
+    @Test
+    void aMixPoursOutWhatHasNowhereToGo() {
+        Paint mix = Paint.mixed(Finish.MATTE, 0x123456);
+        Load one = filled(EMPTY, RED, 1).mixed(EMPTY.paints(Finish.MATTE).indexOf(RED), mix, 1).orElseThrow();
+        assertEquals(Load.DYE, one.left(RED));
+
+        Load full = EMPTY;
+        for (Paint paint : EMPTY.paints(Finish.MATTE)) {
+            full = filled(full, paint, 1);
+        }
+        Paint first = full.paints(Finish.MATTE).get(0);
+        Load poured = full.mixed(0, mix, 1).orElseThrow();
+        assertEquals(0, poured.left(first));
+        assertEquals(1, poured.left(mix));
+        assertEquals(poured, Load.of(poured.saved()));
     }
 }

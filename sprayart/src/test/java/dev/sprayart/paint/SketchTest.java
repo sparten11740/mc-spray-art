@@ -30,11 +30,11 @@ class SketchTest {
     }
 
     private static byte[] look(Canvas canvas) {
-        byte[] texels = new byte[Canvas.TEXELS];
+        int[] texels = new int[Canvas.TEXELS];
         for (int at = 0; at < texels.length; at++) {
             texels[at] = canvas.get(at % Canvas.SIZE, at / Canvas.SIZE);
         }
-        return Packing.pack(texels);
+        return Look.pack(texels);
     }
 
     private void assertSeen(Spot... spots) {

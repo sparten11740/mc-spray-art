@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.sprayart.paint.Finish;
 import dev.sprayart.paint.Hands;
 import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Stain;
@@ -19,6 +20,7 @@ final class ServerMessageTest {
     private static final byte DONE = 1;
     private static final byte STAIN = 2;
     private static final byte HANDS = 3;
+    private static final Paint MIXED = Paint.mixed(Finish.NEON, 0xFFFFFE);
     private static final Hands.Look HAND = new Hands.Look(Paint.of(3), 7);
 
     @Test
@@ -27,7 +29,8 @@ final class ServerMessageTest {
         for (ServerMessage message : List.of(new DoneMessage(0, false), new DoneMessage(DoneMessage.TICKS - 1, true),
             new StainMessage(new UUID(-5, 7), stain), new StainMessage(new UUID(1, 2), stain.washed()),
             new HandsMessage(new UUID(3, 4), List.of()),
-            new HandsMessage(new UUID(3, 4), List.of(HAND, new Hands.Look(Paint.of(0), 0))))) {
+            new HandsMessage(new UUID(3, 4), List.of(HAND, new Hands.Look(MIXED, 0))),
+            new StainMessage(new UUID(1, 2), Stain.none(MIXED)))) {
             assertEquals(message, ServerMessage.decode(message.encode()));
         }
     }
@@ -36,18 +39,18 @@ final class ServerMessageTest {
     void whatIsNoMessageIsRefused() {
         byte[] stain = new StainMessage(new UUID(1, 2), Stain.none(Paint.of(0))).encode();
         byte[] noPaint = stain.clone();
-        noPaint[17] = -1;
+        noPaint[17] = 1;
         byte[] tooLong = stain.clone();
-        tooLong[18] = 0x7F;
+        tooLong[21] = 0x7F;
         byte[] noEdge = stain.clone();
-        noEdge[20] = 2;
+        noEdge[23] = 2;
         byte[] hands = new HandsMessage(new UUID(1, 2), List.of(new Hands.Look(Paint.of(0), 0))).encode();
         byte[] noStep = hands.clone();
-        noStep[18] = StainArt.STEPS;
+        noStep[21] = StainArt.STEPS;
         byte[] noColor = hands.clone();
-        noColor[17] = -1;
+        noColor[17] = 1;
         for (byte[] bytes : new byte[][] {{}, {-1}, {HANDS + 1}, {DONE, 1}, {DONE, 1, 1, 1}, {STAIN}, noPaint, tooLong,
-            noEdge, {HANDS}, Arrays.copyOf(hands, 18), Arrays.copyOf(hands, 19 + 2 * Hands.MOST), noStep,
+            noEdge, {HANDS}, Arrays.copyOf(hands, 21), Arrays.copyOf(hands, 22 + 5 * Hands.MOST), noStep,
             noColor}) {
             assertThrows(IllegalArgumentException.class, () -> ServerMessage.decode(bytes));
         }

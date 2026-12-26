@@ -16,7 +16,7 @@ public final class Patch {
     private final BitSet touched = new BitSet();
     private boolean onOthers;
     /** By texel, the cell without this stroke and those above. */
-    private int[] before;
+    private long[] before;
     /** By texel, the strokes right below and above that can be undone too. Null while there are none, as is common. */
     private Patch[] below;
     private Patch[] above;
@@ -35,9 +35,9 @@ public final class Patch {
     }
 
     /** Notes how the stroke changed a cell. */
-    void note(int at, int old, int now, boolean water) {
+    void note(int at, long old, long now, boolean water) {
         if (before == null) {
-            before = new int[Canvas.TEXELS];
+            before = new long[Canvas.TEXELS];
         }
         if (track.top[at] != this) {
             before[at] = touched.get(at) ? lift(at, old) : old;
@@ -51,7 +51,7 @@ public final class Patch {
         setTaken(at, water && now != 0 ? taken(before[at], now) : 0);
     }
 
-    private static int taken(int from, int to) {
+    private static int taken(long from, long to) {
         return Texel.coverage(Canvas.texel(from)) - Texel.coverage(Canvas.texel(to));
     }
 
@@ -65,7 +65,7 @@ public final class Patch {
         return changed;
     }
 
-    private int takeOut(int at, int shown) {
+    private long takeOut(int at, long shown) {
         if (above(at) != null) {
             return lift(at, shown);
         }
@@ -80,11 +80,11 @@ public final class Patch {
      * @param shown the cell as it is
      * @return the cell without the stroke, which differs only where all above it is water
      */
-    private int lift(int at, int shown) {
+    private long lift(int at, long shown) {
         Patch next = above(at);
         next.setBelow(at, below(at));
         link(below(at), at, next);
-        int cell = before[at];
+        long cell = before[at];
         while (next != null) {
             next.before[at] = cell;
             if (!next.isWater(at)) {

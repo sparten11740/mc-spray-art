@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 /** The floor of a groove is darker next to its walls, the most below the upper one, and hides the snow. */
 final class GrooveTest {
     private static final int GRAY = 0xFF808080;
-    private static final byte RED = Texel.of(14, Texel.FULL);
+    private static final int RED = Texel.of(14, Texel.FULL);
 
     @Test
     void theEdgesAreShaded() {

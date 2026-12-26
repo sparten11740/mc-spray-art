@@ -47,7 +47,7 @@ public final class Glow {
     public static Glow of(Canvas canvas, Face.Cell block, Face face, IntToDoubleFunction depth) {
         Glow glow = new Glow();
         for (int at = 0; at < Canvas.TEXELS; at++) {
-            byte texel = Canvas.texel(canvas.cell(at));
+            int texel = Canvas.texel(canvas.cell(at));
             double within = Texel.isNeon(texel) ? depth.applyAsDouble(at) : Double.NaN;
             if (!Double.isNaN(within)) {
                 double across = (at % Canvas.SIZE + 0.5) / Canvas.SIZE;
@@ -59,7 +59,7 @@ public final class Glow {
         return glow.strength == 0 ? null : glow;
     }
 
-    private void add(byte texel, double atX, double atY, double atZ) {
+    private void add(int texel, double atX, double atY, double atZ) {
         double share = (double) Texel.coverage(texel) / Texel.FULL / Canvas.TEXELS;
         int rgb = Paint.of(Texel.paint(texel)).rgb();
         strength += share;

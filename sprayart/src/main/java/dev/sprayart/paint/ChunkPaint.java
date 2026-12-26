@@ -27,7 +27,7 @@ public final class ChunkPaint {
     public static final int MOST_CANVASES = 1024;
     public static final int FACES = 6;
     /** No canvas has more bytes to send. */
-    public static final int LONGEST_LOOK = Packing.LONGEST;
+    public static final int LONGEST_LOOK = Look.LONGEST;
     private static final int VERSION = 1;
     private static final int LOWEST = -2048;
     /** The number that a save has for a painter nobody knows. */

@@ -29,7 +29,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 /** What the server's half needs of Forge, and its one channel. */
 public final class ForgePlatform implements Platform {
     /** Changes with the messages. A client and a server of different ones don't talk, and either may lack the mod. */
-    private static final String PROTOCOL = "4";
+    private static final String PROTOCOL = "5";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(SprayArt.MOD_ID, "main"), () -> PROTOCOL, NetworkRegistry.acceptMissingOr(PROTOCOL),
         NetworkRegistry.acceptMissingOr(PROTOCOL));

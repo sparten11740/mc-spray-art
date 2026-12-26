@@ -77,7 +77,7 @@ final class HistoriesTest {
         undo(ANNA);
         assertEquals(Set.of(BEN), painters());
         for (int at = 0; at < 1024; at++) {
-            byte was = both.get(at % 32, at / 32);
+            int was = both.get(at % 32, at / 32);
             boolean blue = was != Texel.BARE && Texel.paint(was) == 11;
             assertEquals(blue ? was : Texel.BARE, paint.get(KEY).get(at % 32, at / 32));
         }
@@ -87,12 +87,12 @@ final class HistoriesTest {
     @Test
     void undoLeavesTheSamePaintByAnother() {
         stroke(ANNA, RED);
-        byte[] texels = copyBytes();
+        int[] texels = copyTexels();
         stroke(BEN, ERASE);
         stroke(BEN, RED);
-        assertArrayEquals(texels, copyBytes());
+        assertArrayEquals(texels, copyTexels());
         undo(ANNA);
-        assertArrayEquals(texels, copyBytes());
+        assertArrayEquals(texels, copyTexels());
         assertEquals(Set.of(BEN), painters());
     }
 
@@ -101,10 +101,10 @@ final class HistoriesTest {
         stroke(ANNA, RED);
         stroke(BEN, ERASE);
         stroke(BEN, BLUE);
-        byte[] bens = copyBytes();
+        int[] bens = copyTexels();
         stroke(ANNA, RED);
         undo(ANNA);
-        assertArrayEquals(bens, copyBytes());
+        assertArrayEquals(bens, copyTexels());
     }
 
     /** Only Ben's paint is left, so nobody may take it for Anna's. */
@@ -273,14 +273,14 @@ final class HistoriesTest {
     void undoingLightWaterLeavesBareWhatAnotherWashedBare() {
         stroke(ANNA, RED);
         stroke(BEN, Spot.cleaning(Spot.Tool.WATER, 128, 128, 128, 3, 1));
-        byte[] leftToCara = copyBytes();
+        int[] leftToCara = copyTexels();
         histories.begin(CARA);
         for (int puff = 0; puff < 300; puff++) {
             spray(CARA, Spot.cleaning(Spot.Tool.WATER, 128, 128, 128, 3, 2 + puff));
         }
         assertTrue(paint.isEmpty());
         undo(BEN);
-        byte[] back = copyBytes();
+        int[] back = copyTexels();
         for (int at = 0; at < 1024; at++) {
             assertTrue(leftToCara[at] == Texel.BARE || back[at] == Texel.BARE);
         }
@@ -388,9 +388,9 @@ final class HistoriesTest {
         return ChunkPaint.load(paint.save()).get(KEY);
     }
 
-    private byte[] copyBytes() {
+    private int[] copyTexels() {
         Canvas canvas = copy();
-        byte[] texels = new byte[1024];
+        int[] texels = new int[1024];
         for (int at = 0; at < 1024; at++) {
             texels[at] = canvas.get(at % 32, at / 32);
         }

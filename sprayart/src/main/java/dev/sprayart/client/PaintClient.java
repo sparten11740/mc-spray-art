@@ -22,6 +22,7 @@ import dev.sprayart.net.ToolMessage;
 import dev.sprayart.paint.Paint;
 import dev.sprayart.paint.Texel;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
@@ -168,7 +169,7 @@ public final class PaintClient {
         }
         // The key can't tell of a click without taking it from the game, and a quick one is up again by now.
         double reach = Math.max(PICK_REACH, ((SprayTool) can.getItem()).reach());
-        byte texel = Aim.of(player, reach).map(aim -> paint.texel(player.level(), aim))
+        int texel = Aim.of(player, reach).map(aim -> paint.texel(player.level(), aim))
             .orElse(Texel.BARE);
         if (texel != Texel.BARE && game.options.keyPickItem.consumeClick()) {
             Paint paint = Paint.of(Texel.paint(texel));
@@ -223,13 +224,16 @@ public final class PaintClient {
         return empty ? Component.translatable("paint.sprayart.empty", name(paint)) : name(paint);
     }
 
-    /** What a paint is called. Neon has names of its own, as it has colors. */
+    /** What a paint is called. Neon has names of its own, as it has colors. A mixed one goes by its number. */
     static MutableComponent name(Paint paint) {
-        MutableComponent color = Component.translatable("color.minecraft." + paint.color().id());
+        MutableComponent color = paint.isMixed()
+            ? Component.literal("#" + paint.digits().toUpperCase(Locale.ROOT))
+            : Component.translatable("color.minecraft." + paint.color().id());
         return switch (paint.finish()) {
             case MATTE -> color;
             case GLITTER -> Component.translatable("paint.sprayart.glitter", color);
-            case NEON -> Component.translatable("paint.sprayart.neon." + paint.color().id());
+            case NEON -> paint.isMixed() ? Component.translatable("paint.sprayart.neon", color)
+                : Component.translatable("paint.sprayart.neon." + paint.color().id());
         };
     }
 

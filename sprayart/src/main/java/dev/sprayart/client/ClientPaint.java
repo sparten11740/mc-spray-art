@@ -284,7 +284,7 @@ final class ClientPaint {
     }
 
     /** What is painted where a player looks. */
-    byte texel(BlockGetter level, Aim aim) {
+    int texel(BlockGetter level, Aim aim) {
         ClientCanvas canvas = canvas(aim);
         Canvas look = canvas == null ? null : canvas.sketch.seen();
         return look == null ? Texel.BARE : aim.texel(level, look);
