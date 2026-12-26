@@ -24,23 +24,15 @@ import org.joml.Vector3f;
 final class Mist {
     /** The colors of water in the air. */
     private static final int[] WATER = {0xF4FBFF, 0xBFE6FF, 0x8CCBF2};
-    private static final int MIST_A_TICK = 5;
-    private static final int JET_A_TICK = 20;
+    private static final Stream MIST = new Stream(new Vec3(0.37, -0.22, 0.7), new Vec3(0, 0.32, 0.6), 0.05, 5);
+    private static final Stream JET = new Stream(new Vec3(0.43, -0.25, 1.14), new Vec3(0, 0.13, 1.2), 0.08, 20);
     /** How long a droplet takes to the wall, in ticks. */
     private static final int FLIGHT = 4;
     private static final float DROPLET = 0.35f;
-    /** How much the cone of a can opens, for each block it is long, and that of a washer. */
-    private static final double SPREAD = 0.05;
-    private static final double JET_SPREAD = 0.08;
     /** How long washed off paint falls, in ticks, and how fast, in blocks a tick. */
     private static final int FALL = 12;
     private static final double FALLING = 0.12;
 
-    /** Where nozzles are, in blocks aside, up and ahead: from one's own eyes, or from the shoulder of another. */
-    private static final Vec3 CAN = new Vec3(0.37, -0.22, 0.7);
-    private static final Vec3 CAN_OF_OTHERS = new Vec3(0, 0.32, 0.6);
-    private static final Vec3 WASHER = new Vec3(0.43, -0.25, 1.14);
-    private static final Vec3 WASHER_OF_OTHERS = new Vec3(0, 0.13, 1.2);
     /** How much nearer a washer's nozzle is for each block to the wall, or its jet would start behind a close one. */
     private static final double CLOSEST = 0.7;
 
@@ -55,15 +47,12 @@ final class Mist {
         }
         Jet jet = tool.jet(player);
         if (SprayTool.isCan(stack)) {
-            Vec3 from = isOwnView(player) ? Grip.fromEyes(player, CAN) : Grip.fromShoulder(player, CAN_OF_OTHERS);
             Vec3 to = jet.entity() == null ? Aim.sight(player, tool.reach()).getLocation() : jet.to();
-            fly(level.getRandom(), from, to.subtract(from), SPREAD, MIST_A_TICK, CanPaint.of(stack).rgb());
+            MIST.fly(level.getRandom(), MIST.nozzle(player, 1), to, CanPaint.of(stack).rgb());
             return;
         }
         double near = Math.min(1, jet.length() * CLOSEST);
-        Vec3 from = isOwnView(player) ? Grip.fromEyes(player, WASHER.scale(near))
-            : Grip.fromShoulder(player, WASHER_OF_OTHERS.scale(near));
-        fly(level.getRandom(), from, jet.to().subtract(from), JET_SPREAD, JET_A_TICK, WATER);
+        JET.fly(level.getRandom(), JET.nozzle(player, near), jet.to(), WATER);
         if (jet.entity() != null) {
             splash(level, jet.to(), jet.direction().scale(-0.1));
         }
@@ -88,16 +77,6 @@ final class Mist {
         }
     }
 
-    private static void fly(RandomSource random, Vec3 from, Vec3 way, double opens, int droplets, int... colors) {
-        double spread = opens * way.length();
-        for (int droplet = 0; droplet < droplets; droplet++) {
-            Vec3 speed = way.add(random.nextGaussian() * spread, random.nextGaussian() * spread,
-                random.nextGaussian() * spread).scale(1.0 / FLIGHT);
-            // Somewhere on its first tick's way, or the droplets of a tick would fly as one clump.
-            drop(from.add(speed.scale(random.nextDouble())), speed, colors[random.nextInt(colors.length)], FLIGHT);
-        }
-    }
-
     private static void drop(Vec3 at, Vec3 speed, int rgb, int ticks) {
         Particle particle = Minecraft.getInstance().particleEngine.createParticle(dust(rgb), at.x, at.y, at.z, 0, 0, 0);
         if (particle != null) {
@@ -113,8 +92,31 @@ final class Mist {
         return new DustParticleOptions(new Vector3f(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255).div(255), DROPLET);
     }
 
-    private static boolean isOwnView(Player player) {
-        Minecraft game = Minecraft.getInstance();
-        return player == game.getCameraEntity() && game.options.getCameraType().isFirstPerson();
+    /**
+     * What comes out of a tool. Its nozzle is where the tool's model has it, so one goes with the other.
+     *
+     * @param nozzle  how far aside, up and ahead of the eyes it is for the one who holds the tool
+     * @param held    how far from the shoulder it is for all others
+     * @param spread  how much the cone opens, for each block it is long
+     * @param aTick   droplets
+     */
+    private record Stream(Vec3 nozzle, Vec3 held, double spread, int aTick) {
+        /** @param near 1, or less to start nearer to the player */
+        Vec3 nozzle(Player player, double near) {
+            Minecraft game = Minecraft.getInstance();
+            boolean own = player == game.getCameraEntity() && game.options.getCameraType().isFirstPerson();
+            return own ? Grip.fromEyes(player, nozzle.scale(near)) : Grip.fromShoulder(player, held.scale(near));
+        }
+
+        void fly(RandomSource random, Vec3 from, Vec3 to, int... colors) {
+            Vec3 way = to.subtract(from);
+            double wide = spread * way.length();
+            for (int droplet = 0; droplet < aTick; droplet++) {
+                Vec3 speed = way.add(random.nextGaussian() * wide, random.nextGaussian() * wide,
+                    random.nextGaussian() * wide).scale(1.0 / FLIGHT);
+                // Somewhere on its first tick's way, or the droplets of a tick would fly as one clump.
+                drop(from.add(speed.scale(random.nextDouble())), speed, colors[random.nextInt(colors.length)], FLIGHT);
+            }
+        }
     }
 }
