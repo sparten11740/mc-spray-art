@@ -73,7 +73,7 @@ Built:
   on the side that faces the player, where they look through the middle of it. As each of its leaves has the paint of two
   sides, the eraser and the washer clean all four.
 - Special kinds of blocks: paint on glass, ice and slime is seen from behind too, and is drawn before the see-through
-  blocks, which tint it from there. Spray goes past torches, rails, wires,
+  blocks, which tint it from there. Paint presses into snow, by shading alone. Spray goes past torches, rails, wires,
   signs and the like onto the wall behind them. Chests, beds and others that the game draws as it does creatures hold
   none.
 - What sticks out of its block, as the head of another mod's snowman may, takes the paint near that edge as in a mirror.

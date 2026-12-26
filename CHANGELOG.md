@@ -6,7 +6,7 @@
 - Plain paint, glitter and neon, with eight colors of each on a wheel to choose from with a flick of the mouse.
 - Paint goes on blocks of any shape, also from other mods: stairs, slabs, fences, leaves and plants. It colors leaves
   without filling the gaps between them.
-- Paint on glass shows on both sides.
+- Paint on glass shows on both sides, and paint on snow looks pressed in.
 - Graffiti can be shown in large pixels like those of Minecraft's blocks. Each player chooses in the mod's settings.
 - Glitter sparkles as you walk past it.
 - Neon glows in the dark. With Luminel, it also lights up its surroundings.
