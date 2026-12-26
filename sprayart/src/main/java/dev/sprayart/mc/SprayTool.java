@@ -4,14 +4,12 @@ import dev.sprayart.paint.Brush;
 import dev.sprayart.paint.Spot;
 import dev.sprayart.server.Graffiti;
 import java.util.Optional;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 //? if <1.21.4
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -27,6 +25,7 @@ public final class SprayTool extends Item {
     /** In ticks. */
     private static final int PUFF = 5;
     private final Nozzle nozzle;
+    private final Flow flow;
     private final Supply supply;
 
     /**
@@ -35,15 +34,14 @@ public final class SprayTool extends Item {
      * @param reach in blocks
      * @param near the spot's radius in 1/256 of a block, as is far
      * @param dense how much lands in the middle of the spot, as is thin
-     * @param stops what gets it in place of the wall
      */
-    public record Nozzle(Spot.Tool tool, double reach, int near, int far, int dense, int thin,
-        Predicate<Entity> stops) {
+    public record Nozzle(Spot.Tool tool, double reach, int near, int far, int dense, int thin) {
     }
 
-    SprayTool(Properties properties, Nozzle nozzle, Supply supply) {
+    SprayTool(Properties properties, Nozzle nozzle, Flow flow, Supply supply) {
         super(properties);
         this.nozzle = nozzle;
+        this.flow = flow;
         this.supply = supply;
     }
 
@@ -67,9 +65,14 @@ public final class SprayTool extends Item {
         return nozzle.reach;
     }
 
-    /** What comes out as its player looks. */
+    /** What comes out of it. */
+    public Flow flow() {
+        return flow;
+    }
+
+    /** The way that has as its player looks. */
     public Jet jet(Player player) {
-        return Jet.of(player, nozzle.reach, nozzle.stops);
+        return Jet.of(player, nozzle.reach, flow::stopsAt);
     }
 
     /** What it puts on a wall so many blocks away, as it is set. */

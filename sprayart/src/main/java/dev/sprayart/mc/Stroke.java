@@ -41,7 +41,7 @@ public final class Stroke {
      */
     public void go(Player player, SprayTool tool, int tick, double reach, Spots spots) {
         Aim aim = Aim.of(player, reach).orElse(null);
-        Aim wall = aim == null || tool.tool() != Spot.Tool.WATER ? null
+        Aim wall = aim == null || !tool.flow().goesPastPlants() ? null
             : Aim.past(player, reach).filter(past -> !past.block().equals(aim.block())).orElse(null);
         Puffs puffs = new Puffs(player, tool, tick, wall == null ? PUFFS_A_TICK : PUFFS_A_TICK / 2, spots);
         line.go(puffs, aim);

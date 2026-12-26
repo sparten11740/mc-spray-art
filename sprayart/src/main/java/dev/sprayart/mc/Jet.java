@@ -36,13 +36,8 @@ public record Jet(Vec3 from, Vec3 to, Entity entity) {
         return (entity.isPushable() || entity instanceof ItemEntity) && !entity.isPassenger();
     }
 
-    static boolean isPlayer(Entity entity) {
+    public static boolean isPlayer(Entity entity) {
         return entity instanceof Player && !entity.isSpectator();
-    }
-
-    /** What water can push, and players also where it can't. */
-    static boolean isWashed(Entity entity) {
-        return isLoose(entity) || isPlayer(entity);
     }
 
     /** How far it gets onto walls, in blocks, where its tool reaches so far. It ends at a creature or thing. */

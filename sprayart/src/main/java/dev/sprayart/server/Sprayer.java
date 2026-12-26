@@ -1,7 +1,6 @@
 package dev.sprayart.server;
 
 import dev.sprayart.mc.Aim;
-import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.Jet;
 import dev.sprayart.mc.Overlay;
 import dev.sprayart.mc.Platform;
@@ -83,11 +82,7 @@ public final class Sprayer {
             return;
         }
         Jet jet = tool.jet(player);
-        if (tool.tool() == Spot.Tool.WATER) {
-            splash(player, level, jet, tool.reach());
-        } else if (tool.tool() == Spot.Tool.CAN) {
-            smear(player, jet, CanPaint.of(player.getUseItem()));
-        }
+        tool.flow().act(this, player, jet, tool.reach());
         long now = level.getGameTime();
         answers.values().removeIf(answer -> answer.until <= now);
         Set<Boolean> allowed = new HashSet<>();
@@ -121,27 +116,18 @@ public final class Sprayer {
             .anyMatch(other -> other != player && !other.isSpectator() && other.closerThan(player, CAUGHT_WITHIN));
     }
 
-    /** What paint does before it gets to the wall. */
-    private void smear(ServerPlayer player, Jet jet, Paint paint) {
-        graffiti.smudges().spray(player, paint);
-        if (jet.entity() instanceof ServerPlayer other) {
-            graffiti.stains().spray(player, other, paint);
-        }
+    Graffiti graffiti() {
+        return graffiti;
     }
 
-    /** What water does on its way to the wall. */
-    private void splash(ServerPlayer player, ServerLevel level, Jet jet, double reach) {
-        Predicate<BlockPos> may = pos -> mayUse(player, new BlockHit(level, pos, Direction.UP));
-        Water.dowse(player, level, jet, may);
-        if (jet.entity() != null) {
-            Water.hit(player, level, jet, reach, may);
-        }
-        if (jet.entity() instanceof ServerPlayer other) {
-            graffiti.stains().wash(other);
-            if (graffiti.smudges().wash(other)) {
-                awards.earn(Awards.Award.GOTCHA);
-            }
-        }
+    /** The player did something that has nothing to do with paint on a wall. */
+    void earn(Awards.Award award) {
+        awards.earn(award);
+    }
+
+    /** Whether the player may use a tool at a block, whatever is there. */
+    boolean mayUse(ServerPlayer player, BlockPos pos) {
+        return mayUse(player, new BlockHit((ServerLevel) player.level(), pos, Direction.UP));
     }
 
     /** The newest stroke nearby, on every canvas where the player may still paint. The rest of it is given up. */

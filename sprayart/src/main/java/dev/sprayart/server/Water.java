@@ -1,5 +1,6 @@
 package dev.sprayart.server;
 
+import dev.sprayart.mc.Flow;
 import dev.sprayart.mc.Jet;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -17,8 +18,8 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** What a washer's water does beside washing walls, for each tick that it hits. */
-final class Water {
+/** The water out of a washer. It pushes things, puts out fires and washes players, also those that it can't push. */
+public final class Water implements Flow {
     /** How fast it makes things go, in blocks a tick: right at the nozzle, and at the end of its reach. */
     private static final double FAST = 0.7;
     private static final double SLOW = 0.3;
@@ -33,7 +34,34 @@ final class Water {
     /** The game's own sound and smoke of a fire put out. */
     private static final int FIZZ = 1009;
 
-    private Water() {
+    @Override
+    public boolean stopsAt(Entity entity) {
+        return Jet.isLoose(entity) || Jet.isPlayer(entity);
+    }
+
+    @Override
+    public boolean goesPastPlants() {
+        return true;
+    }
+
+    @Override
+    public void act(Sprayer by, ServerPlayer player, Jet jet, double reach) {
+        ServerLevel level = (ServerLevel) player.level();
+        Predicate<BlockPos> may = pos -> by.mayUse(player, pos);
+        dowse(player, level, jet, may);
+        if (jet.entity() != null) {
+            hit(player, level, jet, reach, may);
+        }
+        if (jet.entity() instanceof ServerPlayer other) {
+            wash(by, other);
+        }
+    }
+
+    private static void wash(Sprayer by, ServerPlayer other) {
+        by.graffiti().stains().wash(other);
+        if (by.graffiti().smudges().wash(other)) {
+            by.earn(Awards.Award.GOTCHA);
+        }
     }
 
     /**
@@ -41,7 +69,7 @@ final class Water {
      *
      * @param may whether the player may use a tool at a block
      */
-    static void hit(ServerPlayer player, ServerLevel level, Jet jet, double reach, Predicate<BlockPos> may) {
+    private static void hit(ServerPlayer player, ServerLevel level, Jet jet, double reach, Predicate<BlockPos> may) {
         Entity entity = jet.entity();
         if (entity.isOnFire()) {
             entity.extinguishFire();
@@ -99,7 +127,7 @@ final class Water {
     }
 
     /** Puts out the fires, candles and campfires on its way, and the one that stops it. */
-    static void dowse(ServerPlayer player, ServerLevel level, Jet jet, Predicate<BlockPos> may) {
+    private static void dowse(ServerPlayer player, ServerLevel level, Jet jet, Predicate<BlockPos> may) {
         Set<BlockPos> blocks = new LinkedHashSet<>();
         for (double at = 0; at < jet.length(); at += STEP) {
             blocks.add(BlockPos.containing(jet.from().add(jet.direction().scale(at))));
