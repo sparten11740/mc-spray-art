@@ -66,13 +66,14 @@ final class PaintSync {
         for (Iterator<PaintedChunk> all = chunks.values().iterator(); all.hasNext();) {
             PaintedChunk painted = all.next();
             boolean loaded = painted.isLoaded();
+            // The first paint in a chunk must not wait for the next look.
+            if (look || !loaded || painted.touched && painted.viewers.isEmpty()) {
+                look(painted, loaded);
+            }
             if (loaded) {
                 sendChanges(painted);
             } else {
                 all.remove();
-            }
-            if (look || !loaded) {
-                look(painted, loaded);
             }
         }
         backlogs.entrySet().removeIf(each ->
