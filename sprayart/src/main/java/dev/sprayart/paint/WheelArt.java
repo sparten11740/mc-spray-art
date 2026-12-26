@@ -6,6 +6,9 @@ import java.util.Random;
 public final class WheelArt {
     /** The pixels across a picture, which has its middle at half of them. */
     public static final int SIDE = 64;
+    /** The size of a dot in a square of glitter, and how many there are across. */
+    private static final int DOT = 4;
+    private static final int DOTS = 4;
     private static final int MIDDLE = SIDE / 2;
     private static final int OPAQUE = 0xFF000000;
     private static final int WHITE = 0xFFFFFFFF;
@@ -74,6 +77,16 @@ public final class WheelArt {
         art.star(3, -1, 2);
         art.star(-2, 11, 1);
         art.star(4, 8, 1);
+        return art.pixels;
+    }
+
+    /** What makes a square of a color one of its glitter, in dots, in the upper left corner of the picture. */
+    public static int[] specks() {
+        WheelArt art = new WheelArt();
+        for (int at = 0; at < art.pixels.length; at++) {
+            int dot = at % SIDE / DOT + at / SIDE / DOT * DOTS;
+            art.pixels[at] = Math.max(at % SIDE, at / SIDE) < DOT * DOTS ? Paint.speck(dot * 37 % Paint.DICE) : 0;
+        }
         return art.pixels;
     }
 

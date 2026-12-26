@@ -76,6 +76,15 @@ public record Paint(Finish finish, PaintColor color) {
         return percent >= SPECKS ? mix(rgb(), WHITE, 50) : WHITE;
     }
 
+    /** What lies on the plain color of glitter for a throw of the dice, as alpha, red, green and blue. */
+    static int speck(int dice) {
+        int percent = 100 * dice / DICE;
+        if (percent >= 30) {
+            return percent < 42 ? 0x59000000 : 0;
+        }
+        return percent >= SPECKS ? 0x80FFFFFF : 0xFFFFFFFF;
+    }
+
     /** Whether it has one of glitter's white specks at a texel, by the same dice. */
     public boolean isSpeck(int dice) {
         return finish == Finish.GLITTER && 100 * dice / DICE < SPECKS;

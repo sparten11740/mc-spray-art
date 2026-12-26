@@ -54,6 +54,22 @@ final class WheelArtTest {
         assertClearEdge(WheelArt.canSparkles());
     }
 
+    /** A square of glitter is drawn as its color with these over it, and looks as glitter does. */
+    @Test
+    void specksMakeGlitterOfAColor() {
+        Paint paint = new Paint(Finish.GLITTER, PaintColor.RED);
+        for (int dice = 0; dice < Paint.DICE; dice++) {
+            int speck = Paint.speck(dice);
+            for (int shift = 0; shift < 24; shift += 8) {
+                double share = (speck >>> 24) / 255.0;
+                double seen = (paint.rgb() >> shift & 255) * (1 - share) + (speck >> shift & 255) * share;
+                assertEquals(paint.rgb(dice) >> shift & 255, seen, 2);
+            }
+        }
+        long dots = Arrays.stream(WheelArt.specks()).filter(pixel -> pixel != 0).count();
+        assertTrue(dots > 16 && dots < 256);
+    }
+
     private static void assertClearEdge(int[] pixels) {
         int side = WheelArt.SIDE;
         for (int at = 0; at < side; at++) {

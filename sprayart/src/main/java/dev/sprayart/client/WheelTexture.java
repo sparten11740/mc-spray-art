@@ -25,6 +25,7 @@ final class WheelTexture {
     /** On the sheet, after the two rows of blots of each kind. */
     private static final int SHINE = 2 * ACROSS * Finish.values().length;
     private static final int SPARKLES = SHINE + 1;
+    private static final int SPECKS = SHINE + 2;
     private static final int WHITE = 0xFFFFFF;
     private static final ResourceLocation ID = PaintAtlas.id("paint_wheel");
     private static final Picture CAN_PICTURE = can("");
@@ -67,6 +68,7 @@ final class WheelTexture {
             }
             put(image, SHINE, WheelArt.canShine());
             put(image, SPARKLES, WheelArt.canSparkles());
+            put(image, SPECKS, WheelArt.specks());
             sheet.write(image, 0, 0);
         }
     }
@@ -96,6 +98,12 @@ final class WheelTexture {
     private static void draw(GuiGraphics graphics, int place, int middleX, int middleY, int argb) {
         new Picture(ID, SHEET, place % ACROSS * WheelArt.SIDE, place / ACROSS * WheelArt.SIDE, WheelArt.SIDE)
             .draw(graphics, middleX - WheelArt.SIDE / 2, middleY - WheelArt.SIDE / 2, argb);
+    }
+
+    /** What makes a square of a color one of its glitter. */
+    static void specks(GuiGraphics graphics, int left, int top, int side) {
+        new Picture(ID, SHEET, SPECKS % ACROSS * WheelArt.SIDE, SPECKS / ACROSS * WheelArt.SIDE, side)
+            .draw(graphics, left, top, 0xFF000000 | WHITE);
     }
 
     /** One of the eight blots of a kind. */

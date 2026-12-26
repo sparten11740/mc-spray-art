@@ -20,6 +20,10 @@ final class KeyCap {
     }
 
     static void draw(GuiGraphics graphics, char key, int middleX, int middleY, boolean lit) {
+        Batch.draw(graphics, () -> fill(graphics, key, middleX, middleY, lit));
+    }
+
+    private static void fill(GuiGraphics graphics, char key, int middleX, int middleY, boolean lit) {
         int left = middleX - WIDTH / 2;
         int top = middleY - HEIGHT / 2;
         int bottom = top + HEIGHT - 1;

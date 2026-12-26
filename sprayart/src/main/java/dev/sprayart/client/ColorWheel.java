@@ -297,7 +297,10 @@ final class ColorWheel extends WorldScreen {
         double right = Math.sin(2 * Math.PI * turn);
         double below = -Math.cos(2 * Math.PI * turn);
         double length = place < 0 ? JET / 2.0 : JET;
-        double time = now / NANOS * FLIGHTS % 1;
+        Batch.draw(graphics, () -> droplets(graphics, paint, right, below, length, now / NANOS * FLIGHTS % 1));
+    }
+
+    private void droplets(GuiGraphics graphics, Paint paint, double right, double below, double length, double time) {
         Random random = new Random(0);
         int droplets = isEmpty(paint) ? 0 : ToolWidth.scale(DROPLETS, step);
         for (int droplet = 0; droplet < droplets; droplet++) {

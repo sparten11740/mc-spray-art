@@ -39,8 +39,6 @@ final class PaletteScreen extends WorldScreen {
     private static final int IN_A_ROW = 4;
     private static final int SQUARE = 16;
     private static final int APART = 24;
-    /** The dots of a square of glitter. */
-    private static final int DOT = 4;
     private static final int TITLE = 14;
     private static final int ABOUT = 28;
     private static final int NAME_BELOW = 17;
@@ -199,11 +197,8 @@ final class PaletteScreen extends WorldScreen {
     private static void square(GuiGraphics graphics, Paint paint, int left, int top, int edge) {
         graphics.fill(left - 2, top - 2, left + SQUARE + 2, top + SQUARE + 2, edge);
         graphics.fill(left, top, left + SQUARE, top + SQUARE, OPAQUE | paint.rgb());
-        int dots = paint.finish() == Finish.GLITTER ? SQUARE * SQUARE / DOT / DOT : 0;
-        for (int dot = 0; dot < dots; dot++) {
-            int x = left + dot % DOT * DOT;
-            int y = top + dot / DOT * DOT;
-            graphics.fill(x, y, x + DOT, y + DOT, OPAQUE | paint.rgb(dot * 37 % Paint.DICE));
+        if (paint.finish() == Finish.GLITTER) {
+            WheelTexture.specks(graphics, left, top, SQUARE);
         }
     }
 }
