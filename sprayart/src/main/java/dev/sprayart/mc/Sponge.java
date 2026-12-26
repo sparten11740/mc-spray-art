@@ -20,10 +20,13 @@ import net.minecraft.world.phys.BlockHitResult;
  * on a bare wall, but not while the key that wiped is still held.
  */
 public final class Sponge {
-    /** The game uses an item again every 4 ticks while the key is held. After so many without, it was let go. */
+    /**
+     * The game uses an item again every 4 ticks while the key is held. After so many without, and so many milliseconds,
+     * it was let go. A server that stood still catches up with many ticks at once.
+     */
     private static final int LET_GO = 10;
-    /** When those who hold the key used it last, in the game time of their side. */
-    private static final Map<Holder, Long> HOLDERS = new ConcurrentHashMap<>();
+    private static final int LET_GO_MILLIS = 500;
+    private static final Map<Holder, Use> LAST = new ConcurrentHashMap<>();
     //? if >=1.21 {
     private static final SoundEvent SOUND = SoundEvents.SPONGE_ABSORB;
     //?} else
@@ -31,6 +34,20 @@ public final class Sponge {
 
     /** A player, on one of the two sides, which may run in one process. */
     private record Holder(UUID player, boolean onClient) {
+        static Holder of(Player player) {
+            return new Holder(player.getUUID(), player.level().isClientSide());
+        }
+    }
+
+    /** When one who holds the key used it last, by the game's time on their side and by the clock. */
+    private record Use(long tick, long nanos) {
+        static Use now(Player player) {
+            return new Use(player.level().getGameTime(), System.nanoTime());
+        }
+
+        boolean isOver(Use now) {
+            return Math.abs(now.tick - tick) > LET_GO && now.nanos - nanos > LET_GO_MILLIS * 1_000_000L;
+        }
     }
 
     private Sponge() {
@@ -47,7 +64,7 @@ public final class Sponge {
         boolean kept = aim != null && isPainted(player, aim) && wipe(player, use.getItemInHand(), aim)
             || isHeld(player);
         if (kept) {
-            HOLDERS.put(holder(player), player.level().getGameTime());
+            LAST.put(Holder.of(player), Use.now(player));
         }
         if (kept && player instanceof ServerPlayer cleaner) {
             // Their client may have placed it, if it saw no paint.
@@ -56,14 +73,11 @@ public final class Sponge {
         return kept;
     }
 
-    private static Holder holder(Player player) {
-        return new Holder(player.getUUID(), player.level().isClientSide());
-    }
-
     private static boolean isHeld(Player player) {
-        long now = player.level().getGameTime();
-        HOLDERS.values().removeIf(at -> Math.abs(now - at) > LET_GO);
-        return HOLDERS.containsKey(holder(player));
+        Holder asked = Holder.of(player);
+        Use now = Use.now(player);
+        LAST.entrySet().removeIf(each -> each.getKey().onClient == asked.onClient && each.getValue().isOver(now));
+        return LAST.containsKey(asked);
     }
 
     private static boolean isPainted(Player player, Aim aim) {
