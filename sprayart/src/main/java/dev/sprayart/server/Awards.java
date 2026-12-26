@@ -31,14 +31,16 @@ final class Awards {
     private final Set<Patch> bared = new HashSet<>();
     /** What they did in this tick that has nothing to do with a canvas. */
     private final Set<Award> earned = EnumSet.noneOf(Award.class);
-    /** Where they painted last in this tick, or null. */
-    private BlockPos place;
+    /** The blocks that they painted in this tick for the first time in their stroke, and all of the stroke. */
+    private final Set<BlockPos> places = new HashSet<>();
+    private final Set<BlockPos> known = new HashSet<>();
 
     /** Each has a file of its name. */
     enum Award {
         FRESH_PAINT((done, player) -> !done.painted.isEmpty()),
         GOING_OVER((done, player) -> done.painted.stream().anyMatch(Patch::isOnOthers)),
-        LOCAL_ARTIST((done, player) -> done.place != null && isInVillage((ServerLevel) player.level(), done.place)),
+        LOCAL_ARTIST((done, player) -> done.places.stream()
+            .anyMatch(pos -> isInVillage((ServerLevel) player.level(), pos))),
         CLEAN_SLATE((done, player) -> done.bared.stream().anyMatch(Patch::isOnOthers)),
         CAUGHT_RED_HANDED((done, player) -> false),
         GOTCHA((done, player) -> false);
@@ -67,8 +69,10 @@ final class Awards {
             return changed;
         }
         if (tool == Spot.Tool.CAN) {
-            place = pos;
             painted.add(patch);
+            if (known.add(pos)) {
+                places.add(pos);
+            }
         } else if (bare) {
             bared.add(patch);
         }
@@ -78,6 +82,7 @@ final class Awards {
     /** The player begins to use a tool. Someone may have taken an advancement from them, or given it. */
     void begin(ServerPlayer player) {
         missing.clear();
+        known.clear();
         for (Award award : Award.values()) {
             var file = file(player, award);
             if (file != null && !player.getAdvancements().getOrStartProgress(file).isDone()) {
@@ -109,7 +114,7 @@ final class Awards {
         painted.clear();
         bared.clear();
         earned.clear();
-        place = null;
+        places.clear();
     }
 
     /** In one of its houses, or on its streets. */
