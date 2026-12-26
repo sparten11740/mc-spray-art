@@ -32,7 +32,7 @@ public record Jet(Vec3 from, Vec3 to, Entity entity) {
     }
 
     /** Creatures, boats, minecarts and dropped items, but nothing that hangs or stands as a decoration. */
-    static boolean isLoose(Entity entity) {
+    public static boolean isLoose(Entity entity) {
         return (entity.isPushable() || entity instanceof ItemEntity) && !entity.isPassenger();
     }
 

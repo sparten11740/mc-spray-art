@@ -61,9 +61,9 @@ final class Water {
         }
     }
 
-    /** Players who may not be harmed, and what a player steers. */
+    /** Players who may not be harmed, or hold on to something, and what a player steers. */
     private static boolean isSpared(ServerPlayer player, Entity entity) {
-        return entity.getControllingPassenger() instanceof Player
+        return !Jet.isLoose(entity) || entity.getControllingPassenger() instanceof Player
             || entity instanceof Player other && !Harm.isAllowed(player, other);
     }
 

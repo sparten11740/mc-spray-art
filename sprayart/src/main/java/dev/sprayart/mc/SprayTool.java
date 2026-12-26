@@ -63,11 +63,11 @@ public final class SprayTool extends Item {
         return nozzle.reach;
     }
 
-    /** What comes out as its player looks. Water ends at all that it can push, and paint at a player, who gets it. */
+    /** What comes out as its player looks. Both end at a player, who gets it, and water at all that it can push. */
     public Jet jet(Player player) {
         return Jet.of(player, nozzle.reach, entity -> switch (nozzle.tool) {
             case CAN -> Jet.isPlayer(entity);
-            case WATER -> Jet.isLoose(entity);
+            case WATER -> Jet.isLoose(entity) || Jet.isPlayer(entity);
             case ERASER -> false;
         });
     }
