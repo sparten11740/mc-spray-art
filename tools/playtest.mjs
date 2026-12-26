@@ -329,14 +329,24 @@ function checkHands() {
   play("key press key.togglePerspective; wait 5t; server fill -6 -60 4 6 -56 4 air; wait 5t");
 }
 
+/** Where the middle of the wheel is across, and where what is beside it begins, as Places.spread has them. */
+function spread(width, between) {
+  const taken = 132 + between + 42;
+  const apart = Math.min(44, Math.floor((width - taken) / 4));
+  const left = Math.floor((width - taken) / 2) - apart;
+  return [left + 66, left + 132 + apart];
+}
+
 /** In Creative, E on the wheel opens a screen that puts another paint at a place of it. */
 function checkPalette() {
   play("server gamemode creative @p; server item replace entity @p weapon.mainhand with sprayart:spray_can; wait 10t");
   play("key down key.sprayart.color; wait 8t; key press key.keyboard.e; wait 5t; key up key.sprayart.color; wait 5t");
   picture("Paints on the wheel");
-  const [x, y] = play("screen full").size.map((side) => Math.floor(side / 2));
+  const { size } = play("screen full");
+  const [x, y] = size.map((side) => Math.floor(side / 2));
+  const [middle, paints] = spread(size[0], 92);
   // The place at the top, and the third square, which is magenta.
-  play(`click ${x - 86},${y - 52}; wait 2t; click ${x + 60},${y - 36}; wait 5t`);
+  play(`click ${middle},${y - 52}; wait 2t; click ${paints + 58},${y - 36}; wait 5t`);
   picture("Magenta on top of the wheel");
   play("key press key.keyboard.e; wait 5t");
   assert.equal(wheel(`cursor ${x},${y - 40}`, ["Wheel with magenta"]), "matte.magenta");
@@ -356,8 +366,8 @@ function checkBench() {
     const [x, y, width, height] = rows.find((row) => row.label === label).bounds;
     return `click ${x + Math.floor(width / 2)},${y + Math.floor(height / 2)}; wait 2t; `;
   };
-  const [x, y] = size.map((side) => Math.floor(side / 2));
-  play(`${click("Color as Six Digits")}type 12a5b7; wait 5t; click ${x - 86},${y - 52}; wait 2t`);
+  play(`${click("Color as Six Digits")}type 12a5b7; wait 5t; `
+    + `click ${spread(size[0], 100)[0]},${Math.floor(size[1] / 2) - 52}; wait 2t`);
   picture("Color typed in at the bench");
   play(`${click("Fill")}wait 10t`);
   picture("Filled at the bench");

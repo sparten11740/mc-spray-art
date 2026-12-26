@@ -24,12 +24,13 @@ final class PaletteScreen extends WorldScreen {
     static final char CAP = 'E';
     /** Half of what the sign for it is across. */
     static final int ICON = 8;
-    /** From the middle of the screen to the paints. */
-    private static final int PAINTS = 4;
     /** The paints are in squares, so many in a row. */
     private static final int IN_A_ROW = 4;
     private static final int SQUARE = 16;
     private static final int APART = 24;
+    /** The edge around each of them. */
+    private static final int EDGE = 2;
+    private static final int PAINTS_WIDE = 3 * APART + SQUARE + 2 * EDGE;
     private static final int TITLE = 14;
     private static final int ABOUT = 28;
     private static final int DONE_WIDE = 120;
@@ -43,6 +44,8 @@ final class PaletteScreen extends WorldScreen {
     /** Of which the next paint goes to the one that is chosen. */
     private final Places places;
     private boolean held;
+    /** Where the first paint is across. */
+    private int first;
 
     /** Has a paint take a place on the can's wheel. */
     interface Placing {
@@ -73,6 +76,7 @@ final class PaletteScreen extends WorldScreen {
 
     @Override
     protected void init() {
+        first = places.spread(width, height, PAINTS_WIDE) + EDGE;
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
             .bounds((width - DONE_WIDE) / 2, height - DONE_ABOVE, DONE_WIDE, DONE_HIGH).build());
     }
@@ -84,7 +88,7 @@ final class PaletteScreen extends WorldScreen {
     }
 
     private int squareX(int index) {
-        return width / 2 + PAINTS + index % IN_A_ROW * APART;
+        return first + index % IN_A_ROW * APART;
     }
 
     private int squareY(int index) {
@@ -127,7 +131,7 @@ final class PaletteScreen extends WorldScreen {
             placing.place(places.place(), paint);
             return true;
         }
-        return places.clicked(x - width / 2.0, y - height / 2.0);
+        return places.clicked(x, y);
     }
 
     @Override
@@ -137,7 +141,7 @@ final class PaletteScreen extends WorldScreen {
         graphics.drawCenteredString(font, Component.translatable("screen.sprayart.palette.about"), width / 2, ABOUT,
             GRAY);
         Paint pointed = paintAt(mouseX, mouseY);
-        places.draw(graphics, font, pointed != null ? pointed : places.paint(), width / 2, height / 2);
+        places.draw(graphics, font, pointed != null ? pointed : places.paint());
         List<Paint> wheel = places.paints();
         List<Paint> paints = paints();
         for (int index = 0; index < paints.size(); index++) {
@@ -149,7 +153,7 @@ final class PaletteScreen extends WorldScreen {
 
     /** @param edge the color around it, which tells whether the wheel has it */
     private static void square(GuiGraphics graphics, Paint paint, int left, int top, int edge) {
-        graphics.fill(left - 2, top - 2, left + SQUARE + 2, top + SQUARE + 2, edge);
+        graphics.fill(left - EDGE, top - EDGE, left + SQUARE + EDGE, top + SQUARE + EDGE, edge);
         graphics.fill(left, top, left + SQUARE, top + SQUARE, OPAQUE | paint.rgb());
         if (paint.finish() == Finish.GLITTER) {
             WheelTexture.specks(graphics, left, top, SQUARE);

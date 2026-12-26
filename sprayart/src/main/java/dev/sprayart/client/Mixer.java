@@ -10,18 +10,19 @@ import net.minecraft.client.gui.GuiGraphics;
  */
 final class Mixer {
     /** In the pixels of the interface, from the upper left corner of the field. */
-    static final int FIELD_WIDE = 80;
+    private static final int FIELD_WIDE = 80;
     private static final int FIELD_HIGH = 64;
-    private static final int STRIP = 86;
+    private static final int STRIP = 88;
     private static final int STRIP_WIDE = 12;
-    private static final int BARS = 72;
-    private static final int BARS_APART = 12;
+    private static final int BARS = 76;
+    private static final int BARS_APART = 14;
     private static final int BAR = 10;
     private static final int BAR_WIDE = 64;
     private static final int BAR_HIGH = 8;
     private static final int NUMBER = 88;
-    /** From the top of all to below the last bar. */
-    static final int HIGH = BARS + 3 * BARS_APART;
+    /** What all of it takes. */
+    static final int WIDE = STRIP + STRIP_WIDE;
+    static final int HIGH = BARS + 2 * BARS_APART + BAR_HIGH;
     private static final int LETTER = 3;
     private static final int STEP = 2;
     private static final int MOST = 0xFF;

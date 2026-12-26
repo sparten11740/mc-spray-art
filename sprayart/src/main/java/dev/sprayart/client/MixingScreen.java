@@ -27,21 +27,21 @@ import net.minecraft.world.item.ItemStack;
  * The can is the server's, and what it holds is shown as soon as that says so.
  */
 final class MixingScreen extends WorldScreen {
-    /** From the middle of the screen, which has 320 by 240 pixels of the interface at least. */
-    private static final int MIXER = -12;
-    private static final int MIXER_ABOVE = 70;
-    private static final int DIGITS_BELOW = Mixer.HIGH - MIXER_ABOVE + 4;
     private static final int DIGITS_WIDE = 62;
     private static final int DIGITS_HIGH = 16;
-    private static final int PRICE_BELOW = DIGITS_BELOW + DIGITS_HIGH + 6;
+    /** From the top of the mixer to the digits below it, and to where those end. */
+    private static final int DIGITS = Mixer.HIGH + 12;
+    private static final int MIXED_HIGH = DIGITS + DIGITS_HIGH;
     private static final int PART = 16;
     private static final int PARTS_APART = 20;
     private static final int TITLE = 10;
     private static final int ABOUT = 24;
     private static final int BUTTON_WIDE = 100;
     private static final int BUTTON_HIGH = 20;
-    private static final int BUTTONS_ABOVE = 26;
-    private static final int GAP = 4;
+    private static final int BUTTONS_ABOVE = 28;
+    private static final int GAP = 8;
+    /** What the price of a fill takes on the left of the buttons, and as much is free on their right. */
+    private static final int PRICE_WIDE = 4 * PARTS_APART + GAP;
     private static final int DARK = 0xB00B0B0F;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int GRAY = 0xFFB4B8C0;
@@ -58,6 +58,9 @@ final class MixingScreen extends WorldScreen {
     private Button fill;
     /** Whether the digits had the keyboard when they were last drawn. */
     private boolean writing;
+    /** The upper left corner of the mixer. */
+    private int left;
+    private int top;
 
     /** @param filling fills a place of the can with a paint */
     MixingScreen(KeyMapping key, Player player, BlockPos bench, ItemStack can,
@@ -73,18 +76,21 @@ final class MixingScreen extends WorldScreen {
 
     @Override
     protected void init() {
-        digits = new EditBox(font, width / 2 + MIXER + Mixer.FIELD_WIDE - DIGITS_WIDE, height / 2 + DIGITS_BELOW,
-            DIGITS_WIDE, DIGITS_HIGH, Component.translatable("screen.sprayart.mixing.digits"));
+        left = places.spread(width, height, Mixer.WIDE);
+        top = (height - MIXED_HIGH) / 2;
+        digits = new EditBox(font, left + (Mixer.WIDE - DIGITS_WIDE) / 2, top + DIGITS, DIGITS_WIDE, DIGITS_HIGH,
+            Component.translatable("screen.sprayart.mixing.digits"));
         digits.setMaxLength(7);
         digits.setValue(written());
         digits.setResponder(text -> Paint.color(text.replace("#", "")).ifPresent(mixer::set));
         addRenderableWidget(digits);
+        int wide = Math.min(BUTTON_WIDE, (width - GAP) / 2 - PRICE_WIDE);
         fill = Button.builder(Component.translatable("screen.sprayart.mixing.fill"),
                 button -> filling.accept(places.place(), paint()))
-            .bounds(width / 2 - BUTTON_WIDE - GAP / 2, height - BUTTONS_ABOVE, BUTTON_WIDE, BUTTON_HIGH).build();
+            .bounds(width / 2 - wide - GAP / 2, height - BUTTONS_ABOVE, wide, BUTTON_HIGH).build();
         addRenderableWidget(fill);
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-            .bounds(width / 2 + GAP / 2, height - BUTTONS_ABOVE, BUTTON_WIDE, BUTTON_HIGH).build());
+            .bounds(width / 2 + GAP / 2, height - BUTTONS_ABOVE, wide, BUTTON_HIGH).build());
     }
 
     private String written() {
@@ -116,9 +122,7 @@ final class MixingScreen extends WorldScreen {
 
     @Override
     boolean clicked(double x, double y) {
-        double right = x - width / 2.0;
-        double below = y - height / 2.0;
-        boolean own = mixer.clicked(right - MIXER, below + MIXER_ABOVE) || places.clicked(right, below);
+        boolean own = mixer.clicked(x - left, y - top) || places.clicked(x, y);
         if (own) {
             setFocused(null);
         }
@@ -138,16 +142,16 @@ final class MixingScreen extends WorldScreen {
     @Override
     void draw(GuiGraphics graphics, int mouseX, int mouseY) {
         int middleX = width / 2;
-        int middleY = height / 2;
-        mixer.dragged(mouseX - middleX - MIXER, mouseY - middleY + MIXER_ABOVE);
+        mixer.dragged(mouseX - left, mouseY - top);
         readyDigits();
         graphics.fill(0, 0, width, height, DARK);
         graphics.drawCenteredString(font, title, middleX, TITLE, WHITE);
-        places.draw(graphics, font, paint(), middleX, middleY);
-        mixer.draw(graphics, font, middleX + MIXER, middleY - MIXER_ABOVE);
+        places.draw(graphics, font, paint());
+        mixer.draw(graphics, font, left, top);
         List<Mixing.Part> parts = Mixing.parts(player, places.kind());
         for (int at = 0; at < parts.size(); at++) {
-            part(graphics, parts.get(at), middleX + MIXER + at * PARTS_APART, middleY + PRICE_BELOW);
+            part(graphics, parts.get(at), fill.getX() - GAP + PARTS_APART - PART - (parts.size() - at) * PARTS_APART,
+                fill.getY() + (BUTTON_HIGH - PART) / 2);
         }
         Optional<Load> filled = places.load().mixed(places.place(), paint(), Mixing.puffs(player));
         boolean paid = parts.stream().allMatch(part -> part.isWith(player));
