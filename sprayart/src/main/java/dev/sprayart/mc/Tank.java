@@ -81,8 +81,10 @@ public final class Tank implements Supply {
         int water = room == 0 || hit.getType() != HitResult.Type.BLOCK ? 0
             : there(player.level(), hit.getBlockPos(), room);
         // The server alone fills it, so that no washer has water it did not get.
-        if (water > 0 && player instanceof ServerPlayer owner && mayTake(owner, hand, hit)) {
-            pour(owner, washer, hit.getBlockPos(), room);
+        // A mod that is asked may put something else in the hand.
+        if (water > 0 && player instanceof ServerPlayer owner && mayTake(owner, hand, hit)
+            && owner.getItemInHand(hand) == washer) {
+            pour(owner, washer, hit.getBlockPos());
         }
         // Who may not fill it did not mean to spray either.
         return water > 0;
@@ -101,10 +103,10 @@ public final class Tank implements Supply {
         return levels == Wells.ENDLESS ? room : Math.min(levels, room / LEVEL) * LEVEL;
     }
 
-    private static void pour(ServerPlayer owner, ItemStack washer, BlockPos pos, int room) {
+    private static void pour(ServerPlayer owner, ItemStack washer, BlockPos pos) {
         Level level = owner.level();
-        // A mod that was asked may have changed the block.
-        int water = there(level, pos, room);
+        // It may have changed the block or filled the washer too.
+        int water = there(level, pos, FULL - of(washer));
         if (water > 0 && (Wells.levels(level, pos) == Wells.ENDLESS || Wells.take(level, pos, water / LEVEL))) {
             set(washer, of(washer) + water);
             level.playSound(null, owner.getX(), owner.getY(), owner.getZ(), SoundEvents.BUCKET_FILL,
