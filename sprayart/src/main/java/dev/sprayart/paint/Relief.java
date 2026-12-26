@@ -82,13 +82,13 @@ public final class Relief {
     }
 
     /**
-     * Whether it is the whole side of a cube, with nothing before it.
+     * Whether it is the whole side of a cube, with nothing before it and nothing that sticks out around it.
      *
      * @param filled whether paint is on the holes of its texture too
      */
     public boolean isCube(boolean filled) {
         return pieces.stream().anyMatch(piece -> piece.isWhole() && (filled || !piece.hasHoles()))
-            && pieces.stream().allMatch(piece -> piece.within() > -FLAT);
+            && pieces.stream().allMatch(piece -> piece.within() > -FLAT && !piece.isOver());
     }
 
     /** The texture's shade at a texel, up to 255, and 0 where it has a hole or nothing is there. */

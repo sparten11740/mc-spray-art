@@ -14,10 +14,10 @@ public final class Pattern {
     public Pattern(int width, int[] argb) {
         this.width = width;
         shades = new byte[argb.length];
-        int brightest = Arrays.stream(argb).map(Pattern::brightness).max().orElse(0);
+        int brightest = Math.max(1, Arrays.stream(argb).map(Pattern::brightness).max().orElse(1));
         for (int at = 0; at < argb.length; at++) {
             // Rounded up, as only a hole has none.
-            shades[at] = (byte) ((brightness(argb[at]) * 255 + brightest - 1) / Math.max(1, brightest));
+            shades[at] = (byte) ((brightness(argb[at]) * 255 + brightest - 1) / brightest);
         }
         holes = Arrays.stream(argb).anyMatch(pixel -> brightness(pixel) == 0);
     }

@@ -89,14 +89,23 @@ final class Models {
 
     /** What a canvas is on, or null where that is a whole side of a cube. */
     Surface surface(ClientLevel level, BlockState state, BlockPos pos, Face face) {
-        List<BakedQuad> quads = allQuads(level, state, pos);
-        if (quads.isEmpty() && Walls.isCube(state, level, pos)) {
-            // It is drawn in a way of its own.
-            return null;
+        Relief relief = relief(level, state, pos, face);
+        // A cube without parts is drawn in a way of its own.
+        boolean cube = relief.isEmpty() ? Walls.isCube(state, level, pos) : relief.isCube(Walls.kind(state).isClear());
+        return cube ? null : new Surface(relief, Aim.offset(state, level, pos));
+    }
+
+    /** What of a block faces a canvas, which is nothing where the mod it is from fails to tell. */
+    private Relief relief(ClientLevel level, BlockState state, BlockPos pos, Face face) {
+        try {
+            List<BakedQuad> quads = quads(level, state, pos);
+            return reliefs.computeIfAbsent(new Look(face, parts(quads)), look -> relief(face, quads));
+        } catch (RuntimeException e) {
+            if (broken.add(state.getBlock())) {
+                SprayArt.LOG.warn("No paint is seen on {}, as its model has an error", state, e);
+            }
+            return Relief.EMPTY;
         }
-        Relief relief = reliefs.computeIfAbsent(new Look(face, parts(quads)), look -> relief(face, quads));
-        return relief.isCube(Walls.kind(state).isClear()) ? null
-            : new Surface(relief, Aim.offset(state, level, pos));
     }
 
     private Relief relief(Face face, List<BakedQuad> quads) {
@@ -107,18 +116,6 @@ final class Models {
                 patterns.computeIfAbsent(sprite.contents().name(), name -> pattern(sprite)), isShaded(quad)));
         }
         return pieces.isEmpty() ? Relief.EMPTY : Relief.of(pieces);
-    }
-
-    /** All parts of a block, or none where the mod it is from fails to tell. */
-    private List<BakedQuad> allQuads(ClientLevel level, BlockState state, BlockPos pos) {
-        try {
-            return quads(level, state, pos);
-        } catch (RuntimeException e) {
-            if (broken.add(state.getBlock())) {
-                SprayArt.LOG.warn("No paint is seen on {}, as its model has an error", state, e);
-            }
-            return List.of();
-        }
     }
 
     private static Pattern pattern(TextureAtlasSprite sprite) {

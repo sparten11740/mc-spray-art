@@ -177,6 +177,27 @@ final class PieceTest {
     }
 
     /** A square on a face, given by its place on the canvas, with its corners against the clock from the upper left. */
+    /** It is hidden behind the cube but for what is above it. */
+    @Test
+    void aCubeWithAHeadIsNotOnlyACube() {
+        List<Piece> pieces = new ArrayList<>(
+            Piece.of(Face.NORTH, square(Face.NORTH, 0, 1, 0, 1, 0), WHOLE, SOLID, true));
+        pieces.addAll(Piece.of(Face.NORTH, square(Face.NORTH, 0.2, 0.8, 0.2, 0.8, 0.2), WHOLE, SOLID, true));
+        assertTrue(Relief.of(pieces).isCube(false));
+        pieces.addAll(Piece.of(Face.NORTH, square(Face.NORTH, 0.2, 0.8, -0.25, 0.8, 0.2), WHOLE, SOLID, true));
+        assertFalse(Relief.of(pieces).isCube(false));
+        // A bow that is hardly before it.
+        assertFalse(Relief.of(List.of(pieces.get(0),
+            Piece.of(Face.NORTH, square(Face.NORTH, 0, 1, 0, 1, -0.0002), WHOLE, SOLID, true).get(0))).isCube(false));
+    }
+
+    @Test
+    void aTextureWithNothingOnItIsAHole() {
+        Pattern nothing = new Pattern(1, new int[] {0});
+        assertTrue(nothing.hasHoles());
+        assertEquals(0, nothing.shade(0.5, 0.5));
+    }
+
     private static double[] square(Face face, double left, double right, double top, double bottom, double within) {
         double[] across = {left, left, right, right};
         double[] down = {top, bottom, bottom, top};

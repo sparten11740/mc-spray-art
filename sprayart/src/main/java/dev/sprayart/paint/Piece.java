@@ -205,6 +205,11 @@ public final class Piece {
         return Math.max(Math.max(deep[0], deep[1]), Math.max(deep[2], deep[LAST]));
     }
 
+    /** Whether it hangs over the edge of its block, and so is seen beside a cube that hides the rest. */
+    boolean isOver() {
+        return over;
+    }
+
     /** How much farther back it counts as, so that what hangs over is not before what is in the block. */
     double behind() {
         return over ? BEHIND : 0;
@@ -221,9 +226,9 @@ public final class Piece {
         return !slanted && !over && area() > 1 - SAME && Arrays.stream(deep).allMatch(at -> Math.abs(at) < SAME);
     }
 
-    /** Whether another one is on the same place. */
+    /** Whether another one is on the very same place, as one a little before it would hide the paint. */
     boolean isWhere(Piece other) {
-        return IntStream.range(0, corners.length).allMatch(at -> Math.abs(corners[at] - other.corners[at]) < SAME);
+        return IntStream.range(0, corners.length).allMatch(at -> Math.abs(corners[at] - other.corners[at]) < TINY);
     }
 
     /** Goes through all texels of the canvas whose middle is on it. */
