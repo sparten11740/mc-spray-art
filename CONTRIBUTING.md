@@ -13,7 +13,7 @@ To check the mod in a muted dev client, run it once without Luminel and once wit
 
 ```sh
 node tools/playtest.mjs --node 26.4.1-fabric
-node tools/playtest.mjs --node 26.4.1-fabric --mods /absolute/path/to/luminel-1.6.0+26.4.1-fabric.jar
+node tools/playtest.mjs --node 26.4.1-fabric --mods /absolute/path/to/luminel-1.7.0+26.4.1-fabric.jar
 ```
 
 The harness uses Blockpilot in a new flat world.
@@ -28,7 +28,7 @@ The manual build runs the checks and dedicated server boots. A matching version 
 
 ## Supported versions
 
-The same 15 jars and 21 combinations as Luminel 1.6.0.
+The same 15 jars and 21 combinations as Luminel 1.7.0.
 
 | Minecraft | Jars | Java |
 | --- | --- | --- |

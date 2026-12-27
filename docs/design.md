@@ -5,7 +5,7 @@ measurement.
 
 ## Supported matrix
 
-Source of truth: Luminel's `v1.6.0` tag (`origin/main`, released 2026-12-25), its `settings.gradle.kts`,
+Source of truth: Luminel's `v1.7.0` tag (released 2026-12-26), its `settings.gradle.kts`,
 `luminel/versions/*/gradle.properties` and release assets. 15 jars serve 21 game and loader combinations.
 
 | Minecraft | Fabric | NeoForge | Forge | Java |
@@ -285,6 +285,10 @@ Planned, as far as measurements ask for it:
 
 The difference from the same scene without paint, at 1080p. All are targets, not
 measurements.
+
+Measured on 1.21.1 with NeoForge on an M1 Max, on a floor of real graffiti at night, while other programs were at work:
+0.2 ms of the render thread a frame with 1,024 canvases, 0.5 ms with 4,096, and no more than that with 10,000 and
+30,000. The GPU time did not differ from that without paint.
 
 | Measure | Limit |
 | --- | --- |
