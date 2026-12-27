@@ -48,6 +48,11 @@ final class ForgePaintStorage extends PaintStorage {
     }
 
     @Override
+    protected String place() {
+        return "ForgeCaps";
+    }
+
+    @Override
     public ChunkPaint existing(LevelChunk chunk) {
         Holder holder = chunk.getCapability(HOLDER).orElse(null);
         return holder == null ? null : holder.paint;

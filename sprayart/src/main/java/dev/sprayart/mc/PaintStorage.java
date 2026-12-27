@@ -67,6 +67,9 @@ public abstract class PaintStorage {
         return paint;
     }
 
+    /** Where the loader keeps what mods save with a chunk, one of those that OtherLoaders knows. */
+    protected abstract String place();
+
     /** The chunk's paint, or null where it has none. */
     public abstract ChunkPaint existing(LevelChunk chunk);
 

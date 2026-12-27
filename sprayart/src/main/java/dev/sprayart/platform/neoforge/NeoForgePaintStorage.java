@@ -7,6 +7,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.attachment.AttachmentHolder;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -28,6 +29,11 @@ final class NeoForgePaintStorage extends PaintStorage {
             /*.serialize(FIELDS, Predicate.not(ChunkPaint::isEmpty)).build();
             *///?} else
             .serialize(CODEC, Predicate.not(ChunkPaint::isEmpty)).build();
+    }
+
+    @Override
+    protected String place() {
+        return AttachmentHolder.ATTACHMENTS_NBT_KEY;
     }
 
     @Override

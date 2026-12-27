@@ -12,6 +12,11 @@ final class FabricPaintStorage extends PaintStorage {
     private static final AttachmentType<ChunkPaint> PAINT = AttachmentRegistry.createPersistent(id(), CODEC);
 
     @Override
+    protected String place() {
+        return AttachmentTarget.NBT_ATTACHMENT_KEY;
+    }
+
+    @Override
     public ChunkPaint existing(LevelChunk chunk) {
         return ((AttachmentTarget) chunk).getAttached(PAINT);
     }

@@ -1,5 +1,6 @@
 package dev.sprayart.gametest;
 
+import dev.sprayart.mc.OtherLoaders;
 import dev.sprayart.mc.PaintStorage;
 import dev.sprayart.paint.ChunkPaint;
 import dev.sprayart.paint.Histories;
@@ -54,10 +55,27 @@ final class StorageChecks {
             require(Arrays.equals(read.look(key), storage.existing(chunk).look(key)), "paint loads as it was saved");
             require(Texel.paint(read.get(key).get(16, 16)) == color, "the last edit is saved");
             require(PAINTER.equals(read.get(key).painter(16, 16)), "the painter is saved");
+            checkOtherLoaders(level, chunk, saved, key);
         }
         storage.existing(chunk).remove(key);
         storage.changed(chunk);
         require(storage.existing(chunk) == null, "an empty record goes");
+    }
+
+    /** A world keeps its paint as it moves to another loader, whose place for it this one never writes to. */
+    private static void checkOtherLoaders(ServerLevel level, LevelChunk chunk, CompoundTag saved, int key) {
+        byte[] look = PaintStorage.get().existing(chunk).look(key);
+        for (String place : OtherLoaders.PLACES) {
+            CompoundTag theirs = saved.copy();
+            CompoundTag records = null;
+            for (String known : OtherLoaders.PLACES) {
+                records = theirs.get(known) instanceof CompoundTag found ? found : records;
+                theirs.remove(known);
+            }
+            theirs.put(place, records);
+            ChunkPaint read = PaintStorage.get().existing(load(level, chunk, theirs));
+            require(read != null && Arrays.equals(read.look(key), look), "paint is read from " + place);
+        }
     }
 
     /** A world is kept from run to run, and one that failed may have left paint. */
@@ -75,7 +93,7 @@ final class StorageChecks {
 
     /** Whether the loader's part of a saved chunk holds our record: the bytes under their name and nothing else. */
     private static boolean hasRecord(CompoundTag chunk) {
-        for (String loaders : new String[] {"neoforge:attachments", "fabric:attachments", "ForgeCaps"}) {
+        for (String loaders : OtherLoaders.PLACES) {
             if (chunk.get(loaders) instanceof CompoundTag records
                 && records.get(PaintStorage.id().toString()) instanceof CompoundTag record) {
                 return record.size() == 1 && record.get("bytes") instanceof ByteArrayTag;

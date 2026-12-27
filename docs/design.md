@@ -195,8 +195,12 @@ Built:
   canvas with a wrong place is left out, and the others load.
 - At most 1,024 canvases a chunk (guess). Past that the can paints nothing new there.
 
-Open: Forge 1.20.1 saves under `ForgeCaps`, which NeoForge 1.21.1 doesn't read, so that upgrade needs a step of its
-own. The client has no cap on its paint yet.
+A world may move to another loader, as from Forge 1.20.1 to NeoForge 1.21.1. Each loader keeps the same record in a place
+of its own in the chunk and drops the others' at the next save, so before a chunk is read, its record is put where this
+loader looks. Tried on real servers of 1.20.1 to 26.4.1, up through the versions and between the loaders: every canvas
+came through byte for byte, and so did what cans and washers in a chest are set to.
+
+Open: the client has no cap on its paint yet.
 
 ## Network
 
