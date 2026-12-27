@@ -72,7 +72,7 @@ function picture(name, clean = "") {
 /** Sprays a word on a wall to the south, takes a stroke back, and comes back to the world to find the rest. */
 function checkPainting() {
   const [wall, eye, away] = [4, -58.38, 2.2];
-  play(`server time set 6000; server gamerule ${CLOCK} false; `
+  play(`server time set 6000; ?server gamerule ${CLOCK} false; `
     + `server fill -6 -60 ${wall} 6 -56 ${wall} stone_bricks; `
     + `server tp @p 0.5 -60 ${wall - away} 0 0; server item replace entity @p weapon.mainhand with sprayart:spray_can; `
     + "wait 20t");
@@ -499,7 +499,7 @@ try {
   assert(log.includes(`${LOADED_ON} ${LOADER_NAMES[loaderOf(node)]}`));
   checkLuminel(log);
   play(`create world ${world} flat peaceful; wait 40t; server gamemode creative @p; server time set 6000; `
-    + `server gamerule ${CLOCK} false; server tp @p 0.5 -60 1.8 0 0; wait 5t`);
+    + `?server gamerule ${CLOCK} false; server tp @p 0.5 -60 1.8 0 0; wait 5t`);
   // Newer versions put the mouse where the real one is, until the script has moved it once.
   play("key press key.inventory; wait 5t; cursor 1,1; wait 2t; key press escape; wait 5t");
   scene("the inventory", checkListed);
