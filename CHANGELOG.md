@@ -13,6 +13,8 @@
 - In Survival, a can runs on dyes, loaded in a crafting grid. An amethyst shard makes glitter of them, and a glow ink
   sac neon.
 - In Creative, E on the wheel lets you choose the eight colors of each kind.
+- A color mixing bench fills a can with any color you mix, by hue, RGB or hex code. In Survival, each fill takes a red, a
+  yellow and a blue dye.
 - Three brush sizes on the wheel, going back to the paint before with a tap, and picking paint off a wall.
 - A pressure washer and an eraser to take paint off, each with a recipe. The washer also pushes things away and puts
   out fires. In Survival its tank is filled at water or a cauldron.
@@ -23,4 +25,5 @@
 - Six advancements.
 - Undo for your last strokes, as long as you are near them.
 - Paint goes when its block is broken or replaced, and stays on copper that ages.
+- Paint stays when a world moves to a newer version of Minecraft or to another mod loader.
 - `/sprayart` for operators: who painted a wall, taking paint off an area, and banning a player from painting.
