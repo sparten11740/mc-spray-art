@@ -29,27 +29,43 @@ final class ReachTest {
     void allIsShownWhereThereIsEnough() {
         Reach reach = with(5);
         assertTrue(reach.takes(FARTHEST - 0.1));
-        assertFalse(reach.takes(FARTHEST));
+        assertFalse(reach.keeps(FARTHEST));
     }
 
     @Test
     void theNearestComesFirst() {
         Reach reach = with(20);
-        assertTrue(reach.takes(45));
-        assertFalse(reach.takes(47));
-        assertTrue(reach.keeps(49));
-        assertFalse(reach.keeps(50));
+        assertTrue(reach.takes(40));
+        assertFalse(reach.takes(41));
+        assertTrue(reach.keeps(50));
+        assertFalse(reach.keeps(51));
     }
 
     @Test
     void whatIsKeptNeverNeedsMoreThanThereIs() {
-        for (int each = 1; each < MOST; each++) {
-            assertTrue(count(with(each), each, true) <= Math.max(MOST, Reach.MARGIN * each), "with " + each);
+        for (int each = 1; each <= MOST; each++) {
+            assertTrue(count(with(each), each, true) <= MOST, "with " + each);
+            assertTrue(count(with(each), each, false) <= count(with(each), each, true), "with " + each);
         }
     }
 
+    /** From there the blocks of a floor are nearly as far away as one another. */
     @Test
-    void itGoesOnAsFarAgainOnceThereIsLess() {
+    void someIsShownFromHighAbove() {
+        Reach reach = new Reach(MOST, FARTHEST);
+        IntStream.range(0, 80 * 80).forEach(at -> reach.want(floor(at), 1));
+        reach.settle();
+        long taken = IntStream.range(0, 80 * 80).filter(at -> reach.takes(floor(at))).count();
+        assertTrue(taken > MOST / 2, "only " + taken);
+    }
+
+    /** How far a block of a floor of 80 by 80 is from 100 blocks above its middle. */
+    private static double floor(int at) {
+        return Math.hypot(100, Math.hypot(at % 80 - 39.5, at / 80 - 39.5));
+    }
+
+    @Test
+    void itGoesAsFarAsBeforeOnceThereIsLess() {
         Reach reach = with(20);
         reach.settle();
         assertEquals(FARTHEST, count(reach, 1, false));
@@ -58,7 +74,7 @@ final class ReachTest {
     @Test
     void whatIsFartherThanAnyIsShownDoesNotCount() {
         Reach reach = new Reach(MOST, FARTHEST);
-        reach.want(FARTHEST + Reach.MARGIN, MOST + 1);
+        reach.want(FARTHEST, MOST + 1);
         reach.settle();
         assertTrue(reach.takes(FARTHEST - 1));
     }

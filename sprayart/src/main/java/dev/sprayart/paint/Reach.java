@@ -7,12 +7,15 @@ import java.util.Arrays;
  * goes by distance and not by where one looks, so that turning around changes nothing.
  */
 public final class Reach {
-    /** Paint that is shown stays for so many blocks more, or it would flicker as one moves to and fro. */
-    public static final int MARGIN = 4;
+    /** It tells so many distances apart in a block, as from high above many blocks are about as far away. */
+    private static final int PARTS = 4;
+    /** How much of the tiles paint without one may take. It keeps it a little farther, against flicker at the edge. */
+    private static final double TAKEN = 0.8;
     private final int most;
-    /** How many tiles are wanted, by whole blocks from the camera. */
+    /** How many tiles are wanted, by parts of blocks from the camera. */
     private final int[] wanted;
-    private int far;
+    private double takes;
+    private double keeps;
 
     /**
      * @param most the tiles there are
@@ -20,36 +23,41 @@ public final class Reach {
      */
     public Reach(int most, int farthest) {
         this.most = most;
-        wanted = new int[farthest + MARGIN];
-        far = farthest;
+        wanted = new int[farthest * PARTS];
+        settle();
     }
 
     /** Counts what is wanted at a distance. Farther away than any is shown, it does not matter. */
     public void want(double away, int tiles) {
-        if (away < wanted.length) {
-            wanted[(int) away] += tiles;
+        int part = (int) (away * PARTS);
+        if (part < wanted.length) {
+            wanted[part] += tiles;
         }
     }
 
     /** Takes in all that was wanted, and starts over. */
     public void settle() {
-        int all = 0;
-        int enough = 0;
-        while (enough < wanted.length && all + wanted[enough] <= most) {
-            all += wanted[enough];
-            enough++;
-        }
-        far = Math.max(0, enough - MARGIN);
+        takes = within((int) (most * TAKEN));
+        keeps = within(most);
         Arrays.fill(wanted, 0);
+    }
+
+    /** How far so many tiles go, in blocks. */
+    private double within(int tiles) {
+        int part = 0;
+        for (int left = tiles; part < wanted.length && wanted[part] <= left; part++) {
+            left -= wanted[part];
+        }
+        return (double) part / PARTS;
     }
 
     /** Whether paint that has no tile may take one. */
     public boolean takes(double away) {
-        return away < far;
+        return away < takes;
     }
 
     /** Whether paint that has a tile keeps it. */
     public boolean keeps(double away) {
-        return away < far + MARGIN;
+        return away < keeps;
     }
 }

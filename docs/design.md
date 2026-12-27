@@ -249,9 +249,10 @@ Built, the simplest that works on every version:
 - Neon has a tile of its own, drawn in the same call at full light and without shade. In an atlas with one tile left,
   it shares that of the other paint and is no brighter.
 - At most 64 canvases are written to the atlas a frame, so a large mural appears over some frames.
-- Where there is more paint than tiles, the nearest has them: every 5 ticks it is found how far 3,073 tiles go, and what
-  is more than 4 blocks farther away gives its tiles up and is not drawn. It goes by distance and never by view, so
-  turning around evicts nothing.
+- Where there is more paint than tiles, the nearest has them: every 5 ticks it is found how far 3,073 tiles go for the
+  paint that can be seen from the player's place, and what can't be, or is farther away, gives its tiles up. Paint
+  without a tile gets one only as far as four fifths of them go, against flicker at the edge. It goes by place and never
+  by view, so turning around evicts nothing.
 - Up to four white specks of a canvas of glitter flash as small stars, by time and as the camera moves, within 16
   blocks. They are squares in the same call, and only those that are lit are drawn. A star grows and shrinks and is
   never half-transparent, as the game sorts the squares and would draw some before their paint.
