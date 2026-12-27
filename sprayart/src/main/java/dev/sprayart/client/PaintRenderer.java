@@ -11,6 +11,7 @@ import dev.sprayart.paint.Dent.Window;
 import dev.sprayart.paint.Dent;
 import dev.sprayart.paint.Glint;
 import dev.sprayart.paint.Piece;
+import dev.sprayart.paint.Reach;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -85,11 +86,17 @@ final class PaintRenderer {
     private static final double FORGET = Dent.FAR + 4;
     /** Chunks whose middle is closer than this, in blocks, come before the others. */
     private static final double NEAR = 40;
+    /** No block of a chunk is farther from its middle than this, seen from above. */
+    private static final double CHUNK = 11.4;
     /** A star on paint that is not moved. */
     private static final double[] STILL = {0, 0};
     private final Models models = new Models();
     private final ClientPaint paint;
     private final PaintAtlas atlas;
+    /** How far there are tiles for all paint. */
+    private final Reach reach = new Reach(PaintAtlas.SHARED, (int) FAR);
+    /** Where the camera was in the last frame. */
+    private Vec3 eyes = Vec3.ZERO;
     /** What is drawn this frame. */
     private final List<ClientCanvas> seen = new ArrayList<>();
     private int pieces;
@@ -126,11 +133,29 @@ final class PaintRenderer {
         if (models.haveChanged()) {
             paint.chunks().forEach(chunk -> chunk.canvases.values().forEach(canvas -> canvas.state = null));
         }
+        if (tick % LOOK_EVERY == 0) {
+            shareTiles();
+        }
         for (PaintedChunk chunk : paint.chunks()) {
             if ((tick + chunk.x + chunk.z) % LOOK_EVERY == 0) {
                 chunk.canvases.values().forEach(canvas -> look(level, canvas));
             }
         }
+    }
+
+    /** Takes the tiles of paint that is too far away for all to have some, for what is nearer. */
+    private void shareTiles() {
+        boolean crowded = paint.count() * 2 > PaintAtlas.SHARED;
+        List<ClientCanvas> all = crowded ? paint.chunks().stream().flatMap(chunk -> chunk.canvases.values().stream())
+            .filter(canvas -> canvas.tiles.count() > 0 || canvas.shown && isSeen(canvas, eyes)).toList() : List.of();
+        all.forEach(canvas -> reach.want(away(canvas, eyes), canvas.wanted));
+        reach.settle();
+        all.stream().filter(canvas -> canvas.tiles.count() > 0 && !reach.keeps(away(canvas, eyes)))
+            .forEach(atlas::free);
+    }
+
+    private static double away(ClientCanvas canvas, Vec3 camera) {
+        return Math.sqrt(canvas.pos.distToCenterSqr(camera));
     }
 
     private void look(ClientLevel level, ClientCanvas canvas) {
@@ -174,6 +199,7 @@ final class PaintRenderer {
         paint.takeNew(MOST_NEW).stream().filter(canvas -> canvas.state == null)
             .forEach(canvas -> look(level, canvas));
         seen.clear();
+        eyes = camera;
         pieces = 0;
         atlas.beginFrame();
         prepare(camera, 0, NEAR);
@@ -194,7 +220,7 @@ final class PaintRenderer {
     private void prepare(Vec3 camera, double from, double to) {
         for (PaintedChunk chunk : paint.chunks()) {
             double away = Math.hypot((chunk.x << 4) + 8 - camera.x, (chunk.z << 4) + 8 - camera.z);
-            if (away >= from && away < to) {
+            if (away >= from && away < to && reach.keeps(away - CHUNK)) {
                 prepare(chunk, camera);
             }
         }
@@ -206,7 +232,8 @@ final class PaintRenderer {
             if (canvas.dentTiles.count() > 0 && away > FORGET * FORGET) {
                 atlas.flatten(canvas);
             }
-            if (pieces < MOST_PIECES && canvas.shown && isSeen(canvas, camera) && atlas.show(canvas)) {
+            boolean near = canvas.tiles.count() > 0 || reach.takes(Math.sqrt(away));
+            if (near && pieces < MOST_PIECES && canvas.shown && isSeen(canvas, camera) && atlas.show(canvas)) {
                 seen.add(canvas);
                 pieces += canvas.tiles.count() * (canvas.surface == null ? 1 : canvas.surface.relief().pieces().size());
             }

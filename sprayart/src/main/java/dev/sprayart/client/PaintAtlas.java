@@ -40,6 +40,8 @@ final class PaintAtlas {
     private static final int DENT = 7;
     /** So many tiles are left to the canvases themselves, and none of these is taken for how deep paint lies. */
     private static final int KEPT = TILES / 8;
+    /** So many are shared out to the nearest canvases, which leaves some for how deep paint near the player lies. */
+    static final int SHARED = TILES - 2 * KEPT;
     /** The canvases written since the frame began. */
     private int written;
     /** Made with the first paint, as many worlds have none. */
@@ -161,6 +163,7 @@ final class PaintAtlas {
         Canvas paint = seen(canvas);
         Effect effect = paint == null ? Effect.NONE : effect(canvas, paint);
         canvas.glints = write(canvas, canvas.tiles, paint, effect);
+        canvas.wanted = Math.max(1, canvas.tiles.count());
         canvas.glintDepths = Arrays.stream(canvas.glints).mapToDouble(texel -> starDepth(canvas, texel)).toArray();
         canvas.dentKnown = !effect.isDeep();
         // One that was deep stays so, or it would flicker as someone sprays there.

@@ -72,6 +72,8 @@ final class ClientPaint {
         final Direction side;
         final Sketch sketch = new Sketch();
         final Tiles tiles = new Tiles();
+        /** How many it had last, or is taken to need. */
+        int wanted = 1;
         /** Where it lies deeper than the wall, as far as that is known, and the tiles for what is seen there. */
         Dent dent;
         final Tiles dentTiles = new Tiles();
@@ -121,6 +123,10 @@ final class ClientPaint {
 
     Collection<PaintedChunk> chunks() {
         return chunks.values();
+    }
+
+    int count() {
+        return chunks.values().stream().mapToInt(chunk -> chunk.canvases.size()).sum();
     }
 
     /** The canvas that goes on so many farther across and down, on the same side of another block, or null. */
