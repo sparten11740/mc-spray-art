@@ -419,11 +419,11 @@ function craftByHand(items) {
   play("click s0; wait 1t; click s36; wait 3t; close; wait 3t; key press key.hotbar.1; wait 5t");
 }
 
-/** How much paint the can has, of each it has any of, as the server has it on the item. */
+/** How much paint the can has, of each it has any of. The server has it on the item, each after its paint's number. */
 function canLoad() {
   const reply = JSON.stringify(play("server data get entity @p SelectedItem"));
-  const places = /sprayart:load\W+I;([\d, ]+)/.exec(reply)?.[1].split(",").map(Number) ?? [];
-  return places.map((place) => place & 0xffff).filter((left) => left > 0);
+  const numbers = /sprayart:load\W+I;([\d, ]+)/.exec(reply)?.[1].split(",").map(Number) ?? [];
+  return numbers.filter((left, at) => at % 2 === 1 && left > 0);
 }
 
 /** In Survival a can is crafted empty, loaded with dyes and used up, as the wheel shows. */
