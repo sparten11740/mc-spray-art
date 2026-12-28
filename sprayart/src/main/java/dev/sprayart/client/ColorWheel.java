@@ -27,8 +27,8 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Open while its key is held. A flick of the mouse turns a jet of paint to one of eight colors, and letting go takes
  * it. A key, a click or the mouse's wheel sets one of three sizes at once. A can for each kind of paint has a wheel of
- * its own, by its key or a click. Cans and sizes are in a column on the right, clear of the hotbar. Letting go without
- * a flick takes the last color of the kind, and a tap goes back to the paint before.
+ * its own, by its key or a click. Cans and sizes are in a column on the right, level with the wheel and clear of the
+ * hotbar. Letting go without a flick takes the last color of the kind, and a tap goes back to the paint before.
  */
 final class ColorWheel extends WorldScreen {
     private static final Dial DIAL = new Dial(Palette.SIZE);
@@ -40,11 +40,11 @@ final class ColorWheel extends WorldScreen {
     /** The middle of the column right of the wheel's, and that of the keys. */
     private static final int COLUMN = 108;
     private static final int KEYS = 134;
-    /** From the middle of the wheel to that of the first can and the next, and to that of the sizes, after a gap. */
+    /** Down the column, the middle of the first can and of the next, and that of the sizes, after a gap. */
     private static final int FIRST_CAN = -58;
     private static final int CANS_APART = 34;
     private static final int SIZES = 54;
-    /** To what opens the choice of paints, above the cans. */
+    /** That of what opens the choice of paints, above the cans. */
     private static final int EDIT = -88;
     /** How far the can of the kind that is shown stands out toward the wheel. */
     private static final int LIFT = 3;
@@ -228,7 +228,7 @@ final class ColorWheel extends WorldScreen {
             resize(size);
             return true;
         }
-        if (mayEdit() && Math.abs(right) <= CANS_APART / 2.0 && Math.abs(y - middleY() - EDIT) <= PaletteScreen.ICON) {
+        if (mayEdit() && Math.abs(right) <= CANS_APART / 2.0 && Math.abs(y - editY()) <= PaletteScreen.ICON) {
             edit.open(kind, false);
             return true;
         }
@@ -261,12 +261,23 @@ final class ColorWheel extends WorldScreen {
         return height / 2 - ABOVE;
     }
 
+    /** From where the column is measured, so that the middle of all that is in it is level with the wheel's. */
+    private int columnY() {
+        int top = mayEdit() ? EDIT - PaletteScreen.ICON : FIRST_CAN - WheelTexture.CAN / 2;
+        int bottom = SIZES + BrushSizes.HALF;
+        return middleY() - (top + bottom) / 2;
+    }
+
+    private int editY() {
+        return columnY() + EDIT;
+    }
+
     private int canY(int index) {
-        return middleY() + FIRST_CAN + index * CANS_APART;
+        return columnY() + FIRST_CAN + index * CANS_APART;
     }
 
     private int sizesY() {
-        return middleY() + (current == null ? 0 : SIZES);
+        return current == null ? middleY() : columnY() + SIZES;
     }
 
     @Override
@@ -299,8 +310,8 @@ final class ColorWheel extends WorldScreen {
             KeyCap.draw(graphics, (char) ('1' + index), width / 2 + KEYS, canY(index), lit);
         }
         if (mayEdit()) {
-            PaletteScreen.icon(graphics, paints, width / 2 + COLUMN, middleY() + EDIT);
-            KeyCap.draw(graphics, PaletteScreen.CAP, width / 2 + KEYS, middleY() + EDIT, true);
+            PaletteScreen.icon(graphics, paints, width / 2 + COLUMN, editY());
+            KeyCap.draw(graphics, PaletteScreen.CAP, width / 2 + KEYS, editY(), true);
         }
         graphics.drawCenteredString(font, PaintClient.name(shown, isEmpty(shown)), width / 2,
             middleY() + NAME_BELOW, WHITE);

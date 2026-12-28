@@ -164,14 +164,14 @@ function checkWheel(red) {
   play(`key down key.sprayart.color; wait 8t; cursor ${x + 40},${y}; key up key.sprayart.color; wait 5t`);
   assert.equal(canPaint(), "matte.orange", "The end of a flick counts");
   // Its can is the last of the three right of the wheel.
-  assert.equal(wheel(`scroll 2; click ${x + 108},${y + 2}`, ["Wide jet"]), "neon.orange");
+  assert.equal(wheel(`scroll 2; click ${x + 108},${y + 13}`, ["Wide jet"]), "neon.orange");
   assert.equal(canWidth(), 2, "Scrolling up makes it wide");
   // Held no longer than a tap, which keeps the paint where the size was changed.
   play("key down key.sprayart.color; wait 2t; key press c; wait 1t; key up key.sprayart.color; wait 5t");
   assert.equal(canWidth(), 0, "After the widest comes the finest");
   assert.equal(canPaint(), "neon.orange");
   // The dot in the middle of the three, below the cans.
-  wheel(`key press c; key press c; wait 1t; click ${x + 108},${y + 41}`, ["Sizes"]);
+  wheel(`key press c; key press c; wait 1t; click ${x + 108},${y + 52}`, ["Sizes"]);
   assert.equal(canWidth(), 1, "A click on a dot takes its size");
   play(`turn ${red.join(" ")}; wait 3t; key press key.pickItem; wait 5t`);
   assert.equal(canPaint(), "matte.red");

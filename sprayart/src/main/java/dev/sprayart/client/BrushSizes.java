@@ -13,6 +13,8 @@ final class BrushSizes {
     /** Each dot's radius, and how far its middle is below that of all. */
     private static final int[] RADII = {2, 4, 7};
     private static final int[] MIDDLES = {-18, -5, 13};
+    /** How far the dots reach up and down from the middle of all. */
+    static final int HALF = 20;
     /** How far beside a dot a click still counts. */
     private static final int NEAR = 3;
     private static final int LIT = 0xFFFFFFFF;
