@@ -231,9 +231,9 @@ painted. Undo, others' paint and what paint costs are the server's alone.
 ## Moderation
 
 Built: who painted each texel is saved. `/sprayart` lets operators ask who painted the wall they look at (`who`), take
-off everyone's paint or one player's within a radius (`clean`), and keep a player from painting (`ban` and `pardon`, for
-admins). `clean` reaches loaded chunks only. It is a stroke of the operator, who can undo the last 128 faces of it. The
-bans are in `sprayart-banned.txt` in the world's folder.
+off everyone's paint or one player's within a radius (`clean 20`, `clean 20 @s`), and keep a player from painting (`ban`
+and `pardon`, for admins). `clean` reaches loaded chunks only. It is a stroke of the operator, who can undo the last 128
+faces of it. The bans are in `sprayart-banned.txt` in the world's folder.
 
 Planned: `clean` by time, which needs the time of painting in the save, and for chunks whose paint can't be read. Game
 rules turn spraying off, set who may clean what others painted, and limit the canvases of a player.

@@ -319,6 +319,10 @@ final class SprayChecks {
         require(texel() == Texel.BARE, "a player's paint is taken off");
         heard(ToolMessage.Kind.UNDO, 0);
         require(texel() != Texel.BARE, "the operator can undo that");
+        command("clean 4 @s");
+        require(texel() == Texel.BARE, "operators take their own paint off by @s");
+        heard(ToolMessage.Kind.UNDO, 0);
+        require(texel() != Texel.BARE, "and can undo that too");
         command("clean 4");
         require(texel() == Texel.BARE, "everyone's paint is taken off");
         command("ban @p");

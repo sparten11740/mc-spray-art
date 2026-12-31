@@ -28,6 +28,8 @@ import net.minecraft.server.permissions.Permissions;
 public final class PaintCommands {
     private static final String RADIUS = "radius";
     private static final String PLAYER = "player";
+    /** Who runs a command. The game refuses it where a player may be one who is offline, so it is a word of its own. */
+    private static final String SELF = "@s";
     private static final int FARTHEST = 512;
     private static final double LOOK_REACH = 64;
     private static final int WHOLE = 100;
@@ -41,6 +43,8 @@ public final class PaintCommands {
         root.then(Commands.literal("who").executes(PaintCommands::who));
         root.then(Commands.literal("clean").then(Commands.argument(RADIUS, IntegerArgumentType.integer(1, FARTHEST))
             .executes(command -> clean(command, null))
+            .then(Commands.literal(SELF)
+                .executes(command -> clean(command, command.getSource().getPlayerOrException().getUUID())))
             .then(Commands.argument(PLAYER, GameProfileArgument.gameProfile()).executes(PaintCommands::cleanOf))));
         root.then(Commands.literal("ban").requires(admins())
             .then(Commands.argument(PLAYER, GameProfileArgument.gameProfile())
