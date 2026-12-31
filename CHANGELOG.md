@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-alpha.1 (unreleased)
+## 0.1.0-beta.1
 
 - A spray can that paints walls. Others nearby see its mist and hear it rattle and hiss too.
 - Plain paint, glitter and neon, with eight colors of each on a wheel to choose from with a flick of the mouse.
