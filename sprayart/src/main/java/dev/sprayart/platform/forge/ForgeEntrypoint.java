@@ -6,6 +6,8 @@ import dev.sprayart.mc.PaintStorage;
 import dev.sprayart.mc.Platform;
 import dev.sprayart.platform.forge.client.ForgeClient;
 import dev.sprayart.platform.forgelike.ForgeRegistration;
+import java.util.Optional;
+import java.util.function.Function;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
@@ -20,11 +22,13 @@ public final class ForgeEntrypoint {
         ForgeRegistration.init("Forge", modBus);
         PaintStorage.use(new ForgePaintStorage(modBus));
         Platform.use(new ForgePlatform());
+        Function<String, Optional<String>> versions = id -> ModList.get().getModContainerById(id)
+            .map(mod -> mod.getModInfo().getVersion().toString());
+        Compat.init(versions);
         if (FMLEnvironment.dist.isClient()) {
             ForgeRegistration.list(modBus);
             ForgeClient.init(modBus);
-            Compat.initClient(id -> ModList.get().getModContainerById(id)
-                .map(mod -> mod.getModInfo().getVersion().toString()));
+            Compat.initClient(versions);
         }
     }
 }

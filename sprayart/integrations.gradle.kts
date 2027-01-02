@@ -4,6 +4,22 @@ dependencies {
     add("compileOnly", "dev.luminel:luminel-api:$luminelVersion")
 }
 
+// What Sable has for others to ask where its ships are. It comes with Sable, so it stays out of the shipped jar too.
+findProperty("sable_companion_version")?.let { version ->
+    repositories {
+        exclusiveContent {
+            forRepository { maven("https://maven.ryanhcode.dev/releases") { name = "Sable" } }
+            filter { includeGroup("dev.ryanhcode.sable-companion") }
+        }
+    }
+    val minecraftVersion = property("minecraft_version").toString()
+    val fabric = name.endsWith("-fabric")
+    val kind = if (fabric) "fabric" else "common"
+    val configuration = if (fabric) "modCompileOnly" else "compileOnly"
+    val companion = "dev.ryanhcode.sable-companion:sable-companion-$kind-$minecraftVersion:$version"
+    dependencies { add(configuration, companion) { (this as ModuleDependency).isTransitive = false } }
+}
+
 // Pass absolute local jar paths only to the node being launched. Older loaders remap them for development.
 val runtimeConfiguration = extra["integrationRuntime"].toString()
 val runModsHere = gradle.startParameter.taskNames.any { it.startsWith("${project.path}:") }

@@ -6,13 +6,13 @@
   "mixins": [
     "BlockItemMixin",
     "ChunkReadMixin",
-    "LevelChunkMixin"
+    "LevelChunkMixin"${ship_mixins}
   ],
   "client": [
     "client.HudMixin",
     "client.HumanoidModelMixin",${item_mixin}
     "client.PlayerRendererMixin",
-    "client.SpriteContentsAccessor"
+    "client.SpriteContentsAccessor"${ship_client_mixins}
   ],
   "injectors": {
     "defaultRequire": 0

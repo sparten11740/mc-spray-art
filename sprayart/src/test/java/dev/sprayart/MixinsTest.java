@@ -46,6 +46,10 @@ final class MixinsTest {
     private static int check(ClassNode mixin) throws IOException {
         AnnotationNode into = mixin.invisibleAnnotations.stream().filter(each -> each.desc.endsWith("/Mixin;"))
             .findFirst().orElseThrow();
+        if (mixin.invisibleAnnotations.stream().anyMatch(each -> each.desc.endsWith("/Pseudo;"))) {
+            // It goes into another mod, which is not there now. The GameTests with that mod tell.
+            return 0;
+        }
         List<Type> targets = value(into, "value");
         int checked = 0;
         for (Type type : targets) {

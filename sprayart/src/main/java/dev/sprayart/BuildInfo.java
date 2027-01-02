@@ -17,6 +17,11 @@ public final class BuildInfo {
         return PROPERTIES.getProperty("luminel_min_version", "");
     }
 
+    /** The oldest companion of Sable the integration works with, or nothing where there is no Sable for it. */
+    public static String oldestSable() {
+        return PROPERTIES.getProperty("sable_companion_version", "");
+    }
+
     private static Properties read() {
         Properties properties = new Properties();
         try (InputStream in = BuildInfo.class.getResourceAsStream("build.properties")) {

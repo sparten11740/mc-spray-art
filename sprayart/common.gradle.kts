@@ -55,9 +55,16 @@ val otherLoaders = (platformHalves.values.flatten().toSet() - platformHalves.get
 val treeDir = parent!!.projectDir
 // Select item models, item definitions and test structures matching the node's data format.
 val dataFormat = property("data_format").toString()
+// Sable, which has ships, is there for one version of Minecraft. Elsewhere nothing of ours that needs it is built.
+val sableCompanion = findProperty("sable_companion_version")?.toString().orEmpty()
+val withoutShips = if (sableCompanion.isEmpty()) {
+    listOf("dev/sprayart/compat/sable/**", "dev/sprayart/mixin/sable/**")
+} else {
+    listOf()
+}
 val sourceSets = the<SourceSetContainer>()
 sourceSets.named("main") {
-    java.exclude(otherLoaders)
+    java.exclude(otherLoaders + withoutShips)
     resources.srcDir(treeDir.resolve("src/generated/$dataFormat"))
 }
 sourceSets.matching { it.name == "gametest" }.all {
@@ -78,6 +85,7 @@ val modMetadata = mapOf(
     "mod_license" to rootProject.property("mod_license").toString(),
     "luminel_min_version" to (findProperty("luminel_min_version")
         ?: parent!!.property("luminel_api_version")).toString(),
+    "sable_companion_version" to sableCompanion,
     "minecraft_version_range" to property("minecraft_version_range").toString(),
 )
 extra["modMetadata"] = modMetadata
@@ -101,7 +109,14 @@ val (metadataFile, loaderMetadata) = when (loader) {
 val refmap = if (loader == "forge") "\n  \"refmap\": \"$modId.refmap.json\"," else ""
 // Before 1.21.4 there are no item definitions, and so not what this one goes into.
 val itemMixin = if (dataFormat in setOf("1.20.1", "1.21.1")) "" else "\n    \"client.IsUsingItemMixin\","
-val mixinConfig = own("java_version") + mapOf("mixin_refmap" to refmap, "item_mixin" to itemMixin)
+fun shipMixins(vararg names: String) =
+    if (sableCompanion.isEmpty()) "" else names.joinToString("") { ",\n    \"sable.$it\"" }
+val mixinConfig = own("java_version") + mapOf(
+    "mixin_refmap" to refmap,
+    "item_mixin" to itemMixin,
+    "ship_mixins" to shipMixins("AssemblyTransformMixin", "SubLevelAssemblyHelperMixin"),
+    "ship_client_mixins" to shipMixins("ClientSubLevelMixin"),
+)
 val generateModMetadata = tasks.register<ProcessResources>("generateModMetadata") {
     val properties = modMetadata + loaderMetadata + mixinConfig
     inputs.properties(properties)

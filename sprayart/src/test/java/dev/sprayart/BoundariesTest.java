@@ -9,11 +9,12 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
-/** Keeps loaders, client code, Luminel and special blocks where they belong, imported or named in full. */
+/** Keeps loaders, client code, other mods and special blocks where they belong, imported or named in full. */
 final class BoundariesTest {
     private static final Pattern LOADER = Pattern.compile("net\\.(fabricmc|minecraftforge|neoforged)\\.");
     private static final Pattern CLIENT = Pattern.compile("(net\\.minecraft\\.client|com\\.mojang\\.blaze3d)\\.");
     private static final Pattern LUMINEL = Pattern.compile("dev\\.luminel\\.");
+    private static final Pattern SABLE = Pattern.compile("dev\\.ryanhcode\\.");
     /** Any class of blocks, all of the game's blocks and their tags, and what in mc/block/ is not for others. */
     private static final Pattern KIND = Pattern.compile("net\\.minecraft\\.(world\\.level\\.block\\."
         + "(?!Block;|RenderShape;|state\\.|entity\\.)|tags\\.BlockTags)|mc\\.block\\.(?!(BlockKinds?|Wells);)\\w+");
@@ -42,6 +43,8 @@ final class BoundariesTest {
         assertFalse(!path.contains("/platform/") && LOADER.matcher(code).find(), path + " names a loader");
         assertFalse(!path.contains("/client/") && CLIENT.matcher(code).find(), path + " names client code");
         assertFalse(!path.contains("/compat/luminel/") && LUMINEL.matcher(code).find(), path + " names Luminel");
+        assertFalse(!path.contains("/compat/sable/") && !path.contains("/mixin/sable/") && SABLE.matcher(code).find(),
+            path + " names Sable");
         boolean mayAsk = !path.startsWith("main/") || path.contains("/mc/block/") || KINDS_ELSEWHERE.contains(path);
         assertFalse(!mayAsk && KIND.matcher(code).find(),
             path + " asks for a kind of block, which a class in mc/block/ is for");
