@@ -7,6 +7,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTest;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 //?} else {
 /*import java.util.function.Consumer;
 import net.minecraft.core.registries.Registries;
@@ -33,7 +34,8 @@ public final class SprayArtGameTests {
     //? if <1.21.5 {
     @GameTest(template = SprayArtTests.SITE, timeoutTicks = SprayArtTests.MAX_TICKS)
     public static void all(GameTestHelper helper) {
-        SprayArtTests.all(helper);
+        // Sable sends something to whoever joins, which a connection that takes nothing makes an error.
+        SprayArtTests.all(helper, NetworkRegistry::configureMockConnection);
     }
     //?} else {
     /*/^* The test's name, and its function's. ^/

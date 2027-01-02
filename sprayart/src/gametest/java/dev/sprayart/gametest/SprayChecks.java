@@ -1,7 +1,7 @@
 package dev.sprayart.gametest;
 
-//? if <1.21
-/*import com.mojang.authlib.GameProfile;*/
+//? if <1.21.2
+import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.sprayart.mc.CanLoad;
@@ -25,22 +25,22 @@ import dev.sprayart.paint.Stain;
 import dev.sprayart.paint.Texel;
 import dev.sprayart.server.Graffiti;
 import dev.sprayart.server.PaintCommands;
-//? if <1.21
-/*import io.netty.channel.embedded.EmbeddedChannel;*/
+//? if <1.21.2
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
 import java.util.Map;
-//? if <1.21
-/*import java.util.UUID;*/
+//? if <1.21.2
+import java.util.UUID;
 import java.util.concurrent.locks.LockSupport;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
-//? if <1.21 {
-/*import net.minecraft.network.Connection;
+import net.minecraft.network.Connection;
+//? if <1.21.2
 import net.minecraft.network.protocol.PacketFlow;
-*///?}
 //? if >=1.21.4 {
 /*import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -48,6 +48,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+//? if >=1.21 && <1.21.2
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -71,17 +73,18 @@ import net.minecraft.world.phys.Vec3;
 final class SprayChecks {
     private static final int MIDDLE = Canvas.SIZE / 2;
     private static final Paint LIME = new Paint(Finish.NEON, PaintColor.LIME);
-    private final GameTestHelper helper;
+    final GameTestHelper helper;
     final ServerLevel level;
     final ServerPlayer player;
     /** The block to spray on, to the south of the player at the height of the eyes. */
     final BlockPos wall;
+    private final Consumer<Connection> opened;
 
-    private SprayChecks(GameTestHelper helper) {
+    private SprayChecks(GameTestHelper helper, Consumer<Connection> opened, BlockPos feet) {
         this.helper = helper;
+        this.opened = opened;
         level = helper.getLevel();
-        player = join(helper);
-        BlockPos feet = helper.absolutePos(new BlockPos(1, 1, 0));
+        player = join(helper, opened);
         wall = feet.offset(0, 1, 2);
         double y = wall.getY() + 0.5 - player.getEyeHeight();
         //? if >=1.21.5 {
@@ -90,23 +93,40 @@ final class SprayChecks {
         player.moveTo(feet.getX() + 0.5, y, feet.getZ() + 0.5, 0, 0);
     }
 
-    private static ServerPlayer join(GameTestHelper helper) {
-        //? if <1.21 {
-        /*// The game's own has no channel, which Forge can't do without.
+    private static ServerPlayer join(GameTestHelper helper, Consumer<Connection> opened) {
+        //? if <1.21.2 {
+        // The game's own has no channel on 1.20.1, which Forge can't do without, and takes no message of another mod.
         ServerLevel level = helper.getLevel();
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
-        ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "tester"));
+        opened.accept(connection);
+        GameProfile tester = new GameProfile(UUID.randomUUID(), "tester");
+        //? if >=1.21 {
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(tester, false);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, tester, cookie.clientInformation());
+        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        //?} else {
+        /*ServerPlayer player = new ServerPlayer(level.getServer(), level, tester);
         level.getServer().getPlayerList().placeNewPlayer(connection, player);
+        *///?}
         return player;
-        *///?} else
-        return helper.makeMockServerPlayerInLevel();
+        //?} else
+        /*return helper.makeMockServerPlayerInLevel();*/
     }
 
-    static void all(GameTestHelper helper) {
-        SprayChecks checks = new SprayChecks(helper);
+    static void all(GameTestHelper helper, Consumer<Connection> opened) {
+        with(helper, opened, helper.absolutePos(new BlockPos(1, 1, 0)), SprayChecks::run);
+    }
+
+    /**
+     * Has a player in the world for as long as something is checked.
+     *
+     * @param feet where they stand, two blocks before the wall
+     */
+    static void with(GameTestHelper helper, Consumer<Connection> opened, BlockPos feet, Consumer<SprayChecks> check) {
+        SprayChecks checks = new SprayChecks(helper, opened, feet);
         try {
-            checks.run();
+            check.accept(checks);
         } finally {
             checks.level.getServer().getPlayerList().remove(checks.player);
         }
@@ -156,6 +176,7 @@ final class SprayChecks {
         spray();
         require(texel() == Texel.BARE, "one who may not build may not paint");
         player.setGameMode(GameType.SURVIVAL);
+        new ShipChecks(this).run();
         new ShapeChecks(this).run();
     }
 
@@ -343,6 +364,11 @@ final class SprayChecks {
         return tool;
     }
 
+    /** A can with a little paint. */
+    static ItemStack can() {
+        return LoadCanRecipe.loaded(List.of(new ItemStack(PaintItem.SPRAY_CAN.item()), dye(DyeColor.LIME)));
+    }
+
     static ItemStack washer() {
         return ready(PaintItem.PRESSURE_WASHER);
     }
@@ -445,7 +471,7 @@ final class SprayChecks {
     private void checkOther() {
         become(Blocks.AIR);
         become(Blocks.STONE);
-        ServerPlayer other = join(helper);
+        ServerPlayer other = join(helper, opened);
         try {
             other.setGameMode(GameType.CREATIVE);
             other.setPos(Vec3.atBottomCenterOf(wall.north().below()));
@@ -597,11 +623,15 @@ final class SprayChecks {
 
     /** The texel in the middle of the face that the player looks at. */
     private int texel() {
-        Canvas canvas = canvas(wall, Direction.NORTH);
+        return texel(wall, Direction.NORTH);
+    }
+
+    int texel(BlockPos pos, Direction side) {
+        Canvas canvas = canvas(pos, side);
         return canvas == null ? Texel.BARE : canvas.get(MIDDLE, MIDDLE);
     }
 
-    private Canvas canvas(BlockPos pos, Direction side) {
+    Canvas canvas(BlockPos pos, Direction side) {
         ChunkPaint paint = PaintStorage.get().existing(level.getChunkAt(pos));
         return paint == null ? null
             : paint.get(ChunkPaint.key(pos.getX() & 15, pos.getY(), pos.getZ() & 15, side.get3DDataValue()));
