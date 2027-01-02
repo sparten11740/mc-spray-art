@@ -67,7 +67,8 @@ public final class MixingBench extends Block {
 
     /** Whether there is one at that place, and the player still at it. */
     public static boolean isAt(Player player, BlockPos pos) {
-        return pos.closerToCenterThan(player.position(), NEAR) && player.level().getBlockState(pos).is(block);
+        return Ships.middle(player.level(), pos).closerThan(player.position(), NEAR)
+            && player.level().getBlockState(pos).is(block);
     }
 
     /** Whether a player on the server is still at the one that they used last. */

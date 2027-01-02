@@ -6,6 +6,7 @@ import dev.sprayart.mc.CanLoad;
 import dev.sprayart.mc.CanPaint;
 import dev.sprayart.mc.Mixing;
 import dev.sprayart.mc.PaintStorage;
+import dev.sprayart.mc.Ships;
 import dev.sprayart.mc.Sponge;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.ToolWidth;
@@ -248,7 +249,7 @@ public final class Graffiti {
             ChunkPaint paint = painted.level == level ? PaintStorage.get().existing(painted.chunk) : null;
             if (paint != null) {
                 changed += (int) List.copyOf(paint.keys()).stream().filter(key ->
-                    painted.pos(key).closerThan(middle, radius) && clean(painted, key, painter, owner)).count();
+                    isWithin(painted, key, middle, radius) && clean(painted, key, painter, owner)).count();
                 // All chunks together would unpack a lot by the end of the tick.
                 paint.rest();
             }
@@ -256,6 +257,11 @@ public final class Graffiti {
         histories.begin(owner);
         histories.forget(NOBODY);
         return changed;
+    }
+
+    private static boolean isWithin(PaintedChunk painted, int key, BlockPos middle, int radius) {
+        BlockPos pos = painted.pos(key);
+        return BlockPos.containing(Ships.middle(painted.level, pos)).closerThan(middle, radius);
     }
 
     /** Whether any paint is seen there, on whichever side it is. */

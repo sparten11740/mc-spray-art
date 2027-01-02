@@ -2,7 +2,10 @@ package dev.sprayart.server;
 
 import dev.sprayart.mc.Flow;
 import dev.sprayart.mc.Jet;
+import dev.sprayart.mc.Ship;
+import dev.sprayart.mc.Ships;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -85,7 +88,8 @@ public final class Water implements Flow {
             }
         }
         if (speed > 0) {
-            push(level, entity, jet.direction(), speed);
+            Ship ship = Ships.at(level, entity.blockPosition());
+            push(level, entity, ship == null ? jet.direction() : ship.turnedBack(jet.direction()), speed);
         }
     }
 
@@ -129,12 +133,19 @@ public final class Water implements Flow {
     /** Puts out the fires, candles and campfires on its way, and the one that stops it. */
     private static void dowse(ServerPlayer player, ServerLevel level, Jet jet, Predicate<BlockPos> may) {
         Set<BlockPos> blocks = new LinkedHashSet<>();
+        List<Ship> ships = Ships.between(level, jet.from(), jet.to());
         for (double at = 0; at < jet.length(); at += STEP) {
-            blocks.add(BlockPos.containing(jet.from().add(jet.direction().scale(at))));
+            addAll(blocks, ships, jet.from().add(jet.direction().scale(at)));
         }
-        blocks.add(BlockPos.containing(jet.to().add(jet.direction().scale(INTO))));
+        addAll(blocks, ships, jet.to().add(jet.direction().scale(INTO)));
         blocks.stream().filter(pos -> burns(level.getBlockState(pos)) && may.test(pos))
             .forEach(pos -> dowse(player, level, pos));
+    }
+
+    /** Adds the block at a place in the world, and that of every ship there. */
+    private static void addAll(Set<BlockPos> blocks, List<Ship> ships, Vec3 at) {
+        blocks.add(BlockPos.containing(at));
+        ships.forEach(ship -> blocks.add(BlockPos.containing(ship.toDeck(at))));
     }
 
     private static boolean burns(BlockState state) {

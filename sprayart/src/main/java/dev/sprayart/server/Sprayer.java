@@ -4,6 +4,7 @@ import dev.sprayart.mc.Aim;
 import dev.sprayart.mc.Jet;
 import dev.sprayart.mc.Overlay;
 import dev.sprayart.mc.Platform;
+import dev.sprayart.mc.Ships;
 import dev.sprayart.mc.SprayTool;
 import dev.sprayart.mc.Stroke;
 import dev.sprayart.mc.Walls;
@@ -133,7 +134,7 @@ public final class Sprayer {
 
     private static boolean isNearby(ServerPlayer player, ServerLevel level, Place place) {
         return place.level().equals(level.dimension())
-            && Vec3.atCenterOf(Graffiti.pos(place)).closerThan(player.getEyePosition(), UNDO_REACH);
+            && Ships.middle(level, Graffiti.pos(place)).closerThan(player.getEyePosition(), UNDO_REACH);
     }
 
     /** Tells one who is. */

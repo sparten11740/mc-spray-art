@@ -7,6 +7,7 @@ import dev.sprayart.paint.Face;
 import dev.sprayart.paint.Spot;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
@@ -23,10 +24,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * The spot on a wall that a player looks at.
  *
- * @param at where their look meets the block
- * @param distance of that from the player's eyes, in blocks
+ * @param at where in the world their look meets the block
+ * @param out the way out of the block's side in the world
+ * @param distance of the spot from the player's eyes, in blocks
  */
-public record Aim(BlockPos block, Direction side, Brush.Point point, Vec3 at, double distance) {
+public record Aim(BlockPos block, Direction side, Brush.Point point, Vec3 at, Vec3 out, double distance) {
     /** How far from the edge of its block a spot is at least, so that it is not on the next one. */
     private static final double EDGE = 1e-6;
 
@@ -37,9 +39,7 @@ public record Aim(BlockPos block, Direction side, Brush.Point point, Vec3 at, do
 
     /** The same past anything that one does not bump into, such as grass before a wall. */
     public static Optional<Aim> past(Player player, double reach) {
-        Vec3 eye = player.getEyePosition();
-        return of(player, player.level().clip(new ClipContext(eye, eye.add(look(player).scale(reach)),
-            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)));
+        return of(player, firm(player, reach));
     }
 
     /** Where a hit is that the game found. */
@@ -59,14 +59,33 @@ public record Aim(BlockPos block, Direction side, Brush.Point point, Vec3 at, do
         double z = within(at.z, block.getZ()) + offset.z;
         Brush.Point point = new Brush.Point(face, face.depth(new Face.Cell(block.getX(), block.getY(), block.getZ())),
             face.across(x, y, z), face.down(x, y, z));
-        return Optional.of(new Aim(block, sprayed.getDirection(), point, hit.getLocation(),
-            player.getEyePosition().distanceTo(hit.getLocation())));
+        Direction side = sprayed.getDirection();
+        Vec3 way = new Vec3(side.getStepX(), side.getStepY(), side.getStepZ());
+        Ship ship = Ships.at(level, block);
+        Vec3 met = ship == null ? hit.getLocation() : ship.toWorld(hit.getLocation());
+        return Optional.of(new Aim(block, side, point, met, ship == null ? way : ship.turned(way),
+            player.getEyePosition().distanceTo(met)));
     }
 
     /** What ends a spray from a player's eyes: the first that holds paint, or that one bumps into. */
     public static BlockHitResult sight(Player player, double reach) {
+        return hit(player, reach, (from, to) -> new Sight(from, to, player));
+    }
+
+    /** What a player bumps into who goes straight to where they look. */
+    static BlockHitResult firm(Player player, double reach) {
+        return hit(player, reach, (from, to) -> new ClipContext(from, to, ClipContext.Block.COLLIDER,
+            ClipContext.Fluid.NONE, player));
+    }
+
+    private static BlockHitResult hit(Player player, double reach, BiFunction<Vec3, Vec3, ClipContext> look) {
         Vec3 eye = player.getEyePosition();
-        return player.level().clip(new Sight(eye, eye.add(look(player).scale(reach)), player));
+        return Ships.hit(player.level(), eye, eye.add(look(player).scale(reach)), look);
+    }
+
+    /** Where in the world a player's look ends that hit something, or nothing. */
+    public static Vec3 end(Player player, BlockHitResult hit) {
+        return Ships.toWorld(player.level(), hit.getBlockPos(), hit.getLocation());
     }
 
     /** Where the client says it looks. The game's own view goes by the head, which turns a tick later. */

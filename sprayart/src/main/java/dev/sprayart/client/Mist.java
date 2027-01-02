@@ -10,7 +10,6 @@ import dev.sprayart.paint.Texel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
@@ -47,7 +46,7 @@ final class Mist {
         }
         Jet jet = tool.jet(player);
         if (SprayTool.isCan(stack)) {
-            Vec3 to = jet.entity() == null ? Aim.sight(player, tool.reach()).getLocation() : jet.to();
+            Vec3 to = jet.entity() == null ? Aim.end(player, Aim.sight(player, tool.reach())) : jet.to();
             MIST.fly(level.getRandom(), MIST.nozzle(player, 1), to, CanPaint.of(stack).rgb());
             return;
         }
@@ -66,8 +65,7 @@ final class Mist {
 
     /** Water splashes off the wall, and with it falls the paint it takes. */
     private static void washOff(ClientLevel level, Aim aim, int texel) {
-        Direction side = aim.side();
-        Vec3 off = new Vec3(side.getStepX(), side.getStepY(), side.getStepZ());
+        Vec3 off = aim.out();
         Vec3 before = aim.at().add(off.scale(0.1));
         splash(level, before, off.scale(0.1));
         if (texel != Texel.BARE) {
