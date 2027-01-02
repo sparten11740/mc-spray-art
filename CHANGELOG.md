@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (unreleased)
+## 1.1.0
 
 - On 1.21.1, paint works on the ships of Sable, and so of Create Aeronautics. Spray them, wash them, and keep your art
   when a painted wall becomes a ship or lands as a wall again.
