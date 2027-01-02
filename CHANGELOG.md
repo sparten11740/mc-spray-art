@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 (unreleased)
+
+- On 1.21.1, paint works on the ships of Sable, and so of Create Aeronautics. Spray them, wash them, and keep your art
+  when a painted wall becomes a ship or lands as a wall again.
+- The pressure washer no longer hangs the server when it points at such a ship.
+
 ## 1.0.0
 
 - A spray can that paints walls. Others nearby see its mist and hear it rattle and hiss too.

@@ -51,6 +51,35 @@ Measured before a wall of 1,280 canvases full of neon, on 1.21.1 with NeoForge a
 GPU time a frame without lights, 2.6 to 3.3 ms with one and 2.6 to 3.1 ms with 48. So it is Luminel's pass that costs,
 and a place with any other lamp has paid for it already. Without Luminel the neon costs 0.05 ms.
 
+## Ships
+
+Sable, which Create Aeronautics builds on, makes ships of blocks that fly, turn and fall. It is there for 1.21.1 only.
+A ship keeps its blocks in the same level, about 20 million blocks out, and is shown where it is by a pose. So a block
+has two places: where the level has it, and where players see it.
+
+- Paint is kept where the level has the block, as any other, so saving, sync and the format know nothing of ships.
+- `mc/Ships` alone turns one place into the other. Each mod with ships gives it its own (`Ships.Fleet`), and without
+  any everything is at its own place. What reckons with distances or directions in the world asks it: the aim, the jet of
+  the washer, water on fires and plants, undo, `clean`, the bench and the mist.
+- A look that hits something far off its way counts as a miss. Mods with ships have the game's own search give such hits,
+  of blocks and also of minecarts and snow golems, which Sable keeps on deck. Before, the washer went on for all of those
+  20 million blocks and loaded every chunk on the way, which hung the server. This holds on every version, also where the
+  integration is off.
+- When blocks become a ship, leave one or go from one to another, Sable moves them all in one method. A mixin there has
+  their paint go along (`server/Removal`), turned with them: the paint of floors and ceilings is turned too. Undo knows a
+  stroke by its place, so paint from before a move can't be undone. `clean` and the tools take it off. Paint that was
+  where a block lands is gone, and with it all that undo knew of the place.
+- The client sees each ship's paint from the deck: the camera's place is turned into that of the deck once a frame, and
+  all distances and sides are measured there. A frame draws a ship's paint with its turn, in the same one go as the
+  rest. Lights stay where the level has the blocks, as Luminel itself draws those on ships. They are worked out again
+  when a ship moved 4 blocks against the camera.
+
+All use of Sable lives in `compat/sable` and `mixin/sable`, and a unit test fails on a mention elsewhere. It is asked
+through its companion, a small mod inside it that is made for that, and only where a version fits. The mixins name their
+targets as text, so nothing is built against Sable itself. It stays optional, as Luminel does. Every node's GameTests
+play with a turned ship of their own, and with Sable's own ones where it is passed to the run:
+`./gradlew :sprayart:1.21.1-neoforge:runGameTestServer -Psprayart.runMods=<its jar>`.
+
 ## Gameplay, first version
 
 Built:

@@ -50,6 +50,8 @@ player from painting.
 Install the same version of Spray Art on the server and on every player's client. Fabric also needs Fabric API. Luminel
 is optional and only goes on the client.
 
+On 1.21.1, paint also works on the ships of Sable, and so of Create Aeronautics. Neither is needed.
+
 See [supported versions](CONTRIBUTING.md#supported-versions) for Fabric, Forge and NeoForge, and the
 [design](docs/design.md) for how it works.
 
