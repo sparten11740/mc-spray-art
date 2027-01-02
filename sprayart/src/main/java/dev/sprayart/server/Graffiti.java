@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
@@ -139,6 +140,20 @@ public final class Graffiti {
         }
     }
 
+    /**
+     * Another mod just moved blocks to other places, all at once and turned alike, as it does with those that become a
+     * ship, and none of them to where another one was. They take their paint along.
+     *
+     * @param way where a block went
+     */
+    public static void moved(ServerLevel from, ServerLevel to, Iterable<BlockPos> blocks,
+        UnaryOperator<BlockPos> way) {
+        Graffiti now = running;
+        if (now != null && now.server.isSameThread()) {
+            new Removal(now, now.sync, from, to, way).take(blocks);
+        }
+    }
+
     /** Takes off the paint whose block was replaced this tick. */
     private void judge(PaintedChunk painted) {
         painted.replaced.forEach((pos, before) -> {
@@ -160,7 +175,7 @@ public final class Graffiti {
     }
 
     /** Takes a canvas away for good, so that no undo brings it back, also not one that was cleaned before. */
-    private void remove(PaintedChunk painted, int key) {
+    void remove(PaintedChunk painted, int key) {
         histories.forgetPlace(new Place(painted.level.dimension(), painted.x, painted.z, key));
         ChunkPaint paint = PaintStorage.get().existing(painted.chunk);
         if (paint != null && paint.remove(key)) {

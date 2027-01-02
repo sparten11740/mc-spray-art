@@ -203,6 +203,28 @@ public final class ChunkPaint {
         return entries.remove(key) != null;
     }
 
+    /**
+     * Has the paint on a side of a block go along to where the block is moved, perhaps in another chunk. Whether there
+     * was any. What is there can't be undone any more, as the histories know it by its old place.
+     *
+     * @param to the paint of that chunk
+     * @param toKey the key there of the side that this one is then
+     */
+    public boolean move(int key, ChunkPaint to, int toKey, Turn turn) {
+        if (to.unreadable != null || !entries.containsKey(key)) {
+            return false;
+        }
+        Entry entry = entries.remove(key);
+        Face face = Face.of(face(key));
+        Canvas before = turn.turns(face) ? entry.open() : null;
+        if (before != null) {
+            entry.open = turn.canvas(face, before);
+            entry.packed = null;
+        }
+        to.entries.put(toKey, entry);
+        return true;
+    }
+
     /** Packs every canvas that was opened. Call it at the end of a tick in which any was painted or undone on. */
     public void rest() {
         for (Entry entry : entries.values()) {
