@@ -121,6 +121,7 @@ final class PaintRenderer {
 
     /** Looks up the light and the blocks behind the paint again, for the chunks whose turn it is. */
     void tick(ClientLevel level, long tick) {
+        look(level, eyes);
         // Paint in view must not hang in the air until its turn comes.
         for (ClientCanvas canvas : seen) {
             if (level.getBlockState(canvas.pos) != canvas.state) {
@@ -131,13 +132,18 @@ final class PaintRenderer {
             paint.chunks().forEach(chunk -> chunk.canvases.values().forEach(canvas -> canvas.state = null));
         }
         if (tick % LOOK_EVERY == 0) {
-            shares.share(eyes);
+            shares.share();
         }
         for (PaintedChunk chunk : paint.chunks()) {
             if ((tick + chunk.x + chunk.z) % LOOK_EVERY == 0) {
                 chunk.canvases.values().forEach(canvas -> look(level, canvas));
             }
         }
+    }
+
+    private void look(ClientLevel level, Vec3 camera) {
+        eyes = camera;
+        paint.chunks().forEach(chunk -> chunk.look(level, camera));
     }
 
     private void look(ClientLevel level, ClientCanvas canvas) {
@@ -168,29 +174,30 @@ final class PaintRenderer {
         // There is none in a solid block, and paint between that and glass is seen through the glass.
         BlockPos lit = covered || inside ? canvas.pos : before;
         //? if >=26.2 {
-        /*canvas.light = LightCoordsUtil.getLightCoords(level, lit);
+        /*int light = LightCoordsUtil.getLightCoords(level, lit);
         *///?} else if >=26.1 {
-        /*canvas.light = LevelRenderer.getLightCoords(level, lit);
+        /*int light = LevelRenderer.getLightCoords(level, lit);
         *///?} else
-        canvas.light = LevelRenderer.getLightColor(level, lit);
+        int light = LevelRenderer.getLightColor(level, lit);
+        canvas.light = canvas.chunk.ship == null ? light : canvas.chunk.ship.shaded(light);
     }
 
     /** Finds what the camera may see and has it in the atlas. Whether there is any. */
     boolean prepare(ClientLevel level, Vec3 camera) {
+        look(level, camera);
         // What was just sprayed is there at once.
         paint.takeNew(MOST_NEW).stream().filter(canvas -> canvas.state == null)
             .forEach(canvas -> look(level, canvas));
         seen.clear();
-        eyes = camera;
         pieces = 0;
         atlas.beginFrame();
-        prepare(camera, 0, NEAR);
+        prepare(0, NEAR);
         int near = seen.size();
-        prepare(camera, NEAR, FAR);
+        prepare(NEAR, FAR);
         // What is behind is drawn first, as paint may let some of it through.
         Collections.rotate(seen, -near);
-        addDents(camera);
-        prepareDents(camera);
+        addDents();
+        prepareDents();
         if (paint.isGuessing()) {
             // The player's own paint is on top, for as long as it is new.
             seen.sort(Comparator.comparing(canvas -> canvas.sketch.isOpen()));
@@ -199,32 +206,31 @@ final class PaintRenderer {
     }
 
     /** How far the middle of a chunk is, seen from above. */
-    private static double away(PaintedChunk chunk, Vec3 camera) {
-        return Math.hypot((chunk.x << 4) + 8 - camera.x, (chunk.z << 4) + 8 - camera.z);
+    private static double away(PaintedChunk chunk) {
+        return Math.hypot((chunk.x << 4) + 8 - chunk.eye.x, (chunk.z << 4) + 8 - chunk.eye.z);
     }
 
     /** Whether a chunk is near enough for its paint to be drawn. */
-    static boolean isNear(PaintedChunk chunk, Vec3 camera) {
-        return away(chunk, camera) < FAR;
+    static boolean isNear(PaintedChunk chunk) {
+        return away(chunk) < FAR;
     }
 
     /** Goes through the chunks from one distance to another. */
-    private void prepare(Vec3 camera, double from, double to) {
+    private void prepare(double from, double to) {
         for (PaintedChunk chunk : paint.chunks()) {
-            double away = away(chunk, camera);
+            double away = away(chunk);
             if (away >= from && away < to && shares.reaches(away)) {
-                prepare(chunk, camera);
+                prepare(chunk);
             }
         }
     }
 
-    private void prepare(PaintedChunk chunk, Vec3 camera) {
+    private void prepare(PaintedChunk chunk) {
         for (ClientCanvas canvas : chunk.canvases.values()) {
-            double away = canvas.pos.distToCenterSqr(camera);
-            if (canvas.dentTiles.count() > 0 && away > FORGET * FORGET) {
+            if (canvas.dentTiles.count() > 0 && canvas.away() > FORGET) {
                 atlas.flatten(canvas);
             }
-            boolean open = isOpen(canvas, camera) && shares.mayShow(canvas, camera);
+            boolean open = isOpen(canvas) && shares.mayShow(canvas);
             if (pieces < MOST_PIECES && open && atlas.show(canvas)) {
                 seen.add(canvas);
                 pieces += canvas.tiles.count() * (canvas.surface == null ? 1 : canvas.surface.relief().pieces().size());
@@ -233,24 +239,24 @@ final class PaintRenderer {
     }
 
     /** Has the nearest canvases first lie as deep as they do. All were there flat at once. */
-    private void addDents(Vec3 camera) {
+    private void addDents() {
         flat.clear();
         for (ClientCanvas canvas : seen) {
-            if (atlas.lacksDent(canvas) && canvas.pos.distToCenterSqr(camera) < Dent.FAR * Dent.FAR) {
+            if (atlas.lacksDent(canvas) && canvas.away() < Dent.FAR) {
                 flat.add(canvas);
             }
         }
         if (flat.size() > MOST_DENTS) {
-            flat.sort(Comparator.comparingDouble(canvas -> canvas.pos.distToCenterSqr(camera)));
+            flat.sort(Comparator.comparingDouble(ClientCanvas::away));
         }
         flat.stream().limit(MOST_DENTS).filter(atlas::lacksDent).forEach(atlas::deepen);
     }
 
     /** Finds which dents are drawn as such: the nearest, as far as so many openings go. */
-    private void prepareDents(Vec3 camera) {
+    private void prepareDents() {
         Arrays.fill(openings, 0);
         for (ClientCanvas canvas : seen) {
-            canvas.eye = canvas.dent == null ? null : eye(canvas, camera);
+            canvas.eye = canvas.dent == null ? null : eye(canvas);
             if (canvas.eye != null) {
                 openings[(int) canvas.eye.away()] += canvas.dentTiles.count() * canvas.dent.size();
             }
@@ -270,28 +276,35 @@ final class PaintRenderer {
     }
 
     /** Whether there is anything to see of a canvas from where the camera is, whichever way it looks. */
-    static boolean isOpen(ClientCanvas canvas, Vec3 camera) {
-        return canvas.shown && isSeen(canvas, camera);
+    static boolean isOpen(ClientCanvas canvas) {
+        return canvas.shown && isSeen(canvas);
     }
 
     /**
      * Whether the camera is before the face, or behind one that is seen from there, and notes which. Leaves are seen
      * from farther round than their canvas, and the game leaves out those that are turned away.
      */
-    private static boolean isSeen(ClientCanvas canvas, Vec3 camera) {
+    private static boolean isSeen(ClientCanvas canvas) {
         BlockPos pos = canvas.pos;
-        double before = (camera.x - pos.getX() - 0.5) * canvas.side.getStepX()
-            + (camera.y - pos.getY() - 0.5) * canvas.side.getStepY()
-            + (camera.z - pos.getZ() - 0.5) * canvas.side.getStepZ() - 0.5 + within(canvas);
+        Vec3 eye = canvas.chunk.eye;
+        double before = (eye.x - pos.getX() - 0.5) * canvas.side.getStepX()
+            + (eye.y - pos.getY() - 0.5) * canvas.side.getStepY()
+            + (eye.z - pos.getZ() - 0.5) * canvas.side.getStepZ() - 0.5 + within(canvas);
         boolean clear = canvas.kind.isClear();
         canvas.behind = clear && before < 0;
         return before > 0 || clear || canvas.surface != null && canvas.surface.relief().isSlanted();
     }
 
     void draw(ClientLevel level, Vec3 camera, PoseStack.Pose pose, VertexConsumer out) {
-        Frame frame = new Frame(camera, pose, out);
+        Frame world = new Frame(camera, pose, out);
+        Frame frame = world;
+        PaintedChunk chunk = null;
         double turns = Glint.turns(System.nanoTime() / 1e9 % HOUR, camera.x + camera.y + camera.z);
         for (ClientCanvas canvas : seen) {
+            if (canvas.chunk != chunk) {
+                chunk = canvas.chunk;
+                frame = chunk.ship == null ? world : world.aboard(chunk);
+            }
             int shade = (int) (WHITE * shade(level, canvas.side));
             if (canvas.tiles.lit >= 0) {
                 whole(frame, canvas, canvas.tiles.lit, shade, canvas.light);
@@ -302,14 +315,23 @@ final class PaintRenderer {
             if (canvas.eye != null) {
                 dent(frame, canvas, shade);
             }
-            if (canvas.glints.length > 0 && canvas.pos.distToCenterSqr(camera) < GLINTS_FAR * GLINTS_FAR) {
+            if (canvas.glints.length > 0 && canvas.away() < GLINTS_FAR) {
                 glints(frame, canvas, turns);
             }
         }
     }
 
-    /** What all squares of a frame have in common. A square is given in numbers, or each would leave garbage. */
+    /**
+     * What all squares of a frame have in common, or all those on a ship. A square is given in numbers, or each would
+     * leave garbage.
+     */
     private record Frame(Vec3 camera, PoseStack.Pose pose, VertexConsumer out) {
+        /** The same for who sees all from a ship's deck, where the blocks are neither moved nor turned. */
+        Frame aboard(PaintedChunk chunk) {
+            PoseStack.Pose turned = new PoseStack().last();
+            turned.pose().set(pose.pose()).mul(chunk.ship.turn());
+            return new Frame(chunk.eye, turned, out);
+        }
     }
 
     /** A tile on all of its canvas. */
@@ -331,7 +353,8 @@ final class PaintRenderer {
     }
 
     /** Where the camera is before paint that lies deeper than the wall, or null where that looks flat from. */
-    private static Eye eye(ClientCanvas canvas, Vec3 camera) {
+    private static Eye eye(ClientCanvas canvas) {
+        Vec3 camera = canvas.chunk.eye;
         Vec3 offset = canvas.surface == null ? Vec3.ZERO : canvas.surface.offset();
         BlockPos pos = canvas.pos;
         return canvas.dent.eye(canvas.face, camera.x - pos.getX() - offset.x, camera.y - pos.getY() - offset.y,

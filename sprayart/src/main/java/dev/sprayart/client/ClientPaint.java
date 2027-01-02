@@ -1,6 +1,8 @@
 package dev.sprayart.client;
 
 import dev.sprayart.mc.Aim;
+import dev.sprayart.mc.Ship;
+import dev.sprayart.mc.Ships;
 import dev.sprayart.mc.block.BlockKind;
 import dev.sprayart.net.PaintMessage;
 import dev.sprayart.paint.Canvas;
@@ -23,7 +25,9 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /** The paint the server told this client of, in the level it is in. */
 final class ClientPaint {
@@ -46,10 +50,22 @@ final class ClientPaint {
          * on top.
          */
         final Map<Integer, ClientCanvas> canvases = new LinkedHashMap<>();
+        /** The ship that the chunk is the deck of, as the last frame showed it, or null. */
+        Ship ship;
+        /** Where the camera was in that frame, as seen from the chunk's blocks: on a ship's deck, where that is one. */
+        Vec3 eye = Vec3.ZERO;
+        /** Where it was as the light of the chunk's neon was worked out, or null before that. */
+        Vec3 litFrom;
 
         PaintedChunk(int x, int z) {
             this.x = x;
             this.z = z;
+        }
+
+        /** To be called for each frame, before anything is measured from where the camera is. */
+        void look(Level level, Vec3 camera) {
+            ship = Ships.shown(level, x, z);
+            eye = ship == null ? camera : ship.toDeck(camera);
         }
     }
 
@@ -65,7 +81,7 @@ final class ClientPaint {
 
     /** One canvas: what is on it, where it is, and what its drawing needs to know. */
     static final class ClientCanvas {
-        private final PaintedChunk chunk;
+        final PaintedChunk chunk;
         private final int key;
         final BlockPos pos;
         final Face face;
@@ -109,6 +125,11 @@ final class ClientPaint {
                 (chunk.z << 4) + ChunkPaint.z(key));
             face = Face.of(ChunkPaint.face(key));
             side = Direction.from3DDataValue(face.ordinal());
+        }
+
+        /** How far the middle of its block is from the camera, in blocks. */
+        double away() {
+            return Math.sqrt(pos.distToCenterSqr(chunk.eye));
         }
 
         /** How far within its block a texel is, in blocks. Not a number where no paint is seen, whatever is there. */

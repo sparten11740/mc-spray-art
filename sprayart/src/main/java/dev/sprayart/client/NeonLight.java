@@ -36,7 +36,6 @@ public final class NeonLight {
     private final ClientPaint paint;
     /** What the light was worked out for. */
     private long version = NEVER;
-    private Vec3 camera;
 
     NeonLight(ClientPaint paint) {
         this.paint = paint;
@@ -58,26 +57,34 @@ public final class NeonLight {
             return;
         }
         paint.searchForNeon(LOOKS);
-        Vec3 at = PaintClient.camera();
-        if (tick % EVERY != 0 || paint.neonVersion() == version && at.distanceToSqr(camera) < MOVED * MOVED) {
+        if (tick % EVERY != 0 || paint.neonVersion() == version && !hasMoved()) {
             return;
         }
         version = paint.neonVersion();
-        camera = at;
-        lamps.cast(level, Glow.nearest(gather(at), MOST, FAR, at.x, at.y, at.z));
-    }
-
-    private Map<Glow.Cell, Glow> gather(Vec3 at) {
         Map<Glow.Cell, Glow> glows = new HashMap<>();
+        Map<Glow.Cell, Vec3> eyes = new HashMap<>();
         for (PaintedChunk chunk : paint.chunks()) {
-            chunk.canvases.values().forEach(canvas -> gather(glows, canvas, at));
+            chunk.litFrom = chunk.eye;
+            chunk.canvases.values().forEach(canvas -> gather(glows, eyes, canvas));
         }
-        return glows;
+        lamps.cast(level, Glow.nearest(glows, MOST, FAR, (cell, glow) -> away(glow, eyes.get(cell))));
     }
 
-    private static void gather(Map<Glow.Cell, Glow> glows, ClientCanvas canvas, Vec3 at) {
-        if (canvas.glow != null && canvas.shown && canvas.pos.distToCenterSqr(at) < FAR * FAR) {
+    private static double away(Glow glow, Vec3 eye) {
+        return glow.distance(eye.x, eye.y, eye.z);
+    }
+
+    /** Whether the camera is elsewhere than it was, also as seen from a ship that moves. */
+    private boolean hasMoved() {
+        return paint.chunks().stream().anyMatch(chunk -> chunk.litFrom == null
+            || chunk.eye.distanceToSqr(chunk.litFrom) >= MOVED * MOVED);
+    }
+
+    /** @param eyes where the camera is as seen from there, which is another place for each ship */
+    private static void gather(Map<Glow.Cell, Glow> glows, Map<Glow.Cell, Vec3> eyes, ClientCanvas canvas) {
+        if (canvas.glow != null && canvas.shown && canvas.away() < FAR) {
             glows.computeIfAbsent(canvas.cell, cell -> new Glow()).add(canvas.glow);
+            eyes.put(canvas.cell, canvas.chunk.eye);
         }
     }
 }

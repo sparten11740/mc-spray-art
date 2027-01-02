@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.ToDoubleBiFunction;
 import org.junit.jupiter.api.Test;
 
 /** The light that neon gives off. */
@@ -74,16 +75,17 @@ final class GlowTest {
             glows.put(x, glow(PINK, Canvas.TEXELS, x));
         }
         // All in a line with the point, half a block and more away.
-        Map<Integer, Glow> all = Glow.nearest(glows, 8, 100, 0, glows.get(0).y(), -4);
+        ToDoubleBiFunction<Integer, Glow> away = (key, glow) -> glow.distance(0, glows.get(0).y(), -4);
+        Map<Integer, Glow> all = Glow.nearest(glows, 8, 100, away);
         assertEquals(8, all.size());
         assertEquals(1, all.get(7).strength(), 1e-9);
         assertEquals(PINK.rgb(), all.get(7).rgb());
-        Map<Integer, Glow> six = Glow.nearest(glows, 6, 100, 0, glows.get(0).y(), -4);
+        Map<Integer, Glow> six = Glow.nearest(glows, 6, 100, away);
         assertEquals(Set.of(0, 1, 2, 3, 4, 5), six.keySet());
         assertEquals(1, six.get(4).strength(), 1e-9);
         // It is 5.5 blocks away, and the first that doesn't shine 6.5.
         assertEquals((1 - 5.5 / 6.5) / 0.25, six.get(5).strength(), 1e-9);
         assertEquals(5.5, six.get(5).x(), 1e-9);
-        assertEquals(Set.of(0, 1), Glow.nearest(glows, 8, 2, 0, glows.get(0).y(), -4).keySet());
+        assertEquals(Set.of(0, 1), Glow.nearest(glows, 8, 2, away).keySet());
     }
 }

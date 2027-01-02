@@ -3,6 +3,7 @@ package dev.sprayart.paint;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.IntToDoubleFunction;
+import java.util.function.ToDoubleBiFunction;
 
 /**
  * The light that neon paint gives off, of one canvas or of several together. All of it is sums weighted by strength, so
@@ -122,13 +123,15 @@ public final class Glow {
      *
      * @param most how many shine at most
      * @param far how far away they shine at most, in blocks
+     * @param away how far from the point each is, in blocks
      */
-    public static <K> Map<K, Glow> nearest(Map<K, Glow> glows, int most, double far, double x, double y, double z) {
-        double[] distances = glows.values().stream().mapToDouble(glow -> glow.distance(x, y, z)).sorted().toArray();
+    public static <K> Map<K, Glow> nearest(Map<K, Glow> glows, int most, double far, ToDoubleBiFunction<K, Glow> away) {
+        double[] distances = glows.entrySet().stream()
+            .mapToDouble(glow -> away.applyAsDouble(glow.getKey(), glow.getValue())).sorted().toArray();
         double limit = distances.length > most ? Math.min(far, distances[most]) : far;
         Map<K, Glow> near = new HashMap<>();
         glows.forEach((key, glow) -> {
-            double share = Math.min(1, (1 - glow.distance(x, y, z) / limit) / FADE);
+            double share = Math.min(1, (1 - away.applyAsDouble(key, glow) / limit) / FADE);
             if (share > 0) {
                 near.put(key, glow.dimmed(share));
             }
@@ -148,7 +151,8 @@ public final class Glow {
         return dimmed;
     }
 
-    private double distance(double toX, double toY, double toZ) {
+    /** How far it is from a point, in blocks. */
+    public double distance(double toX, double toY, double toZ) {
         double dx = x() - toX;
         double dy = y() - toY;
         double dz = z() - toZ;
